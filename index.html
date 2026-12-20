@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Teggi Hospital HMS</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d6468'/%3E%3Cpath d='M13 7h6v6h6v6h-6v6h-6v-6H7v-6h6z' fill='%23f2c14e'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;800&family=Noto+Sans+Kannada:wght@400;600&display=swap">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="auth">
+  <div class="authcard">
+    <div class="logo"><svg width="44" height="44" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#1d6468"/><path d="M13 7h6v6h6v6h-6v6h-6v-6H7v-6h6z" fill="#f2c14e"/></svg><div><b>Teggi Hospital</b><span>Hospital management system</span></div></div>
+    <div id="authbox"><p class="s">Loading…</p></div>
+  </div>
+</div>
+<div id="app" hidden>
+  <nav id="side" aria-label="Main"></nav>
+  <div class="mainwrap">
+    <header id="topbar"></header>
+    <div id="note" role="status" hidden></div>
+    <main id="main"></main>
+  </div>
+</div>
+<div id="dlgs"></div>
+<div id="toast" role="status" hidden></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script src="supa.js"></script>
+</body>
+</html>

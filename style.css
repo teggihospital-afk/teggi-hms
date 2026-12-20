@@ -1,0 +1,58 @@
+/* Layout for the standalone web app (loads after base.css) */
+:root{--bg:#f3f6f6;--side:#123f42;--side2:#1d6468}
+body{background:var(--bg)}
+#app{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
+#side{background:var(--side);color:#fff;padding:0 10px 24px;display:flex;flex-direction:column;gap:2px;position:sticky;top:0;height:100vh;overflow-y:auto}
+#side .brand{padding:20px 12px 16px;border-bottom:1px solid #ffffff22;margin-bottom:6px}
+#side .brand b{display:block;font-size:21px;line-height:1.1}#side .brand span{font-size:13px;opacity:.75}
+#side .grp{font-size:12px;font-weight:600;opacity:.6;padding:14px 12px 4px}
+#side button{border:0;background:none;color:#fff;text-align:left;border-radius:9px;min-height:40px;padding:6px 12px;font-weight:600;cursor:pointer;display:flex;justify-content:space-between;align-items:center}
+#side button:hover{background:#ffffff14}
+#side button[aria-current=page]{background:var(--yel);color:#2b1d00}
+#side button i{font-style:normal;background:var(--orange);color:#241002;border-radius:9px;padding:0 7px;font-size:13px;line-height:20px}
+.mainwrap{min-width:0;display:flex;flex-direction:column}
+#topbar{position:sticky;top:0;z-index:4;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:10px 22px;min-height:64px}
+#topbar .ttl{flex:0 1 auto;font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#topbar .gq{flex:1 1 220px;max-width:420px;min-height:42px;border:1px solid var(--line);border-radius:10px;padding:6px 12px;font-size:16px;background:var(--bg)}
+#topbar .who{display:flex;gap:8px;align-items:center;margin-left:auto;white-space:nowrap}
+#topbar .menu{display:none}
+#note{background:var(--badbg);padding:10px 22px}
+main{padding:22px 22px 80px;max-width:1280px;width:100%}
+main>*:first-child{margin-top:0}
+.sec,.card{background:#fff}
+main .li{background:#fff}
+main{background:transparent}
+#main{background:#fff;margin:18px 22px 60px;border-radius:16px;border:1px solid var(--line);padding:22px;max-width:1240px;width:auto}
+table.perm td{white-space:normal;vertical-align:top;padding:10px 12px 10px 0}
+.sw{border:1px solid var(--bad);color:var(--bad);background:#fff;border-radius:999px;min-height:38px;padding:4px 14px;font-weight:600;cursor:pointer}
+.sw[aria-pressed=true]{border-color:var(--ok);color:var(--ok);background:#dcf1e3}
+button:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:900px){
+ #app{display:block}
+ #side{position:fixed;inset:0 auto 0 0;width:270px;z-index:20;transform:translateX(-100%);transition:transform .2s;height:100%}
+ body.navopen #side{transform:none;box-shadow:0 0 0 100vmax rgba(6,24,25,.45)}
+ #topbar{padding:8px 12px;gap:8px;flex-wrap:wrap}#topbar .menu{display:inline-flex}
+ #topbar .who b{display:none}
+ #topbar .gq{order:5;flex:1 0 100%;max-width:none}
+ #main{margin:12px 10px 40px;padding:16px}
+}
+/* Sign-in */
+#auth{min-height:100vh;display:grid;place-items:center;padding:20px;background:linear-gradient(160deg,#123f42 0%,#1d6468 60%,#e7843c 160%)}
+.authcard{background:#fff;border-radius:18px;width:min(420px,100%);padding:28px 26px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.authcard .logo{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.authcard .logo svg{flex:none}.authcard .logo b{display:block;font-size:20px;line-height:1.1}.authcard .logo span{font-size:13px;color:var(--soft)}
+#authbox h1{font-size:26px;margin-bottom:4px}
+#authbox form{display:flex;flex-direction:column;gap:6px;margin-top:16px}
+#authbox label{font-weight:600;font-size:15px;margin-top:6px}
+#authbox input{min-height:46px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:16px}
+.b.wide{width:100%;justify-content:center;margin-top:10px;min-height:48px}
+.amsg{color:var(--bad);font-weight:600;min-height:1.2em;margin:6px 0 0}.amsg.ok{color:var(--ok)}
+.alinks{display:flex;flex-direction:column;gap:6px;margin-top:16px;align-items:flex-start}
+.lnk{border:0;background:none;color:var(--link);font-weight:600;cursor:pointer;padding:6px 0;min-height:36px;text-align:left}
+@media(max-width:600px){
+ .row.top>.sp,.row.top>h1.sp{flex:1 1 100%}
+ #main h1{font-size:26px}
+ #topbar{flex-wrap:wrap}#topbar .ttl{flex:1 1 auto;font-size:18px}
+ #topbar .who{margin-left:0}
+ #topbar .b{min-height:38px;padding:4px 10px;font-size:15px}
+}

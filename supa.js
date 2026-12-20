@@ -1,0 +1,223 @@
+// Connection to Supabase: sign-in, roles and a small data layer used by app.js
+"use strict";
+window.ME = null; window.PERMS = new Set();
+window.isAdmin = () => !!ME && ME.role === "admin";
+window.can = f => isAdmin() || PERMS.has(f);
+
+const FEATURES = [
+  ["opd", "OPD queue and tokens", "Give OPD tokens, record vitals"],
+  ["consult", "Consultation notes", "Examination, diagnosis, prescription; approve referral updates"],
+  ["ipd", "Admissions and beds", "Admit, change bed, take advance, plan discharge"],
+  ["clinical", "Ward charts and discharge", "Chart entries, case-sheet checks, discharge summary"],
+  ["lab", "Lab", "Order tests, enter results"],
+  ["vaccines", "Vaccines", "Record doses, vaccine due list"],
+  ["pharmacy", "Pharmacy", "Sales and stock"],
+  ["billing", "Billing", "Make bills, receive payments, add services"],
+  ["bill_cancel", "Discounts and cancelling bills", "Give discounts, cancel bills, refunds"],
+  ["reports", "Money reports", "Collection totals, billing heads, CSV, revenue on dashboard"],
+  ["frontdesk", "Follow-ups and calls", "Call list, reminders, phone log"],
+  ["referrals", "Referrals", "Referring doctors and updates"]
+];
+window.FEATURES = FEATURES;
+
+const cfg = window.TEGGI_CONFIG || {};
+window.SB = (cfg.url && cfg.key && window.supabase) ? supabase.createClient(cfg.url, cfg.key, { auth: { persistSession: true, autoRefreshToken: true } }) : null;
+
+const errOf = e => { const x = new Error(e?.message || "Could not save"); x.code = e?.code || "db"; x.msg = e?.message; return x; };
+
+// ---------- Data layer: collections of {id, doc} rows ----------
+(function () {
+  if (!SB) return;
+  const col = f => "doc->>" + f;
+  const apply = (q, filters) => {
+    for (const [f, op, v] of filters) {
+      if (op === "==") q = q.eq(col(f), String(v));
+      else if (op === ">=") q = q.gte(col(f), String(v));
+      else if (op === ">") q = q.not(col(f), "in", '("0","")').not(col(f), "is", null);
+    }
+    return q;
+  };
+  const match = (d, filters) => filters.every(([f, op, v]) => {
+    const x = d?.[f];
+    if (op === "==") return String(x) === String(v);
+    if (op === ">=") return String(x ?? "") >= String(v);
+    if (op === ">") return Number(x) > Number(v);
+    return true;
+  });
+  const snapDoc = r => ({ id: r.id, exists: true, data: () => r.doc });
+  async function fetchAll(table, filters) {
+    const out = []; let from = 0;
+    for (;;) {
+      let q = apply(SB.from(table).select("id,doc"), filters).range(from, from + 999);
+      const { data, error } = await q;
+      if (error) throw errOf(error);
+      out.push(...data);
+      if (data.length < 1000) return out;
+      from += 1000;
+    }
+  }
+  // one realtime channel per table, fanned out to listeners
+  const listeners = {}, channels = {};
+  function listen(table, fn) {
+    (listeners[table] = listeners[table] || []).push(fn);
+    if (!channels[table]) {
+      channels[table] = SB.channel("t_" + table)
+        .on("postgres_changes", { event: "*", schema: "public", table }, p => (listeners[table] || []).forEach(f => f(p)))
+        .subscribe();
+    }
+    return () => { listeners[table] = (listeners[table] || []).filter(f => f !== fn); };
+  }
+  function query(table, filters) {
+    return {
+      where: (f, op, v) => query(table, [...filters, [f, op, v]]),
+      get: async () => ({ docs: (await fetchAll(table, filters)).map(snapDoc) }),
+      onSnapshot(cb, err) {
+        let alive = true;
+        fetchAll(table, filters).then(rows => {
+          if (!alive) return;
+          cb({ docs: rows.map(snapDoc), docChanges: () => rows.map(r => ({ type: "added", doc: snapDoc(r) })), metadata: { fromCache: false } });
+        }).catch(e => err && err(e));
+        const off = listen(table, p => {
+          let ch;
+          if (p.eventType === "DELETE") ch = { type: "removed", doc: { id: p.old.id, data: () => ({}) } };
+          else if (match(p.new.doc, filters)) ch = { type: "modified", doc: snapDoc(p.new) };
+          else ch = { type: "removed", doc: { id: p.new.id, data: () => ({}) } };
+          cb({ docs: [], docChanges: () => [ch], metadata: { fromCache: false } });
+        });
+        return () => { alive = false; off(); };
+      }
+    };
+  }
+  window.DB = {
+    collection: t => query(t, []),
+    doc(path) {
+      const [table, id] = path.split("/");
+      return {
+        async set(doc) {
+          const u = await SB.from(table).update({ doc }).eq("id", id).select("id");
+          if (u.error) throw errOf(u.error);
+          if (u.data.length) return;
+          const i = await SB.from(table).insert({ id, doc });
+          if (i.error) throw errOf(i.error);
+        },
+        async get() {
+          const { data, error } = await SB.from(table).select("id,doc").eq("id", id).maybeSingle();
+          if (error) throw errOf(error);
+          return data ? snapDoc(data) : { id, exists: false, data: () => undefined };
+        },
+        async delete() {
+          const { error } = await SB.from(table).delete().eq("id", id);
+          if (error) throw errOf(error);
+        },
+        onSnapshot(cb, err) {
+          const run = () => this.get().then(s => cb({ ...s, metadata: { fromCache: false } })).catch(e => err && err(e));
+          run();
+          return listen(table, p => { if ((p.new?.id || p.old?.id) === id) run(); });
+        }
+      };
+    }
+  };
+})();
+
+// Downloads work normally outside Claude
+window.DL = {
+  async save({ filename, data }) {
+    const blob = data instanceof Blob ? data : new Blob([data], { type: "text/plain;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = filename;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+};
+
+// ---------- Sign-in screens ----------
+(function () {
+  const $ = s => document.querySelector(s);
+  const auth = $("#auth"), app = $("#app"), box = $("#authbox");
+  const show = html => { app.hidden = true; auth.hidden = false; box.innerHTML = html; const f = box.querySelector("input"); if (f) f.focus(); };
+  const msg = (t, ok) => { const m = box.querySelector(".amsg"); if (m) { m.textContent = t; m.className = "amsg" + (ok ? " ok" : ""); } };
+  const busy = (b, on) => { const k = box.querySelector("button[type=submit]"); if (k) { k.disabled = on; k.textContent = on ? "Please wait…" : k.dataset.t; } };
+
+  function login(note) {
+    show(`<h1>Sign in</h1><p class="s">Teggi Hospital staff only.</p>
+    <form id="fLogin"><label for="le">Email</label><input id="le" type="email" autocomplete="username" required>
+    <label for="lp">Password</label><input id="lp" type="password" autocomplete="current-password" required>
+    <p class="amsg${note ? " ok" : ""}" role="alert">${note || ""}</p><button class="b p wide" type="submit" data-t="Sign in">Sign in</button></form>
+    <div class="alinks"><button class="lnk" id="goSign">New staff member? Create your account</button><button class="lnk" id="goForgot">Forgot password</button></div>`);
+    $("#goSign").onclick = signup; $("#goForgot").onclick = forgot;
+    $("#fLogin").onsubmit = async e => {
+      e.preventDefault(); busy(0, true);
+      const { error } = await SB.auth.signInWithPassword({ email: $("#le").value.trim(), password: $("#lp").value });
+      busy(0, false);
+      if (error) msg(/confirm/i.test(error.message) ? "Please confirm your email first, using the link we sent you." : "Email or password is wrong.");
+    };
+  }
+  function signup() {
+    show(`<h1>Create staff account</h1><p class="s">After you sign up, the administrator approves your account and gives you a role.</p>
+    <form id="fSign"><label for="sn">Your name</label><input id="sn" autocomplete="name" required>
+    <label for="se">Email</label><input id="se" type="email" autocomplete="username" required>
+    <label for="sp">Choose a password</label><input id="sp" type="password" autocomplete="new-password" minlength="8" required><small>At least 8 characters.</small>
+    <p class="amsg" role="alert"></p><button class="b p wide" type="submit" data-t="Create account">Create account</button></form>
+    <div class="alinks"><button class="lnk" id="goLogin">Back to sign in</button></div>`);
+    $("#goLogin").onclick = () => login();
+    $("#fSign").onsubmit = async e => {
+      e.preventDefault(); busy(0, true);
+      const { data, error } = await SB.auth.signUp({ email: $("#se").value.trim(), password: $("#sp").value, options: { data: { name: $("#sn").value.trim() }, emailRedirectTo: location.origin + location.pathname } });
+      busy(0, false);
+      if (error) return msg(error.message);
+      if (!data.session) login("Account created. Check your email for a confirmation link, then sign in.");
+    };
+  }
+  function forgot() {
+    show(`<h1>Reset password</h1><p class="s">We will email you a link to set a new password.</p>
+    <form id="fForgot"><label for="fe">Email</label><input id="fe" type="email" required>
+    <p class="amsg" role="alert"></p><button class="b p wide" type="submit" data-t="Send link">Send link</button></form>
+    <div class="alinks"><button class="lnk" id="goLogin">Back to sign in</button></div>`);
+    $("#goLogin").onclick = () => login();
+    $("#fForgot").onsubmit = async e => {
+      e.preventDefault(); busy(0, true);
+      const { error } = await SB.auth.resetPasswordForEmail($("#fe").value.trim(), { redirectTo: location.origin + location.pathname });
+      busy(0, false); msg(error ? error.message : "If that email has an account, a reset link is on its way.", !error);
+    };
+  }
+  function newPass() {
+    show(`<h1>Set a new password</h1><form id="fNew"><label for="np">New password</label><input id="np" type="password" autocomplete="new-password" minlength="8" required>
+    <p class="amsg" role="alert"></p><button class="b p wide" type="submit" data-t="Save password">Save password</button></form>`);
+    $("#fNew").onsubmit = async e => {
+      e.preventDefault(); busy(0, true);
+      const { error } = await SB.auth.updateUser({ password: $("#np").value });
+      busy(0, false); if (error) return msg(error.message); start();
+    };
+  }
+  function pending() {
+    show(`<h1>Waiting for approval</h1><p>Your account (${(ME?.email || "").replace(/[<>&"]/g, "")}) is created. The administrator needs to approve it and give you a role before you can use the system.</p>
+    <p class="s">Once approved, tap Check again.</p><div class="row" style="margin-top:16px"><button class="b p" id="again">Check again</button><button class="b" id="out">Sign out</button></div>`);
+    $("#again").onclick = start; $("#out").onclick = () => SB.auth.signOut();
+  }
+
+  let started = false;
+  async function start() {
+    const { data: { session } } = await SB.auth.getSession();
+    if (!session) { started = false; return login(); }
+    const { data: prof, error } = await SB.from("profiles").select("*").eq("id", session.user.id).maybeSingle();
+    if (error) return show(`<h1>Cannot connect</h1><p>${String(error.message).replace(/[<>&]/g, "")}</p><p class="s">Check that the database setup was run.</p>`);
+    ME = prof || { id: session.user.id, email: session.user.email, role: "pending", active: true };
+    if (!ME.active || ME.role === "pending") return pending();
+    const { data: perms } = await SB.from("role_perms").select("feature,allowed").eq("role", ME.role);
+    PERMS = new Set((perms || []).filter(p => p.allowed).map(p => p.feature));
+    auth.hidden = true; app.hidden = false;
+    if (!started) { started = true; window.startApp(); }
+  }
+  window.restartAuth = start;
+
+  if (!SB) {
+    show(`<h1>Setup needed</h1><p>The database connection is not set yet. Put the Supabase project URL and publishable key into <b>config.js</b>.</p>`);
+    return;
+  }
+  SB.auth.onAuthStateChange((ev) => {
+    if (ev === "PASSWORD_RECOVERY") return newPass();
+    if (ev === "SIGNED_OUT") { location.hash = ""; location.reload(); }
+    if (ev === "SIGNED_IN" && !started) start();
+  });
+  start();
+})();
