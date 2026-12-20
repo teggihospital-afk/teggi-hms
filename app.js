@@ -74,7 +74,7 @@ const nextIp=()=>"IP"+(Math.max(0,...all("admissions").map(a=>+String(a.ip).repl
 const GUARD={token:"opd",tok1:"opd",vit:"opd",vcan:"opd",con:"consult",calc:"consult",newadm:"ipd",adm1:"ipd",bedadm:"ipd",move:"ipd",adv:"ipd",adPlan:"ipd",chart:"clinical",ched:"clinical",dis:"clinical",adSum:"clinical",ord:"lab",ordnew:"lab",col:"lab",res:"lab",lcan:"lab",sale:"pharmacy",sale1:"pharmacy",stk:"pharmacy",bill1:"billing",billnew:"billing",bill2:"billing",pay:"billing",svc1:"billing",svcDel:"billing",void:"bill_cancel",csv:"reports",vaxGive:"vaccines",fuVax:"vaccines",vaxRem:"vaccines",fuNew:"frontdesk",fuNew1:"frontdesk",fuEd:"frontdesk",fuSt:"frontdesk",fuNr:"frontdesk",fuRem:"frontdesk",callNew:"frontdesk",callEd:"frontdesk",callDone:"frontdesk",refOk:"consult",refSent:"referrals",refDoc:"referrals",set:"admin",backup:"admin",seed:"admin",unseed:"admin",replyNew:"admin",replyEd:"admin",actRe:"admin",actTab:"admin",uRole:"admin",uAct:"admin",perm:"admin"};
 const ok=a=>!GUARD[a]||can(GUARD[a]);
 const btn=(a,t,id="",c="")=>ok(a)?`<button class="b ${c}" data-a="${a}" data-id="${esc(id)}">${t}</button>`:"";
-const ptBtn=id=>{const p=P(id),m=p.mask&&!(view==="pt"&&pid===id);return `<button class="nm" data-a="pt" data-id="${esc(id)}">${m?"Masked patient · "+esc(p.uhid):esc(p.name)}</button>${p.vip?` <span class="tag y">VIP</span>`:""}${p.care?` <span class="tag r">Handle with care</span>`:""}`};
+const ptBtn=id=>{const p=P(id);return `<button class="nm" data-a="pt" data-id="${esc(id)}">${esc(p.name)}</button>${p.vip?` <span class="tag y">VIP</span>`:""}${p.care?` <span class="tag r">Handle with care</span>`:""}`};
 const allergy=p=>p.allergy?`<div class="warn">Allergy: ${esc(p.allergy)}</div>`:"";
 
 /* ---- forms ---- */
@@ -119,75 +119,41 @@ const STATES=["Karnataka","Maharashtra","Andhra Pradesh","Telangana","Goa","Tami
 const TPAS=["Ayushman Bharat – Arogya Karnataka","Star Health","Medi Assist","Paramount TPA","Vidal Health","Raksha TPA","MD India","Health India TPA","Family Health Plan","Other"];
 const REG=()=>[
  {id:"pd",t:"Patient details",f:[
-  {k:"title",l:"Title",t:"sel",o:["","Baby","B/o","Master","Miss","Mr","Mrs","Ms","Dr"]},
+  {k:"title",l:"Title",t:"sel",o:["","Baby","B/o","Master","Miss","Mr","Mrs","Ms"]},
   {k:"first",l:"First name",req:1},
+  {k:"last",l:"Surname"},
   {k:"fname",l:"Father / husband name"},
-  {k:"last",l:"Last name / surname"},
   {k:"_dob",t:"dob"},
   {k:"sex",l:"Gender",t:"radio",o:["Male","Female","Other"],req:1,w:1},
   {k:"blood",l:"Blood group",t:"sel",o:["","A+","A-","B+","B-","AB+","AB-","O+","O-"]},
   {k:"lang",l:"Language",t:"sel",o:["","Kannada","English","Hindi","Marathi","Urdu","Telugu","Other"]},
-  {k:"wt",l:"Weight",u:"kg",t:"num"},{k:"ht",l:"Height",u:"cm",t:"num"},
   {k:"gtitle",l:"Guardian relation",t:"sel",o:["","Father","Mother","Husband","Grandparent","Guardian"]},
   {k:"guard",l:"Guardian name"},
-  {k:"allergy",l:"Allergies",w:1,ph:"Leave empty if none known",h:"Shown in red on every screen for this patient"},
+  {k:"allergy",l:"Allergies",w:1,ph:"Leave empty if none known",h:"Shown in red on every screen for this patient"}]},
+ {id:"nb",t:"Newborn details",f:[
   {k:"ga",l:"Gestation at birth",u:"weeks",t:"num"},{k:"bw",l:"Birth weight",u:"kg",t:"num"},
   {k:"mother",l:"Mother's record",w:1,ph:"Type her UHID or name",list:all("patients").filter(p=>p.sex==="Female"&&(days(p)??9999)>4000).map(p=>p.uhid+" "+p.name)}]},
- {id:"cd",t:"Contact details",f:[
-  {k:"cc",l:"Country code",d:"+91"},{k:"phone",l:"Mobile number",t:"tel",req:1},
-  {k:"phone2",l:"Alternate mobile",t:"tel"},{k:"email",l:"Email",t:"email"},
-  {k:"house",l:"House / flat number"},{k:"society",l:"Society / apartment name"},
-  {k:"area",l:"Area / landmark / road",w:1},
-  {k:"place",l:"Village / city",list:all("patients").map(p=>p.place).filter(Boolean)},{k:"taluk",l:"Taluk",d:"Bilagi"},
+ {id:"cd",t:"Contact and address",f:[
+  {k:"phone",l:"Mobile number",t:"tel",req:1},{k:"phone2",l:"Alternate mobile",t:"tel"},
+  {k:"house",l:"House / street",w:1},{k:"area",l:"Area / landmark",w:1},
+  {k:"place",l:"Village / town",list:all("patients").map(p=>p.place).filter(Boolean)},{k:"taluk",l:"Taluk",d:"Bilagi"},
   {k:"district",l:"District",d:"Bagalkot"},{k:"pin",l:"Pincode",t:"num"},
-  {k:"state",l:"State",d:"Karnataka",list:STATES},{k:"country",l:"Country",d:"India"},
   {k:"cWA",l:"WhatsApp reminders",t:"sel",o:["","Yes","No"],h:"Parent agrees to reminders"},
   {k:"cRef",l:"Share with referring doctor",t:"sel",o:["","Yes","No"],h:"Parent agrees to updates"}]},
- {id:"py",t:"Payer details",f:[
-  {k:"payer",l:"Payer type",t:"sel",o:["Self","Government scheme","Insurance","Corporate"]},
-  {k:"paymode",l:"Payment type",t:"sel",o:["Cash","Cashless","Credit"]},
-  {k:"tpa",l:"Payer name / TPA",w:1,list:TPAS},
-  {k:"insurer",l:"Insurance company"},{k:"plan",l:"Plan / class"},
-  {k:"policy",l:"Policy number"},{k:"cardno",l:"Card number"},
-  {k:"vfrom",l:"Valid from",t:"date"},{k:"vto",l:"Valid to",t:"date"},
-  {k:"cardimg",l:"Card photo",t:"file",w:1}]},
- {id:"rb",t:"Referred by",f:[
-  {k:"provider",l:"Provider",t:"sel",o:["","Self / walk-in","Doctor","Hospital","ASHA / Anganwadi","Old patient","Social media","Other"]},
+ {id:"py",t:"Payment",f:[
+  {k:"payer",l:"Payment by",t:"sel",o:["Self","Arogya Karnataka (Ayushman Bharat)","Insurance","Other scheme"]},
+  {k:"tpa",l:"Insurer / scheme name",list:TPAS},
+  {k:"cardno",l:"Card / policy number"},{k:"vto",l:"Valid till",t:"date"}]},
+ {id:"rb",t:"Referral and ID",f:[
+  {k:"provider",l:"How they came",t:"sel",o:["","Self / walk-in","Doctor","Hospital","ASHA / Anganwadi","Old patient","Social media","Other"]},
   {k:"refby",l:"Referred by",list:all("refs").map(x=>x.name),ph:"Doctor or person"},
-  {k:"refto",l:"Referred to",t:"sel",o:["",...S.doctors]},
-  {k:"spec",l:"Speciality",t:"sel",o:["","Paediatrics","Neonatology","Obstetrics & Gynaecology","General medicine","Surgery","Other"]},
-  {k:"refphone",l:"Referrer mobile",t:"tel"},{k:"refaddr",l:"Referrer address"}]}];
-const REG2=()=>({
- "Other info":[
-  {id:"id",t:"Patient identity details",f:[
-   {k:"nation",l:"Nationality",d:"Indian"},
-   {k:"idtype",l:"National ID type",t:"sel",o:["","ABHA number","Aadhaar (last 4 digits only)","Voter ID","Driving licence","PAN","Passport","Ration card","Other"]},
-   {k:"idno",l:"National ID number",w:1},{k:"idimg",l:"National ID image",t:"file",w:1}]},
-  {id:"oc",t:"Occupation",f:[{k:"occ",l:"Occupation present"},{k:"occsince",l:"Present since"},{k:"occpast",l:"Occupation past"},{k:"occpastsince",l:"Past since"}]},
-  {id:"ad",t:"Additional details",f:[
-   {k:"religion",l:"Religion",t:"sel",o:["","Hindu","Muslim","Christian","Jain","Sikh","Buddhist","Other","Prefer not to say"]},
-   {k:"income",l:"Monthly income",u:"₹",t:"num"},{k:"alias",l:"Alias",w:1},
-   {k:"vip",l:"VIP",t:"chk"},{k:"mask",l:"Name masking",t:"chk",h:"Name hidden in queues and lists"},{k:"care",l:"Handle with care",t:"chk"}]}],
- "Kin details":[
-  {id:"kn",t:"Next of kin",f:[
-   {k:"kinname",l:"Name"},{k:"kinrel",l:"Relation",t:"sel",o:["","Father","Mother","Husband","Wife","Brother","Sister","Grandparent","Uncle","Aunt","Other"]},
-   {k:"kinphone",l:"Mobile",t:"tel"},{k:"kinaddr",l:"Address",w:1}]}]});
-
+  {k:"refphone",l:"Referrer mobile",t:"tel"},
+  {k:"idtype",l:"ID type",t:"sel",o:["","ABHA number","Aadhaar (last 4 digits only)","Other"]},
+  {k:"idno",l:"ID number",w:1},
+  {k:"vip",l:"VIP",t:"chk"},{k:"care",l:"Handle with care",t:"chk"}]}];
+const REG2=()=>({});
 const regName=r=>[r.title==="B/o"?"B/o":"",r.first,r.last].filter(Boolean).join(" ").replace(/\s+/g," ").trim();
 const ageFromParts=(y,m,d)=>{const n=num(y)*365.25+num(m)*30.44+num(d);return n?addD(today(),-Math.round(n)):""};
-const fileUrl={};
-async function signedUrl(path){if(!path)return "";if(fileUrl[path]&&fileUrl[path].t>Date.now())return fileUrl[path].u;try{const {data}=await SB.storage.from("patient-files").createSignedUrl(path,3600);if(data?.signedUrl){fileUrl[path]={u:data.signedUrl,t:Date.now()+3e6};return data.signedUrl}}catch(e){}return ""}
-function shrink(file,max){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const k=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext("2d").drawImage(img,0,0,c.width,c.height);c.toBlob(b=>b?res(b):rej(new Error("Could not read the picture")),"image/jpeg",.78);URL.revokeObjectURL(img.src)};img.onerror=()=>rej(new Error("That file is not a picture"));img.src=URL.createObjectURL(file)})}
-async function uploadPic(pid,kind,file){const b=await shrink(file,kind==="photo"?700:1400),path=pid+"/"+kind+"-"+Date.now()+".jpg";const {error}=await SB.storage.from("patient-files").upload(path,b,{contentType:"image/jpeg",upsert:true});if(error)throw {msg:error.message};return path}
-function camera(){return new Promise(res=>{if(!navigator.mediaDevices?.getUserMedia){res(null);return}
- const d=document.createElement("dialog");d.className="cam";d.innerHTML=`<div class="dw"><header><h2>Take photo</h2><span class="sp"></span><button type="button" class="b" data-x>Close</button></header><div class="dbody"><video autoplay playsinline muted></video><p class="s" data-m>Starting camera…</p></div><footer><span class="sp"></span><button type="button" class="b" data-flip>Switch camera</button><button type="button" class="b p" data-snap>Capture</button></footer></div>`;
- document.body.append(d);d.showModal();const v=d.querySelector("video");let st=null,face="environment";
- const start=async()=>{st?.getTracks().forEach(t=>t.stop());try{st=await navigator.mediaDevices.getUserMedia({video:{facingMode:face}});v.srcObject=st;d.querySelector("[data-m]").textContent=""}catch(e){d.querySelector("[data-m]").textContent="Camera not available. Allow camera access in the browser, or use Upload."}};
- const done=f=>{st?.getTracks().forEach(t=>t.stop());d.close();d.remove();res(f)};
- d.querySelector("[data-x]").onclick=()=>done(null);d.addEventListener("cancel",e=>{e.preventDefault();done(null)});
- d.querySelector("[data-flip]").onclick=()=>{face=face==="environment"?"user":"environment";start()};
- d.querySelector("[data-snap]").onclick=()=>{if(!v.videoWidth)return;const c=document.createElement("canvas");c.width=v.videoWidth;c.height=v.videoHeight;c.getContext("2d").drawImage(v,0,0);c.toBlob(b=>done(b?new File([b],"camera.jpg",{type:"image/jpeg"}):null),"image/jpeg",.9)};
- start()})}
 function printLabel(id){const p=P(id),f=document.createElement("iframe");f.style.cssText="position:fixed;width:0;height:0;border:0;right:0;bottom:0";document.body.append(f);
  const w=f.contentWindow;w.document.write(`<!DOCTYPE html><html><head><title>Label</title><style>@page{size:50mm 25mm;margin:0}body{margin:0;font:9pt Arial,sans-serif}.l{width:50mm;height:25mm;box-sizing:border-box;padding:1.5mm 2.5mm;overflow:hidden}.h{font-size:7pt;color:#333}.n{font-size:11pt;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.u{font-size:10pt;font-weight:700}</style></head><body><div class="l"><div class="h">TEGGI HOSPITAL, BILAGI</div><div class="n">${esc(p.name)}</div><div class="u">UHID ${esc(p.uhid)}</div><div>${esc([age(p),p.sex].filter(Boolean).join(" / "))}</div><div>${esc(p.phone||"")} · ${esc(fd(p.regdate||today()))}</div></div></body></html>`);w.document.close();
  setTimeout(()=>{try{w.focus();w.print()}catch(e){toast("Printing is not available here.")}setTimeout(()=>f.remove(),60000)},300)}
@@ -199,7 +165,6 @@ function regFld(f,v,pid){const id="r_"+f.k,val=v[f.k]??f.d??"",w=f.w?" w":"",ph=
   <div data-age class="agebox" ${mode==="Age"?"":"hidden"}><label>Years<input id="r_ay" inputmode="numeric" value="${mode==="Age"?yy:""}"></label><label>Months<input id="r_am" inputmode="numeric" value="${mode==="Age"?mm:""}"></label><label>Days<input id="r_ad" inputmode="numeric" value="${mode==="Age"?dd:""}"></label></div><small data-agetxt></small></div>`}
  if(f.t==="radio")return `<div class="rf${w}"><span class="rl">${f.l}${f.req?" *":""}</span><div class="radios">${f.o.map(o=>`<label><input type="radio" name="r_${f.k}" value="${esc(o)}" ${val===o?"checked":""}>${esc(o)}</label>`).join("")}</div></div>`;
  if(f.t==="chk")return `<label class="rf chkr${w}"><input type="checkbox" id="${id}" ${val?"checked":""}><span><b>${f.l}</b>${f.h?`<small>${esc(f.h)}</small>`:""}</span></label>`;
- if(f.t==="file")return `<div class="rf${w}"><span class="rl">${f.l}</span><div class="row"><label class="b sm up">Upload file<input type="file" accept="image/*" data-up="${f.k}" hidden></label><button type="button" class="b sm" data-cam="${f.k}">Camera</button><span class="s" data-fs="${f.k}">${v[f.k]?"Saved":""}</span></div></div>`;
  let c;if(f.t==="sel")c=`<select id="${id}">${f.o.map(o=>`<option ${String(val)===o?"selected":""}>${esc(o)}</option>`).join("")}</select>`;
  else c=`<input id="${id}" value="${esc(val)}"${ph} ${f.t==="num"?'inputmode="decimal"':f.t==="tel"?'type="tel" inputmode="tel"':f.t?`type="${f.t}"`:""} ${f.list?`list="dl_${f.k}"`:""} autocomplete="off">${f.list?`<datalist id="dl_${f.k}">${[...new Set(f.list)].slice(0,300).map(o=>`<option value="${esc(o)}">`).join("")}</datalist>`:""}`;
  return `<label class="rf${w}" for="${id}"><span class="rl">${f.l}${f.req?" *":""}</span>${f.u?`<span class="unit">${c}<i>${esc(f.u)}</i></span>`:c}${f.h?`<small>${esc(f.h)}</small>`:""}</label>`}
@@ -208,56 +173,47 @@ const regSec=(s,v)=>`<section class="rsec"><h3>${s.t}</h3><div class="rgrid">${s
 function ptForm(v0={},then){
  const v={...v0};if(!v.first&&v.name&&!v.id)v.first=v.name;if(v.id&&!v.first){v.first=v.name}if(v.abha&&!v.idtype){v.idtype="ABHA number";v.idno=v.abha}
  const ed=!!v.id,pid=v.id||nid(),mo=v.motherId?P(v.motherId):null;v.mother=mo?mo.uhid+" "+mo.name:"";
- const files={photo:v.photo||"",cardimg:v.cardimg||"",idimg:v.idimg||""},T2=REG2();let tab2="Other info";
+ const T2=REG2();
  const d=document.createElement("dialog");d.className="regd";
  d.innerHTML=`<form novalidate><header><h2>${ed?"Edit patient":"Patient registration"}</h2>${ed?"":`<span class="tag g">New patient</span>`}<label class="hd">Registration date<input id="r_regdate" type="date" value="${esc(v.regdate||today())}"></label><label class="hd">UHID *<input id="r_uhid" value="${esc(v.uhid||nextU())}" autocomplete="off"></label><span class="sp"></span><button type="button" class="b" data-x>Close</button></header>
- <div class="rbody"><div class="rmain"><div class="rtop"><div class="photo"><div class="ph" data-ph>${files.photo?"":`<span>Photo</span>`}</div><div class="row"><label class="b sm up" title="Upload photo">Upload<input type="file" accept="image/*" data-up="photo" hidden></label><button type="button" class="b sm" data-cam="photo">Camera</button></div></div>
- <div class="rcols">${REG().map(s=>regSec(s,v)).join("")}</div></div>
- <div class="tabs" role="tablist">${Object.keys(T2).map(k=>`<button type="button" class="b" data-t2="${k}" aria-pressed="${k===tab2}">${k}</button>`).join("")}</div>
- ${Object.entries(T2).map(([k,ss])=>`<div class="rcols" data-p2="${esc(k)}" ${k===tab2?"":"hidden"}>${ss.map(s=>regSec(s,v)).join("")}</div>`).join("")}</div>
+ <div class="rbody"><div class="rmain"><div class="rcols">${REG().map(s=>regSec(s,v)).join("")}</div></div>
  <aside class="avail"><h3>Matching patients</h3><div data-av><p class="s">Type a name or mobile number to check for an existing file.</p></div></aside></div>
  <footer><small>Fields marked * are needed.</small><span class="sp"></span><p class="msg" role="alert"></p><label class="ck1"><input type="checkbox" id="r_label" ${ed?"":"checked"}> Label print</label><label class="ck1"><input type="checkbox" id="r_verify" ${v.verify?"checked":""}> Need to verify details</label><button type="button" class="b" data-x>Cancel</button><button class="b p">${ed?"Save changes":"Add patient"}</button></footer></form>`;
  $("#dlgs").append(d);const fm=d.querySelector("form"),msg=d.querySelector(".msg"),q=s=>d.querySelector(s);
  let dirty=false,sure=false;const shut=()=>{d.close();d.remove()},tryShut=()=>{if(dirty&&!sure){sure=true;msg.textContent="Unsaved details. Close again to discard.";return}shut()};
  d.addEventListener("cancel",e=>{e.preventDefault();tryShut()});
- const showPhoto=async()=>{const u=await signedUrl(files.photo);q("[data-ph]").innerHTML=u?`<img src="${esc(u)}" alt="Patient photo">`:`<span>Photo</span>`};if(files.photo)showPhoto();
  const ageTxt=()=>{let dob=q("[data-dob]").hidden?ageFromParts(q("#r_ay").value,q("#r_am").value,q("#r_ad").value):q("#r_dob").value;q("[data-agetxt]").textContent=dob&&dob<=today()?"Age: "+ymdAge(diff(dob,today()),dob)+(q("[data-dob]").hidden?" (estimated)":""):""};ageTxt();
  const avail=()=>{const ph=(q("#r_phone").value||"").replace(/\D/g,"").slice(-10),nm=(q("#r_first").value+" "+q("#r_last").value).trim().toLowerCase();
   const m=(ph.length>=6||nm.length>=3)?all("patients").filter(p=>p.id!==v.id&&((ph.length>=6&&String(p.phone||"").replace(/\D/g,"").includes(ph))||(nm.length>=3&&String(p.name||"").toLowerCase().includes(nm)))).slice(0,10):[];
   q("[data-av]").innerHTML=m.length?m.map(p=>`<div class="avp"><b>${esc(p.name)}</b><div class="s">${esc(p.uhid)} · ${esc(age(p))} · ${esc(p.sex||"")}</div><div class="s">${esc(p.phone||"")} ${esc(p.place||"")}</div><button type="button" class="b sm" data-open="${esc(p.id)}">${then?"Use this patient":"Open file"}</button></div>`).join(""):`<p class="s">${ph.length>=6||nm.length>=3?"No existing patient matches.":"Type a name or mobile number to check for an existing file."}</p>`};
  avail();
  fm.addEventListener("input",e=>{dirty=true;sure=false;msg.textContent="";if(["r_dob","r_ay","r_am","r_ad"].includes(e.target.id))ageTxt();if(["r_phone","r_first","r_last"].includes(e.target.id))avail()});
- fm.addEventListener("change",async e=>{const k=e.target.dataset?.up;if(!k||!e.target.files[0])return;await gotFile(k,e.target.files[0]);e.target.value=""});
- async function gotFile(k,file){const s=q(`[data-fs="${k}"]`);if(s)s.textContent="Uploading…";if(k==="photo")q("[data-ph]").innerHTML=`<span>Uploading…</span>`;
-  try{files[k]=await uploadPic(pid,k,file);dirty=true;if(s)s.textContent="Saved";if(k==="photo")showPhoto()}catch(x){if(s)s.textContent="";if(k==="photo")q("[data-ph]").innerHTML=`<span>Photo</span>`;msg.textContent="Picture not saved: "+(x.msg||x.message||"try again")}}
  fm.addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;
   if("x" in b.dataset)tryShut();
   else if(b.dataset.dm){d.querySelectorAll("[data-dm]").forEach(x=>x.setAttribute("aria-pressed",x===b));q("[data-dob]").hidden=b.dataset.dm!=="DOB";q("[data-age]").hidden=b.dataset.dm!=="Age";ageTxt()}
-  else if(b.dataset.t2){tab2=b.dataset.t2;d.querySelectorAll("[data-t2]").forEach(x=>x.setAttribute("aria-pressed",x===b));d.querySelectorAll("[data-p2]").forEach(x=>x.hidden=x.dataset.p2!==tab2)}
-  else if(b.dataset.cam){const f=await camera();if(f)await gotFile(b.dataset.cam,f);else if(f===null&&!navigator.mediaDevices?.getUserMedia)toast("No camera here. Use Upload.")}
   else if(b.dataset.open){const x=b.dataset.open;shut();if(then)setTimeout(()=>then(x),30);else open(x)}});
  let busy=false;fm.addEventListener("submit",async e=>{e.preventDefault();if(busy)return;
-  const r={};for(const s of [...REG(),...Object.values(T2).flat()])for(const f of s.f){if(f.t==="dob"||f.t==="file")continue;if(f.t==="radio"){r[f.k]=fm.querySelector(`[name="r_${f.k}"]:checked`)?.value||"";continue}const el=q("#r_"+f.k);if(!el)continue;r[f.k]=f.t==="chk"?el.checked:el.value.trim()}
+  const r={};for(const s of [...REG(),...Object.values(T2).flat()])for(const f of s.f){if(f.t==="dob")continue;if(f.t==="radio"){r[f.k]=fm.querySelector(`[name="r_${f.k}"]:checked`)?.value||"";continue}const el=q("#r_"+f.k);if(!el)continue;r[f.k]=f.t==="chk"?el.checked:el.value.trim()}
   const bad=(t,el)=>{msg.textContent=t;if(el){const p2=el.closest("[data-p2]");if(p2&&p2.hidden)d.querySelector(`[data-t2="${p2.dataset.p2}"]`).click();el.focus()}};
   const uhid=q("#r_uhid").value.trim();if(!uhid)return bad("UHID is needed.",q("#r_uhid"));
   if(!r.first)return bad("First name is needed.",q("#r_first"));if(!r.sex)return bad("Choose a gender.",fm.querySelector('[name="r_sex"]'));
   let dob,est=false;if(q("[data-dob]").hidden){dob=ageFromParts(q("#r_ay").value,q("#r_am").value,q("#r_ad").value);est=true;if(!dob&&!(q("#r_ad").value==="0"))return bad("Enter the age in years, months or days.",q("#r_ay"))}else{dob=q("#r_dob").value;est=v.dobEst&&dob===v.dob}
   if(!dob)return bad("Date of birth is needed.",q("#r_dob"));if(dob>today())return bad("Date of birth is in the future.",q("#r_dob"));
   if(!r.phone)return bad("Mobile number is needed.",q("#r_phone"));if(r.phone.replace(/\D/g,"").length<10)return bad("Mobile number looks too short.",q("#r_phone"));
-  for(const k of ["wt","ht","ga","bw","income","pin"])if(r[k]&&!/^\d*\.?\d+$/.test(r[k]))return bad("Use numbers only in "+k.replace("wt","weight").replace("ht","height").replace("ga","gestation").replace("bw","birth weight")+".",q("#r_"+k));
+  for(const k of ["ga","bw","pin"])if(r[k]&&!/^\d*\.?\d+$/.test(r[k]))return bad("Use numbers only in "+k.replace("ga","gestation").replace("bw","birth weight").replace("pin","pincode")+".",q("#r_"+k));
   if(num(r.bw)>7)return bad("Birth weight is in kg, for example 2.85.",q("#r_bw"));if(r.ga&&(num(r.ga)<20||num(r.ga)>45))return bad("Gestation should be 20 to 45 weeks.",q("#r_ga"));
   if(/aadhaar/i.test(r.idtype)&&r.idno.replace(/\D/g,"").length>4)return bad("For Aadhaar, enter only the last 4 digits.",q("#r_idno"));
   if(all("patients").some(p=>p.id!==v.id&&String(p.uhid).toLowerCase()===uhid.toLowerCase()))return bad("UHID "+uhid+" already belongs to another patient.",q("#r_uhid"));
   let motherId="";if(r.mother){const m=all("patients").find(p=>String(p.uhid).toLowerCase()===r.mother.split(" ")[0].toLowerCase());if(!m||m.id===v.id)return bad("Mother's UHID was not found.",q("#r_mother"));motherId=m.id}
   busy=true;msg.textContent="Saving…";
-  try{const {mother,...k}=r;const name=regName(r);const doc={...v0,...k,name,uhid,dob,dobEst:!!est,motherId,photo:files.photo,cardimg:files.cardimg,idimg:files.idimg,regdate:q("#r_regdate").value||today(),verify:q("#r_verify").checked,id:pid};
+  try{const {mother,...k}=r;const name=regName(r);const doc={...v0,...k,name,uhid,dob,dobEst:!!est,motherId,regdate:q("#r_regdate").value||today(),verify:q("#r_verify").checked,id:pid};
    if(doc.idtype==="ABHA number")doc.abha=doc.idno;
-   await put("patients",doc);if(k.refby&&!all("refs").some(x=>x.name.toLowerCase()===k.refby.replace(/^dr\.?\s*/i,"").toLowerCase()))try{await put("refs",{name:k.refby.replace(/^dr\.?\s*/i,""),phone:k.refphone||"",place:k.refaddr||""})}catch(x){}
+   await put("patients",doc);if(k.refby&&!all("refs").some(x=>x.name.toLowerCase()===k.refby.replace(/^dr\.?\s*/i,"").toLowerCase()))try{await put("refs",{name:k.refby.replace(/^dr\.?\s*/i,""),phone:k.refphone||""})}catch(x){}
    if(q("#r_label").checked)printLabel(pid);toast(name+" saved, UHID "+uhid);shut();if(then)setTimeout(()=>then(pid),30);else{pid&&(window.__pid=pid);open(pid)}}catch(x){msg.textContent=errText(x);busy=false}});
  d.showModal();setTimeout(()=>q("#r_first").focus(),50)}
 
-function ptInfo(p){const L=(l,v)=>v?`<div><span class="s">${l}</span> ${esc(v)}</div>`:"";const addr=[p.house,p.society,p.area,p.place,p.taluk,p.district,p.state,p.pin].filter(Boolean).join(", ");
- return `<details class="pinfo"><summary>Registration details</summary><div class="pgrid">${L("Father / husband",p.fname)}${L(p.gtitle||"Guardian",p.guard)}${L("Address",addr)}${L("Alternate mobile",p.phone2)}${L("Email",p.email)}${L("Language",p.lang)}${L("Payer",[p.payer,p.paymode,p.tpa,p.insurer,p.plan].filter(Boolean).join(" · "))}${L("Policy / card",[p.policy,p.cardno,p.vto?"valid to "+fd(p.vto):""].filter(Boolean).join(" · "))}${L("Referred by",[p.provider,p.refby,p.refphone].filter(Boolean).join(" · "))}${L("Referred to",[p.refto,p.spec].filter(Boolean).join(" · "))}${L("ID",[p.idtype,p.idno].filter(Boolean).join(" "))}${L("Occupation",p.occ)}${L("Next of kin",[p.kinname,p.kinrel,p.kinphone].filter(Boolean).join(" · "))}${L("Registered",p.regdate?fd(p.regdate):"")}</div><div class="row">${p.cardimg?`<button class="b sm" data-a="img" data-id="${esc(p.cardimg)}">Insurance card</button>`:""}${p.idimg?`<button class="b sm" data-a="img" data-id="${esc(p.idimg)}">ID image</button>`:""}</div></details>`}
+function ptInfo(p){const L=(l,v)=>v?`<div><span class="s">${l}</span> ${esc(v)}</div>`:"";const addr=[p.house,p.society,p.area,p.place,p.taluk,p.district,p.pin].filter(Boolean).join(", ");
+ return `<details class="pinfo"><summary>Registration details</summary><div class="pgrid">${L("Father / husband",p.fname)}${L(p.gtitle||"Guardian",p.guard)}${L("Address",addr)}${L("Alternate mobile",p.phone2)}${L("Language",p.lang)}${L("Payment",[p.payer,p.tpa].filter(Boolean).join(" · "))}${L("Card / policy",[p.cardno||p.policy,p.vto?"valid till "+fd(p.vto):""].filter(Boolean).join(" · "))}${L("Referred by",[p.provider,p.refby,p.refphone].filter(Boolean).join(" · "))}${L("ID",[p.idtype,p.idno].filter(Boolean).join(" "))}${L("Registered",p.regdate?fd(p.regdate):"")}</div></details>`}
 
 function pick(t,then){const opts=()=>all("patients").map(p=>p.uhid+" "+p.name+(p.phone?" "+p.phone:""));
   form({t,ok:"Continue",x:`<button type="button" class="b o" data-f="new">New patient</button>`,act:(a,r,d,shut)=>{shut();ptForm({},then)},f:[{k:"p",l:"Find patient",w:1,req:1,ph:"UHID, name or phone",list:opts(),hint:""}],
@@ -446,7 +402,7 @@ const V={
   ${rv.length?`<section class="sec"><h2>Reviews due today</h2>${rv.map(v=>`<div class="li"><span class="tok">${esc(P(v.pid).uhid)}</span><div>${ptBtn(v.pid)}<div class="s">${esc(v.fdx||v.dx||"")} ${P(v.pid).phone?`<a href="tel:${esc(P(v.pid).phone)}">${esc(P(v.pid).phone)}</a>`:""}</div></div></div>`).join("")}</section>`:""}`},
  patients(){return `<div class="row top"><h1 class="sp">Patients</h1>${btn("newpt","Register patient","","p")}</div><input id="q" class="q" placeholder="Search name, UHID, phone, village" aria-label="Search patients" value="${esc(qs)}"><div id="list"></div>`},
  pt(){const p=P(pid),a=admOf(pid),last=all("admissions").filter(x=>x.pid===pid).sort((x,y)=>x.date<y.date?1:-1),W=lastWt(pid),kids=all("patients").filter(x=>x.motherId===pid),bl=all("bills").filter(b=>b.pid===pid).sort((x,y)=>x.no<y.no?1:-1),vs=all("visits").filter(v=>v.pid===pid).sort((x,y)=>(x.date+x.time)<(y.date+y.time)?1:-1),lb=all("labs").filter(l=>l.pid===pid).sort((x,y)=>x.date<y.date?1:-1),due=bl.reduce((s,b)=>s+(b.void?0:num(b.due)),0);
-  return `<div class="row">${btn("back","Back")}<span class="sp"></span>${btn("edit","Edit details",pid)}</div><div class="top pthead" style="margin-top:12px"><div class="ptph" data-ptph="${esc(p.photo||"")}"></div><div class="ptmain"><h1>${p.title&&p.title!=="B/o"?`<small class="s">${esc(p.title)}</small> `:""}${esc(p.name)}</h1><div>${meta(p)}</div><div class="row" style="margin-top:6px">${a?`<span class="tag y">${a.ward}, bed ${esc(a.bed)}</span>`:""}${W.length?`<span class="tag">${W[W.length-1][1]} kg</span>`:""}${p.blood?`<span class="tag">${p.blood}</span>`:""}${due?`<span class="tag r">${inr(due)} due</span>`:""}${p.phone?`<a href="tel:${esc(p.phone)}">${esc(p.phone)}</a>`:""}${p.motherId?`<span>Mother: ${ptBtn(p.motherId)}</span>`:""}${yes(p.cWA)?`<span class="tag g">WhatsApp OK</span>`:`<span class="tag">No WhatsApp consent</span>`}${yes(p.cRef)?`<span class="tag g">Can share with referrer</span>`:""}${kids.map(k=>`<span>Baby: ${ptBtn(k.id)}</span>`).join("")}</div>${p.vip||p.care?`<div>${p.vip?`<span class="tag y">VIP</span> `:""}${p.care?`<span class="tag r">Handle with care</span>`:""}</div>`:""}${allergy(p)}${p.verify?`<div class="warn">Details need to be verified.</div>`:""}${ptInfo(p)}</div></div>
+  return `<div class="row">${btn("back","Back")}<span class="sp"></span>${btn("edit","Edit details",pid)}</div><div class="top pthead" style="margin-top:12px"><div class="ptmain"><h1>${p.title&&p.title!=="B/o"?`<small class="s">${esc(p.title)}</small> `:""}${esc(p.name)}</h1><div>${meta(p)}</div><div class="row" style="margin-top:6px">${a?`<span class="tag y">${a.ward}, bed ${esc(a.bed)}</span>`:""}${W.length?`<span class="tag">${W[W.length-1][1]} kg</span>`:""}${p.blood?`<span class="tag">${p.blood}</span>`:""}${due?`<span class="tag r">${inr(due)} due</span>`:""}${p.phone?`<a href="tel:${esc(p.phone)}">${esc(p.phone)}</a>`:""}${p.motherId?`<span>Mother: ${ptBtn(p.motherId)}</span>`:""}${yes(p.cWA)?`<span class="tag g">WhatsApp OK</span>`:`<span class="tag">No WhatsApp consent</span>`}${yes(p.cRef)?`<span class="tag g">Can share with referrer</span>`:""}${kids.map(k=>`<span>Baby: ${ptBtn(k.id)}</span>`).join("")}</div>${p.vip||p.care?`<div>${p.vip?`<span class="tag y">VIP</span> `:""}${p.care?`<span class="tag r">Handle with care</span>`:""}</div>`:""}${allergy(p)}${p.verify?`<div class="warn">Details need to be verified.</div>`:""}${ptInfo(p)}</div></div>
   <div class="row">${btn("tok1","OPD token",pid,"p")}${a?"":btn("adm1","Admit",pid,"o")}${btn("ord","Order tests",pid)}${btn("bill1",a?"Final bill":"Make bill",pid)}${btn("sale1","Pharmacy sale",pid)}${btn("vaxGive","Vaccines given",pid)}${btn("svc1","Add service",pid)}${btn("fuNew1","Follow-up",pid)}${btn("calc","Dose calculator",pid)}${btn("label","Print label",pid)}${p.sex==="Female"&&(days(p)??0)>4000?btn("baby","Add baby",pid):""}</div>
   <div class="tabs">${[["visits","OPD visits"],["ward","Ward stay"],["labs","Lab"],["vax","Vaccines"],["fu","Follow-ups"],["bills","Bills"],["growth","Weight"]].map(([k,l])=>`<button class="b" aria-pressed="${tab===k}" data-a="tab" data-id="${k}">${l}</button>`).join("")}</div>
   ${tab==="visits"?vs.map(vcard).join("")||"<small>No OPD visits yet.</small>":tab==="ward"?last.map(stay).join("")||"<small>Never admitted.</small>":tab==="labs"?lb.map(lcard).join("")||"<small>No tests yet.</small>":tab==="bills"?svcPending(pid)+(bl.map(bcard).join("")||"<small>No bills yet.</small>"):tab==="vax"?vaxTab(pid):tab==="fu"?(all("fu").filter(f=>f.pid===pid).sort((a,b)=>a.due<b.due?1:-1).map(fuRow).join("")||"<small>No follow-ups.</small>"):growth(W,p)}`},
@@ -527,7 +483,7 @@ function list(){const el=$("#list");if(!el)return;const q=qs.toLowerCase();
 function render(){const t=today(),bd={fups:all("fu").filter(f=>fopen(f)&&f.due<=t).length,calls:all("calls").filter(c=>c.cb==="Yes"&&!c.done).length,refer:refPending().length,lab:all("labs").filter(l=>l.st==="ordered"||l.st==="collected").length};if(!viewOk(view))view="home";
   $("#side").innerHTML=`<div class="brand"><b>Teggi Hospital</b><span>Mother &amp; Child Care</span></div>`+NAVG.map(([g,items])=>{const it=items.filter(([k])=>viewOk(k));return it.length?`<div class="grp">${g}</div>`+it.map(([k,l])=>`<button data-a="nav" data-id="${k}" ${view===k||(view==="pt"&&k==="patients")?'aria-current="page"':""}>${l}${bd[k]?`<i>${bd[k]}</i>`:""}</button>`).join(""):""}).join("");
   $("#topbar").innerHTML=`<button class="b menu" data-a="menu" aria-label="Menu">☰</button><h2 class="ttl">${esc(TITLE[view]||"")}</h2><input id="gq" class="gq" type="search" placeholder="Find patient: name, UHID, phone" aria-label="Find patient"><span class="who"><b>${esc(ME.name||ME.email)}</b><span class="tag ${isAdmin()?"y":""}">${isAdmin()?"Administrator":"Receptionist"}</span></span><button class="b" data-a="signout">Sign out</button>`;
-  document.body.classList.remove("navopen");$("#main").innerHTML=V[view]();list();{const ph=$("[data-ptph]");if(ph&&ph.dataset.ptph)signedUrl(ph.dataset.ptph).then(u=>{if(u&&ph.isConnected)ph.innerHTML=`<img src="${esc(u)}" alt="Patient photo">`})}}
+  document.body.classList.remove("navopen");$("#main").innerHTML=V[view]();list()}
 const go=(v)=>{if(!viewOk(v)){toast("Your role does not have access to this.");return}view=v;qs="";render();scrollTo(0,0);if(V[v]&&ADM_LOAD[v])ADM_LOAD[v]()},open=(id,t)=>{pid=id;tab=t||"visits";go("pt");loadPt(id)};
 function orderF(id){form({t:"Order tests, "+P(id).name,ok:"Order",f:[{k:"tests",t:"checks",l:"Tests",o:S.tests.map(t=>t.n),d:[]},{k:"other",l:"Other test",w:1}],save:async r=>{const a=[...r.tests,...(r.other?[r.other]:[])];if(!a.length)return "Choose a test.";for(const n of a)await order(id,n);toast(a.length+" ordered")}})}
 async function save(filename,data){try{await dl.save({filename,data})}catch(e){if(e.code!=="declined")toast("Could not save the file.")}}
@@ -567,7 +523,6 @@ const A={nav:id=>go(id),pt:id=>open(id,admOf(id)?"ward":"visits"),wardpt:id=>ope
  uAct:async id=>{const [u,v]=id.split("|");const {error}=await SB.from("profiles").update({active:v==="1"}).eq("id",u);if(error)throw {msg:error.message};toast(v==="1"?"Unblocked":"Blocked");await ADM_LOAD.users()},
  perm:async f=>{const v=!ADM.perms[f];const {error}=await SB.from("role_perms").upsert({role:"receptionist",feature:f,allowed:v});if(error)throw {msg:error.message};ADM.perms[f]=v;render();toast("Saved")},
  actRe:()=>ADM_LOAD.activity(),actTab:id=>{ADM.tab=id;render()},
- img:async path=>{const u=await signedUrl(path);if(!u){toast("Picture could not be opened.");return}const d=document.createElement("dialog");d.innerHTML=`<div class="dw"><header><h2>Picture</h2><span class="sp"></span><button class="b" data-x>Close</button></header><div class="dbody"><img src="${esc(u)}" alt="" style="max-width:100%"></div></div>`;document.body.append(d);d.querySelector("[data-x]").onclick=()=>{d.close();d.remove()};d.showModal()},
  seed:seed,unseed:async()=>{if(!arm("un","Tap again to delete the sample patients and everything recorded for them."))return;const ids=new Set(all("patients").filter(p=>p.demo).map(p=>p.id));for(const c of ["visits","labs","bills","admissions","stock","fu","calls","referrals","vax","svcs","patients"])for(const x of all(c))if(x.demo||ids.has(x.pid)){await db.doc(c+"/"+x.id).delete();delete D[c][x.id]}toast("Sample records removed");render()}};
 async function seed(){if(!db)throw {code:"offline"};if(all("patients").some(p=>p.demo))return;toast("Loading sample patients…");const t=today(),d=n=>addD(t,-n),put2=(c,o)=>put(c,{...o,demo:true});
   const m=await put2("patients",{uhid:"S1",name:"Sample Lakshmi",sex:"Female",dob:d(9900),phone:"5550100001",place:"Bilagi",blood:"O+"}),b=await put2("patients",{uhid:"S2",name:"B/o Sample Lakshmi",sex:"Male",dob:d(5),ga:"33",bw:"1.92",motherId:m,phone:"5550100001",place:"Bilagi"}),k=await put2("patients",{uhid:"S3",name:"Sample Akash",sex:"Male",dob:d(1300),phone:"5550100002",place:"Galagali",allergy:"Amoxicillin"}),g=await put2("patients",{uhid:"S4",name:"Sample Sneha",sex:"Female",dob:d(300),phone:"5550100003",place:"Bagalkot"}),r=await put2("patients",{uhid:"S5",name:"Sample Ravi",sex:"Male",dob:d(2200),phone:"5550100004",place:"Bilagi"});
