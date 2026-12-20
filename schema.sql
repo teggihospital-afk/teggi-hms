@@ -261,3 +261,18 @@ begin
     end;
   end loop;
 end $$;
+
+-- ---------- Table access for signed-in staff (rules above decide what each person may do) ----------
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+
+-- ---------- Sign-in and sign-out records for the activity log ----------
+create or replace function public.log_event(kind text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null or kind not in ('login','logout','timeout') then return; end if;
+  insert into public.audit(user_id, tbl, row_id, action, summary) values (auth.uid(), 'auth', '', kind, '');
+end $$;
+revoke all on function public.log_event(text) from public, anon;
+grant execute on function public.log_event(text) to authenticated;

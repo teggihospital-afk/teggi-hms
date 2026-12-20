@@ -139,6 +139,7 @@ window.DL = {
   const busy = (b, on) => { const k = box.querySelector("button[type=submit]"); if (k) { k.disabled = on; k.textContent = on ? "Please wait…" : k.dataset.t; } };
 
   function login(note) {
+    if (!note) { try { note = sessionStorage.getItem("teggiMsg") || ""; sessionStorage.removeItem("teggiMsg"); } catch (e) {} }
     show(`<h1>Sign in</h1><p class="s">Teggi Hospital staff only.</p>
     <form id="fLogin"><label for="le">Email</label><input id="le" type="email" autocomplete="username" required>
     <label for="lp">Password</label><input id="lp" type="password" autocomplete="current-password" required>
@@ -146,10 +147,11 @@ window.DL = {
     <div class="alinks"><button class="lnk" id="goSign">New staff member? Create your account</button><button class="lnk" id="goForgot">Forgot password</button></div>`);
     $("#goSign").onclick = signup; $("#goForgot").onclick = forgot;
     $("#fLogin").onsubmit = async e => {
-      e.preventDefault(); busy(0, true);
+      e.preventDefault(); busy(0, true); touch(true);
       const { error } = await SB.auth.signInWithPassword({ email: $("#le").value.trim(), password: $("#lp").value });
       busy(0, false);
-      if (error) msg(/confirm/i.test(error.message) ? "Please confirm your email first, using the link we sent you." : "Email or password is wrong.");
+      if (error) return msg(/confirm/i.test(error.message) ? "Please confirm your email first, using the link we sent you." : "Email or password is wrong.");
+      logEvent("login");
     };
   }
   function signup() {
@@ -192,13 +194,41 @@ window.DL = {
   function pending() {
     show(`<h1>Waiting for approval</h1><p>Your account (${(ME?.email || "").replace(/[<>&"]/g, "")}) is created. The administrator needs to approve it and give you a role before you can use the system.</p>
     <p class="s">Once approved, tap Check again.</p><div class="row" style="margin-top:16px"><button class="b p" id="again">Check again</button><button class="b" id="out">Sign out</button></div>`);
-    $("#again").onclick = start; $("#out").onclick = () => SB.auth.signOut();
+    $("#again").onclick = start; $("#out").onclick = () => window.signOutNow();
   }
+
+  // ---- sign-in / sign-out records and 30-minute idle sign-out ----
+  const IDLE_MS = 30 * 60 * 1000, KEY = "teggiLastActive";
+  const logEvent = async k => { try { await SB.rpc("log_event", { kind: k }); } catch (e) {} };
+  window.logEvent = logEvent;
+  const lastActive = () => { try { return +localStorage.getItem(KEY) || 0; } catch (e) { return 0; } };
+  let wrote = 0, idleT = null;
+  const touch = force => {
+    const n = Date.now();
+    if (force || n - wrote > 15000) { wrote = n; try { localStorage.setItem(KEY, String(n)); } catch (e) {} }
+    clearTimeout(idleT); idleT = setTimeout(checkIdle, IDLE_MS + 1000);
+  };
+  async function checkIdle() {
+    if (!window.ME || app.hidden) return;
+    const gone = Date.now() - (lastActive() || Date.now());
+    if (gone >= IDLE_MS) return idleOut();
+    clearTimeout(idleT); idleT = setTimeout(checkIdle, IDLE_MS - gone + 1000);
+  }
+  async function idleOut() {
+    try { sessionStorage.setItem("teggiMsg", "You were signed out after 30 minutes without activity. Please sign in again."); } catch (e) {}
+    await logEvent("timeout"); await SB.auth.signOut();
+  }
+  ["click", "keydown", "touchstart", "scroll", "mousemove"].forEach(ev => addEventListener(ev, () => { if (window.ME && !app.hidden) touch(); }, { passive: true, capture: true }));
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) checkIdle(); });
+  window.signOutNow = async () => { await logEvent("logout"); await SB.auth.signOut(); };
 
   let started = false;
   async function start() {
     const { data: { session } } = await SB.auth.getSession();
     if (!session) { started = false; return login(); }
+    const la = lastActive();
+    if (la && Date.now() - la >= IDLE_MS) return idleOut();
+    touch(true);
     const { data: prof, error } = await SB.from("profiles").select("*").eq("id", session.user.id).maybeSingle();
     if (error) return show(`<h1>Cannot connect</h1><p>${String(error.message).replace(/[<>&]/g, "")}</p><p class="s">Check that the database setup was run.</p>`);
     ME = prof || { id: session.user.id, email: session.user.email, role: "pending", active: true };

@@ -6,7 +6,7 @@ Hospital management web app for Teggi Hospital, Bilagi: dashboard, OPD, admissio
 
 1. **Create the database.** Sign in to [supabase.com](https://supabase.com) with the hospital email and create a new project named `teggi-hms`, region **South Asia (Mumbai)**. Keep the database password somewhere safe.
 2. **Run the setup script.** In the project, open **SQL Editor → New query**, paste everything from `schema.sql`, and press **Run**.
-3. **Set the website address for sign-in emails.** Open **Authentication → URL Configuration**. Set **Site URL** to `https://teggihospital-afk.github.io/teggi-hms-/` and add the same address under **Redirect URLs**.
+3. **Set the website address for sign-in emails.** Open **Authentication → URL Configuration**. Set **Site URL** to `https://teggihospital-afk.github.io/teggi-hms/` and add the same address under **Redirect URLs**.
 4. **Connect the app.** Open **Project Settings → API keys** (or **API**). Copy the **Project URL** and the **publishable / anon key** into `config.js`. Never use the `service_role` or secret key here.
 5. **Turn on the website.** In this GitHub repository open **Settings → Pages**, choose **Deploy from a branch**, branch **main**, folder **/ (root)**, and Save. After a minute the app is live at the address in step 3.
 6. **Create the administrator first.** Open the website, tap **Create your account**, and sign up as Dr. Teggi. The first account becomes Administrator automatically.
