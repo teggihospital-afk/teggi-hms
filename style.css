@@ -56,3 +56,44 @@ button:disabled{opacity:.55;cursor:not-allowed}
  #topbar .who{margin-left:0}
  #topbar .b{min-height:38px;padding:4px 10px;font-size:15px}
 }
+/* Patient registration */
+dialog.regd{width:min(1360px,98vw);max-width:98vw;max-height:96vh;height:96vh;border-radius:14px}
+dialog.regd form{height:96vh;max-height:96vh}
+dialog.regd header{gap:14px}
+dialog.regd header .hd{display:flex;flex-direction:column;font-size:12px;font-weight:600;color:#ffffffcc}
+dialog.regd header .hd input{min-height:36px;border:0;border-radius:8px;padding:4px 8px;font-size:15px;color:var(--ink);background:#fff;width:150px}
+.rbody{flex:1;overflow:auto;display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:0;background:var(--bg)}
+.rmain{padding:14px 16px;min-width:0}
+.rtop{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px}
+.photo{display:flex;flex-direction:column;gap:6px;align-items:center}
+.ph,.ptph{width:110px;height:120px;border-radius:12px;background:#fff;border:1px dashed var(--line);display:grid;place-items:center;overflow:hidden;color:var(--soft);font-size:14px}
+.ph img,.ptph img{width:100%;height:100%;object-fit:cover}
+.ptph:empty{display:none}
+.up{cursor:pointer}
+.rcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px}
+.rsec{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.rsec h3{font-size:13px;letter-spacing:.02em;color:var(--teal);border-left:3px solid var(--teal);padding-left:8px;margin-bottom:8px}
+.rgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}
+.rf{display:flex;flex-direction:column;gap:2px;font-size:13px}.rf.w{grid-column:1/-1}
+.rl{font-weight:600;color:var(--soft);font-size:12.5px}
+.rf input,.rf select{min-height:38px;border:1px solid var(--line);border-radius:8px;padding:5px 8px;font-size:15px;background:var(--field);width:100%}
+.rf small{color:var(--soft);font-size:12px}
+.unit{display:flex;align-items:center;border:1px solid var(--line);border-radius:8px;background:var(--field)}.unit input{border:0;min-width:0}.unit i{font-style:normal;color:var(--soft);padding:0 8px;font-size:13px}
+.radios{display:flex;gap:12px;flex-wrap:wrap;min-height:38px;align-items:center}.radios label{display:flex;gap:4px;align-items:center;font-size:14px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;width:max-content;margin-bottom:4px}.seg button{border:0;background:#fff;padding:4px 12px;font-weight:600;cursor:pointer;min-height:32px}.seg button[aria-pressed=true]{background:var(--teal);color:#fff}
+.agebox{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.agebox label{font-size:12px;color:var(--soft)}
+.chkr{flex-direction:row;align-items:flex-start;gap:8px}.chkr input{width:20px;height:20px;min-height:0;margin-top:2px}.chkr small{display:block}
+.avail{background:#fff;border-left:1px solid var(--line);padding:14px;overflow:auto}
+.avail h3{font-size:13px;color:var(--teal);margin-bottom:8px}
+.avp{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:8px}
+dialog.regd footer{gap:12px;flex-wrap:wrap;background:#fff}
+dialog.regd footer .msg{padding:0;flex:1 1 200px}
+.ck1{display:flex;gap:6px;align-items:center;font-size:14px}
+dialog.regd .tabs{margin:14px 0 8px}
+dialog.cam video{width:100%;max-height:60vh;background:#000;border-radius:10px}
+.pthead{display:flex;gap:16px;align-items:flex-start}.ptmain{flex:1;min-width:0}
+.pinfo{margin-top:8px}.pinfo summary{cursor:pointer;font-weight:600;color:var(--link);min-height:32px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:4px 18px;margin:6px 0;font-size:15px}
+@media(max-width:900px){.rbody{grid-template-columns:1fr}.avail{border-left:0;border-top:1px solid var(--line)}.rtop{grid-template-columns:1fr}.photo{flex-direction:row}dialog.regd header .hd input{width:130px}}
+@media(max-width:480px){.rgrid{grid-template-columns:1fr}}
+.radios label{white-space:nowrap}

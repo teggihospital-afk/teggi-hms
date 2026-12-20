@@ -276,3 +276,16 @@ begin
 end $$;
 revoke all on function public.log_event(text) from public, anon;
 grant execute on function public.log_event(text) to authenticated;
+
+-- ---------- Patient photos, insurance cards and ID images (private storage) ----------
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('patient-files', 'patient-files', false, 5242880, array['image/jpeg','image/png','image/webp'])
+on conflict (id) do nothing;
+drop policy if exists "pf read" on storage.objects;
+drop policy if exists "pf add" on storage.objects;
+drop policy if exists "pf change" on storage.objects;
+drop policy if exists "pf delete" on storage.objects;
+create policy "pf read" on storage.objects for select to authenticated using (bucket_id = 'patient-files' and public.is_staff());
+create policy "pf add" on storage.objects for insert to authenticated with check (bucket_id = 'patient-files' and public.is_staff());
+create policy "pf change" on storage.objects for update to authenticated using (bucket_id = 'patient-files' and public.is_staff());
+create policy "pf delete" on storage.objects for delete to authenticated using (bucket_id = 'patient-files' and public.is_admin());
