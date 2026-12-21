@@ -28,13 +28,13 @@ begin
     end loop;
   end if;
   if tg_table_name = 'admissions' and not public.has_perm('clinical') then
-    foreach k in array array['fdx','fdx2','course','cond','rx','advice','adviceKn','advsel','dwt','orders','consent','sum','notes','meds','pres','inv','refnote','out','outc','procs','tx','proc','fuwith','otime','fdx2'] loop
+    foreach k in array array['fdx','fdx2','course','cond','rx','advice','adviceKn','advsel','dwt','orders','consent','sum','notes','meds','pres','inv','refnote','out','outc','procs','tx','proc','fuwith','otime','fdx2','assess','fplan'] loop
       if (new.doc->k) is distinct from (o->k) then
         raise exception 'Only doctors can write notes, medicine orders or discharge summaries.';
       end if;
     end loop;
     if not public.has_perm('nursing') then
-      foreach k in array array['chart','given'] loop
+      foreach k in array array['chart','given','nnotes'] loop
         if (new.doc->k) is distinct from (o->k) then
           raise exception 'Your role cannot write ward charts.';
         end if;
