@@ -70,7 +70,7 @@ const dues=()=>all("bills").filter(b=>!b.void&&num(b.due)>0);
 const exp=s=>{if(!s.exp)return null;const [y,m]=s.exp.split("-").map(Number);return diff(today(),ymd(new Date(y,m,0)))};
 const nextNo=()=>{const k=today().slice(2,7).replace("-","")+"-";return k+pad(Math.max(0,...all("bills").filter(b=>String(b.no).startsWith(k)).map(b=>+b.no.slice(5)||0))+1).padStart(4,"0")};
 const nextU=()=>"T"+(Math.max(0,...all("patients").map(p=>/^T\d+$/.test(p.uhid)?+p.uhid.slice(1):0))+1);
-const nextIp=()=>"IP"+String(Math.max(0,...all("admissions").map(a=>+String(a.ip).replace(/\D/g,"")||0))+1).padStart(2,"0");
+const nextIp=()=>"T"+String(Math.max(0,...all("admissions").map(a=>+String(a.ip).replace(/\D/g,"")||0))+1).padStart(3,"0");
 const GUARD={token:"opd",tok1:"opd",vit:"opd",vcan:"opd",con:"consult",calc:"consult",newadm:"ipd",adm1:"ipd",bedadm:"ipd",move:"ipd",adv:"ipd",adPlan:"ipd",chart:"clinical",ched:"clinical",dis:"clinical",adSum:"clinical",ord:"lab",ordnew:"lab",col:"lab",res:"lab",lcan:"lab",sale:"pharmacy",sale1:"pharmacy",stk:"pharmacy",bill1:"billing",billnew:"billing",bill2:"billing",pay:"billing",svc1:"billing",svcDel:"billing",void:"bill_cancel",csv:"reports",vaxGive:"vaccines",fuVax:"vaccines",vaxRem:"vaccines",fuNew:"frontdesk",fuNew1:"frontdesk",fuEd:"frontdesk",fuSt:"frontdesk",fuNr:"frontdesk",fuRem:"frontdesk",callNew:"frontdesk",callEd:"frontdesk",callDone:"frontdesk",refOk:"consult",refSent:"referrals",refDoc:"referrals",set:"admin",backup:"admin",seed:"admin",unseed:"admin",replyNew:"admin",replyEd:"admin",actRe:"admin",actTab:"admin",uRole:"admin",uAct:"admin",perm:"admin"};
 const ok=a=>!GUARD[a]||can(GUARD[a]);
 const btn=(a,t,id="",c="")=>ok(a)?`<button class="b ${c}" data-a="${a}" data-id="${esc(id)}">${t}</button>`:"";
