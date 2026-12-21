@@ -161,3 +161,5 @@ dialog.consd{width:min(920px,100vw)}
 .warnh{color:#8a1c12;margin:8px 0 4px}
 .rw.crit input{background:#fde8e6}
 .vt{width:100%;border-collapse:collapse;margin:8px 0}.vt th,.vt td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}.vt tr.fl td{color:#8a1c12;font-weight:700}
+dialog.phs{width:min(980px,96vw)}
+dialog.phs.wide{width:min(1200px,98vw)}
