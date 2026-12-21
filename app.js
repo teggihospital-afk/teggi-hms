@@ -212,7 +212,7 @@ function ptForm(v0={},then){
   if(all("patients").some(p=>p.id!==v.id&&String(p.uhid).toLowerCase()===uhid.toLowerCase()))return bad("UHID "+uhid+" already belongs to another patient.",q("#r_uhid"));
   let motherId="";if(r.mother){const m=all("patients").find(p=>String(p.uhid).toLowerCase()===r.mother.split(" ")[0].toLowerCase());if(!m||m.id===v.id)return bad("Mother's UHID was not found.",q("#r_mother"));motherId=m.id}
   busy=true;msg.textContent="Saving…";
-  try{const {mother,...k}=r;if(k.refby)k.refby=capName(k.refby);const name=regName(r);const doc={...v0,...k,name,uhid,dob,dobEst:!!est,motherId,regdate:q("#r_regdate").value||today(),verify:q("#r_verify").checked,id:pid};
+  try{for(const f of ["first","last","fname","guard"])if(r[f])r[f]=capName(r[f]);const {mother,...k}=r;if(k.refby)k.refby=capName(k.refby);const name=regName(r);const doc={...v0,...k,name,uhid,dob,dobEst:!!est,motherId,regdate:q("#r_regdate").value||today(),verify:q("#r_verify").checked,id:pid};
    if(doc.idtype==="ABHA number")doc.abha=doc.idno;
    await put("patients",doc);if(k.refby)try{await addRef(pid,k.refby,"OPD","",{clinic:k.refclinic,place:k.refplace,phone:k.refphone})}catch(x){}
    if(q("#r_label").checked)printLabel(pid);toast(name+" saved, UHID "+uhid);shut();if(then)setTimeout(()=>then(pid),30);else{pid&&(window.__pid=pid);open(pid)}}catch(x){msg.textContent=errText(x);busy=false}});
@@ -407,16 +407,17 @@ const ADM_LOAD={
 const feeOf=t=>t==="review"?0:num(S.fees?.[t]??DEF.fees[t]??0);
 const regOf=name=>{const line=String(S.regnos??DEF.regnos).split("\n").map(x=>x.split("|").map(y=>y.trim())).find(x=>x[0]&&x[0].toLowerCase()===String(name||"").toLowerCase());return {reg:line?.[1]||"",qual:line?.[2]||""}};
 const HDR=`<div class="hd"><div><div class="hn">TEGGI HOSPITAL <span class="kn">ತೆಗ್ಗಿ ಆಸ್ಪತ್ರೆ</span></div><div class="hs">Mother &amp; Child Care · Creating Healthy Tomorrows</div></div><div class="ha">Gandhi Circle, Gandhi Nagar, Bilagi<br>Phone 7259990914</div></div>`;
-const PCSS=`@import url('https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;700&family=Noto+Sans+Kannada:wght@400;700&display=swap');
-*{box-sizing:border-box}body{margin:0;font:10.5pt/1.45 "Noto Sans","Noto Sans Kannada",Arial,sans-serif;color:#111}.kn{font-family:"Noto Sans Kannada","Noto Sans",sans-serif}
+const PCSS=`*{box-sizing:border-box}body{margin:0;font:10.5pt/1.45 "Noto Sans","Noto Sans Kannada","Nirmala UI",Tunga,Arial,sans-serif;color:#111}.kn{font-family:"Noto Sans Kannada","Nirmala UI",Tunga,"Noto Sans",sans-serif}
+body.a5 .hn{font-size:13pt}body.a5 .hn .kn{font-size:11pt;display:block;margin:0}body.a5 .hs,body.a5 .ha{font-size:8pt}body.a5 .pg{padding:8mm 10mm}body.a5{font-size:9.5pt}
 .pg{padding:12mm 14mm}.hd{display:flex;justify-content:space-between;gap:10mm;border-bottom:2.5px solid #e7843c;padding-bottom:3mm;margin-bottom:4mm}.hn{font-size:17pt;font-weight:700;color:#1d6468}.hn .kn{font-size:13pt;margin-left:6px}.hs{font-size:9pt;color:#444}.ha{text-align:right;font-size:9pt;color:#333}
 h2{font-size:13pt;margin:0 0 3mm}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1mm 6mm;margin-bottom:3mm}.lbl{color:#555;font-size:8.5pt}.sec{margin:3mm 0}.sec b.t{display:block;font-size:9.5pt;color:#1d6468;border-bottom:1px solid #ddd;margin-bottom:1mm}
 table{width:100%;border-collapse:collapse;font-size:10pt}th,td{text-align:left;padding:1.5mm 2mm;border-bottom:1px solid #ddd;vertical-align:top}th{font-size:8.5pt;color:#555}
 .rxs{font-size:18pt;font-weight:700;color:#1d6468;margin-right:2mm}.al{color:#b3261e;font-weight:700}.sign{margin-top:16mm;text-align:right}.sign .ln{display:inline-block;border-top:1px solid #333;padding-top:1mm;min-width:60mm;text-align:center}.ft{margin-top:6mm;font-size:8pt;color:#666;border-top:1px solid #ddd;padding-top:2mm}.pre{white-space:pre-wrap}`;
 function printHtml(title,body,page){const f=document.createElement("iframe");f.style.cssText="position:fixed;width:0;height:0;border:0;right:0;bottom:0";document.body.append(f);
- const w=f.contentWindow;w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>@page{size:${page||"A4"};margin:0}${PCSS}</style></head><body>${body}</body></html>`);w.document.close();
+ const w=f.contentWindow;w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(title)}</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;700&family=Noto+Sans+Kannada:wght@400;700&display=block"><style>@page{size:${page||"A4"};margin:0}${PCSS}</style></head><body class="${page==="A5"?"a5":""}">${body}</body></html>`);w.document.close();
  const go=()=>{try{w.focus();w.print()}catch(e){toast("Printing is not available here.")}setTimeout(()=>f.remove(),60000)};
- Promise.race([w.document.fonts?.ready||Promise.resolve(),new Promise(r=>setTimeout(r,2500))]).then(()=>setTimeout(go,150))}
+ const fl=async()=>{const F=w.document.fonts;if(!F)return;await new Promise(r=>setTimeout(r,300));await Promise.all(["400 12px 'Noto Sans Kannada'","700 12px 'Noto Sans Kannada'","400 12px 'Noto Sans'","700 12px 'Noto Sans'"].map(x=>F.load(x,"ತೆಗ್ಗಿ ಆಸ್ಪತ್ರೆ Teggi").catch(()=>{})));await F.ready};
+ Promise.race([fl(),new Promise(r=>setTimeout(r,4000))]).then(()=>setTimeout(go,200))}
 function rxPrint(v){const p=P(v.pid),dr=regOf(v.doctor),vit=[v.wt&&"Weight "+v.wt+" kg",v.ht&&"Length/height "+v.ht+" cm",v.hc&&"HC "+v.hc+" cm",v.temp&&"Temp "+v.temp+" °C",v.hr&&"HR "+v.hr+"/min",v.rr&&"RR "+v.rr+"/min",v.spo2&&"SpO₂ "+v.spo2+"%",v.bp&&"BP "+v.bp].filter(Boolean).join(" · ");
  const S2=(t,x,cls)=>x?`<div class="sec"><b class="t">${t}</b><div class="pre ${cls||""}">${esc(x)}</div></div>`:"";
  printHtml("Prescription "+p.name,`<div class="pg">${HDR}<h2>Prescription <span style="font-weight:400;font-size:10pt;color:#555">· ${esc(fd(v.date))}${v.tok?" · Token "+esc(v.tok):""}</span></h2>
