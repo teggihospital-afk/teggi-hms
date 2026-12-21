@@ -46,7 +46,7 @@ async function boot(){
   const sub=(key,q,c,full)=>q.onSnapshot(s=>{
     const ch=s.docChanges();for(const x of ch){if(x.type==="removed"){if(full)delete D[c][x.doc.id]}else D[c][x.doc.id]={...x.doc.data(),id:x.doc.id}}
     if(!s.metadata.fromCache){got.add(key);if(got.size>=NEED){clearTimeout(tm);ready=true;$("#note").hidden=true}}redraw()},err);
-  const FULL=["patients","admissions","stock","fu","refs","referrals","replies","vax"],RECENT=["visits","labs","bills","calls","svcs"],NEED=FULL.length+RECENT.length+2;
+  const FULL=["patients","admissions","stock","fu","refs","referrals","replies","vax"],RECENT=["visits","labs","bills","calls","svcs","indents"],NEED=FULL.length+RECENT.length+2;
   for(const c of FULL)sub(c,db.collection(c),c,true);
   for(const c of RECENT)sub(c,db.collection(c).where("upd",">=",from),c,false);
   sub("due",db.collection("bills").where("due",">",0),"bills",false);
