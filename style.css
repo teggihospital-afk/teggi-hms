@@ -97,3 +97,5 @@ dialog.cam video{width:100%;max-height:60vh;background:#000;border-radius:10px}
 @media(max-width:900px){.rbody{grid-template-columns:1fr}.avail{border-left:0;border-top:1px solid var(--line)}.rtop{grid-template-columns:1fr}.photo{flex-direction:row}dialog.regd header .hd input{width:130px}}
 @media(max-width:480px){.rgrid{grid-template-columns:1fr}}
 .radios label{white-space:nowrap}
+.gbox{background:var(--pale);border-radius:10px;padding:6px 10px}.gbox summary{cursor:pointer;font-weight:600}
+.devh{background:#fff7e0;border-radius:10px;padding:6px 10px;font-size:14px}
