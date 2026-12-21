@@ -113,7 +113,7 @@ function form(o){
 let armed="";const arm=(k,m)=>{if(armed===k){armed="";return true}armed=k;toast(m);setTimeout(()=>{if(armed===k)armed=""},4500);return false};
 
 const RX={k:"rx",t:"rows",l:"Medicines",add:"Add medicine",c:[{k:"drug",l:"Medicine",w:2.2,m:6},{k:"dose",l:"Dose",m:2},{k:"route",l:"Route",m:2,o:["","Oral","IV","IM","SC","Neb","Inhaled","Topical","Eye","Ear","Nasal","PR"]},{k:"freq",l:"How often",w:1.3,m:2},{k:"dur",l:"For",m:3}]};
-const payM=["Cash","UPI","Card","Scheme"];
+const payM=["Cash","UPI","Cashless","Scheme"];
 /* ---- patient registration (full form) ---- */
 const STATES=["Karnataka","Maharashtra","Andhra Pradesh","Telangana","Goa","Tamil Nadu","Kerala","Other"];
 const TPAS=["Ayushman Bharat – Arogya Karnataka","Star Health","Medi Assist","Paramount TPA","Vidal Health","Raksha TPA","MD India","Health India TPA","Family Health Plan","Other"];
