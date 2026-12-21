@@ -99,3 +99,5 @@ dialog.cam video{width:100%;max-height:60vh;background:#000;border-radius:10px}
 .radios label{white-space:nowrap}
 .gbox{background:var(--pale);border-radius:10px;padding:6px 10px}.gbox summary{cursor:pointer;font-weight:600}
 .devh{background:#fff7e0;border-radius:10px;padding:6px 10px;font-size:14px}
+.cg details{border:1px solid var(--line);border-radius:10px;margin:6px 0;padding:4px 10px;background:#fff}.cg summary{cursor:pointer;font-weight:600;padding:6px 0;min-height:32px}.cgn{font-weight:400;color:var(--ink2,#555);font-size:13px}.cg .ck{padding-bottom:8px}
+.msm{color:#9a5a00}.vxdue{background:#fde8e6}.vxok{background:#e6f4ea}
