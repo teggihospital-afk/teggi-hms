@@ -144,10 +144,13 @@ const REG=()=>[
   {k:"payer",l:"Payment by",t:"sel",o:["Self","Arogya Karnataka (Ayushman Bharat)","Insurance","Other scheme"]},
   {k:"tpa",l:"Insurer / scheme name",list:TPAS},
   {k:"cardno",l:"Card / policy number"},{k:"vto",l:"Valid till",t:"date"}]},
- {id:"rb",t:"Referral and ID",f:[
+ {id:"rb",t:"Referral details",f:[
   {k:"provider",l:"How they came",t:"sel",o:["","Self / walk-in","Doctor","Hospital","ASHA / Anganwadi","Old patient","Social media","Other"]},
-  {k:"refby",l:"Referred by",list:all("refs").map(x=>x.name),ph:"Doctor or person"},
-  {k:"refphone",l:"Referrer mobile",t:"tel"},
+  {k:"refby",l:"Referring doctor",list:all("refs").map(x=>x.name),ph:"Pick a saved doctor or type a new name"},
+  {k:"refclinic",l:"Clinic / hospital"},{k:"refplace",l:"Place"},
+  {k:"refspec",l:"Speciality",t:"sel",o:["","Paediatrician","Gynaecologist","General physician","MBBS doctor","AYUSH doctor","Surgeon","Hospital","ASHA / Anganwadi","Other"]},
+  {k:"refphone",l:"Doctor's mobile",t:"tel"}]},
+ {id:"idf",t:"ID and flags",f:[
   {k:"idtype",l:"ID type",t:"sel",o:["","ABHA number","Aadhaar (last 4 digits only)","Other"]},
   {k:"idno",l:"ID number",w:1},
   {k:"vip",l:"VIP",t:"chk"},{k:"care",l:"Handle with care",t:"chk"}]}];
@@ -189,7 +192,8 @@ function ptForm(v0={},then){
   const m=(ph.length>=6||nm.length>=3)?all("patients").filter(p=>p.id!==v.id&&((ph.length>=6&&String(p.phone||"").replace(/\D/g,"").includes(ph))||(nm.length>=3&&String(p.name||"").toLowerCase().includes(nm)))).slice(0,10):[];
   q("[data-av]").innerHTML=m.length?m.map(p=>`<div class="avp"><b>${esc(p.name)}</b><div class="s">${esc(p.uhid)} · ${esc(age(p))} · ${esc(p.sex||"")}</div><div class="s">${esc(p.phone||"")} ${esc(p.place||"")}</div><button type="button" class="b sm" data-open="${esc(p.id)}">${then?"Use this patient":"Open file"}</button></div>`).join(""):`<p class="s">${ph.length>=6||nm.length>=3?"No existing patient matches.":"Type a name or mobile number to check for an existing file."}</p>`};
  avail();
- let uTouched=ed;fm.addEventListener("input",e=>{dirty=true;sure=false;msg.textContent="";if(e.target.id==="r_uhid")uTouched=true;if(!uTouched&&["r_first","r_last"].includes(e.target.id))q("#r_uhid").value=uhidFor(q("#r_first").value,q("#r_last").value);if(["r_dob","r_ay","r_am","r_ad"].includes(e.target.id))ageTxt();if(["r_phone","r_first","r_last"].includes(e.target.id))avail()});
+ let uTouched=ed;fm.addEventListener("input",e=>{dirty=true;sure=false;msg.textContent="";if(e.target.id==="r_uhid")uTouched=true;if(e.target.id==="r_refby"){const nm=e.target.value.replace(/^dr\.?\s*/i,"").trim().toLowerCase(),r=all("refs").find(x=>String(x.name).toLowerCase()===nm);if(r)[["refclinic","clinic"],["refplace","place"],["refspec","spec"],["refphone","phone"]].forEach(([a,b])=>{const el=q("#r_"+a);if(el&&!el.value&&r[b]){if(el.tagName==="SELECT"&&![...el.options].some(o=>o.value===r[b]))el.add(new Option(r[b]));el.value=r[b]}})}
+  if(!uTouched&&["r_first","r_last"].includes(e.target.id))q("#r_uhid").value=uhidFor(q("#r_first").value,q("#r_last").value);if(["r_dob","r_ay","r_am","r_ad"].includes(e.target.id))ageTxt();if(["r_phone","r_first","r_last"].includes(e.target.id))avail()});
  fm.addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;
   if("x" in b.dataset)tryShut();
   else if(b.dataset.dm){d.querySelectorAll("[data-dm]").forEach(x=>x.setAttribute("aria-pressed",x===b));q("[data-dob]").hidden=b.dataset.dm!=="DOB";q("[data-age]").hidden=b.dataset.dm!=="Age";ageTxt()}
@@ -210,12 +214,12 @@ function ptForm(v0={},then){
   busy=true;msg.textContent="Saving…";
   try{const {mother,...k}=r;const name=regName(r);const doc={...v0,...k,name,uhid,dob,dobEst:!!est,motherId,regdate:q("#r_regdate").value||today(),verify:q("#r_verify").checked,id:pid};
    if(doc.idtype==="ABHA number")doc.abha=doc.idno;
-   await put("patients",doc);if(k.refby&&!all("refs").some(x=>x.name.toLowerCase()===k.refby.replace(/^dr\.?\s*/i,"").toLowerCase()))try{await put("refs",{name:k.refby.replace(/^dr\.?\s*/i,""),phone:k.refphone||""})}catch(x){}
+   await put("patients",doc);if(k.refby){const nm=k.refby.replace(/^dr\.?\s*/i,"").trim(),ex=all("refs").find(x=>String(x.name).toLowerCase()===nm.toLowerCase()),add={clinic:k.refclinic,place:k.refplace,spec:k.refspec,phone:k.refphone};try{if(!ex)await put("refs",{name:nm,...add});else{const fill=Object.fromEntries(Object.entries(add).filter(([a,b])=>b&&!ex[a]));if(Object.keys(fill).length)await put("refs",{...ex,...fill})}}catch(x){}}
    if(q("#r_label").checked)printLabel(pid);toast(name+" saved, UHID "+uhid);shut();if(then)setTimeout(()=>then(pid),30);else{pid&&(window.__pid=pid);open(pid)}}catch(x){msg.textContent=errText(x);busy=false}});
  d.showModal();setTimeout(()=>q("#r_first").focus(),50)}
 
 function ptInfo(p){const L=(l,v)=>v?`<div><span class="s">${l}</span> ${esc(v)}</div>`:"";const addr=[p.house,p.society,p.area,p.place,p.taluk,p.district,p.pin].filter(Boolean).join(", ");
- return `<details class="pinfo"><summary>Registration details</summary><div class="pgrid">${L("Father / husband",p.fname)}${L(p.gtitle||"Guardian",p.guard)}${L("Address",addr)}${L("Alternate mobile",p.phone2)}${L("Language",p.lang)}${L("Payment",[p.payer,p.tpa].filter(Boolean).join(" · "))}${L("Card / policy",[p.cardno||p.policy,p.vto?"valid till "+fd(p.vto):""].filter(Boolean).join(" · "))}${L("Referred by",[p.provider,p.refby,p.refphone].filter(Boolean).join(" · "))}${L("ID",[p.idtype,p.idno].filter(Boolean).join(" "))}${L("Registered",p.regdate?fd(p.regdate):"")}</div></details>`}
+ return `<details class="pinfo"><summary>Registration details</summary><div class="pgrid">${L("Father / husband",p.fname)}${L(p.gtitle||"Guardian",p.guard)}${L("Address",addr)}${L("Alternate mobile",p.phone2)}${L("Language",p.lang)}${L("Payment",[p.payer,p.tpa].filter(Boolean).join(" · "))}${L("Card / policy",[p.cardno||p.policy,p.vto?"valid till "+fd(p.vto):""].filter(Boolean).join(" · "))}${L("Referred by",[p.provider,p.refby?"Dr. "+p.refby.replace(/^dr\.?\s*/i,""):"",p.refspec,p.refclinic,p.refplace,p.refphone].filter(Boolean).join(" · "))}${L("ID",[p.idtype,p.idno].filter(Boolean).join(" "))}${L("Registered",p.regdate?fd(p.regdate):"")}</div></details>`}
 
 function pick(t,then){const opts=()=>all("patients").map(p=>p.uhid+" "+p.name+(p.phone?" "+p.phone:""));
   form({t,ok:"Continue",x:`<button type="button" class="b o" data-f="new">New patient</button>`,act:(a,r,d,shut)=>{shut();ptForm({},then)},f:[{k:"p",l:"Find patient",w:1,req:1,ph:"UHID, name or phone",list:opts(),hint:""}],
@@ -223,7 +227,7 @@ function pick(t,then){const opts=()=>all("patients").map(p=>p.uhid+" "+p.name+(p
     if(!n.length)return "No match. Tap New patient to register.";if(n.length>1)return n.length+" patients match. Use the UHID: "+n.slice(0,4).map(p=>p.uhid+" "+p.name).join(", ");setTimeout(()=>then(n[0].id),30)}})}
 function visitForm(id){
   const pv=all("visits").filter(v=>v.pid===id&&v.st!=="cancelled").sort((a,b)=>a.date<b.date?1:-1)[0],ty=!pv?"newfile":pv.type!=="review"&&diff(pv.date,today())<=14?"review":"newopd";
-  form({t:"OPD token for "+P(id).name,ok:"Give token",f:[{k:"type",l:"Visit type",t:"select",o:Object.entries(VT),d:ty,hint:pv?"Last visit "+fd(pv.date):"First visit"},{k:"doctor",l:"Doctor",t:"select",o:S.doctors},{k:"fee",l:"Fee ₹",t:"num",d:ty==="review"?0:S.fees[ty]},{k:"mode",l:"Paid by",t:"select",o:payM},{k:"complaint",l:"Complaint",w:1},{k:"refby",l:"Referred by doctor (if any)",w:1,list:all("refs").map(x=>x.name),ph:"Type the name; new doctors are added"}],
+  form({t:"OPD token for "+P(id).name,ok:"Give token",f:[{k:"type",l:"Visit type",t:"select",o:Object.entries(VT),d:ty,hint:pv?"Last visit "+fd(pv.date):"First visit"},{k:"doctor",l:"Doctor",t:"select",o:S.doctors},{k:"fee",l:"Fee ₹",t:"num",d:ty==="review"?0:S.fees[ty]},{k:"mode",l:"Paid by",t:"select",o:payM},{k:"complaint",l:"Complaint",w:1},{k:"refby",l:"Referred by doctor (if any)",w:1,d:pv?"":(P(id).refby||""),list:all("refs").map(x=>x.name),ph:"Type the name; new doctors are added"}],
    ch:(r,d)=>{const t=d.querySelector("#f_type");if(t._l&&t._l!==r.type)d.querySelector("#f_fee").value=r.type==="review"?0:S.fees[r.type];t._l=r.type},
    save:async r=>{const tok=Math.max(0,...all("visits").filter(v=>v.date===today()).map(v=>+v.tok||0))+1;const {refby,...k}=r;await put("visits",{...k,fee:num(r.fee),pid:id,date:today(),time:nowT(),tok,st:"waiting"});if(refby)await addRef(id,refby,"OPD","");await closeFu(id);view="today";toast("Token "+tok+" given")}})}
 const VIT=[{k:"wt",l:"Weight (kg)",t:"num"},{k:"ht",l:"Length / height (cm)",t:"num"},{k:"hc",l:"Head circumference (cm)",t:"num"},{k:"temp",l:"Temperature (°C)",t:"num"},{k:"hr",l:"Heart rate /min",t:"num"},{k:"rr",l:"Resp. rate /min",t:"num"},{k:"spo2",l:"SpO₂ %",t:"num"},{k:"bp",l:"BP"}];
