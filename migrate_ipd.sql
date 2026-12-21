@@ -28,7 +28,7 @@ begin
     end loop;
   end if;
   if tg_table_name = 'admissions' and not public.has_perm('clinical') then
-    foreach k in array array['fdx','fdx2','course','cond','rx','advice','adviceKn','advsel','dwt','orders','consent','sum','notes','meds','pres','inv','refnote','out','outc'] loop
+    foreach k in array array['fdx','fdx2','course','cond','rx','advice','adviceKn','advsel','dwt','orders','consent','sum','notes','meds','pres','inv','refnote','out','outc','procs','tx','proc','fuwith','otime','fdx2'] loop
       if (new.doc->k) is distinct from (o->k) then
         raise exception 'Only doctors can write notes, medicine orders or discharge summaries.';
       end if;

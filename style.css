@@ -149,3 +149,4 @@ dialog.cons .fs{flex:1;overflow:auto;align-content:start}
 .trs{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
 .tr{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 10px;color:var(--teal)}.tr .s{color:#333}.tr svg{width:100%;height:70px;display:block}.tr circle{fill:currentColor}
 #ipdh small{color:rgba(255,255,255,.85)}
+#ireg .li[hidden]{display:none}
