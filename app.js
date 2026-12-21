@@ -88,7 +88,7 @@ function fld(f,v){
   else if(f.t==="area")c=`<textarea ${a}>${esc(val)}</textarea>`;
   else c=`<input ${a} value="${esc(val)}" ${f.t==="num"?'inputmode="decimal"':`type="${f.t||"text"}"`} ${f.list?`list="dl_${f.k}"`:""} autocomplete="off">${f.list?`<datalist id="dl_${f.k}">${[...new Set(f.list)].slice(0,300).map(o=>`<option value="${esc(o)}">`).join("")}</datalist>`:""}`;
   return `<label class="f${w}" for="${id}">${f.l}${f.req?" *":""}${c}${f.hint!=null?`<small id="h_${f.k}">${f.hint}</small>`:""}</label>`}
-function rowH(f,r={}){return `<div class="rw" style="grid-template-columns:${innerWidth<600?"repeat(6,minmax(0,1fr))":f.c.map(c=>(c.w||1)+"fr").join(" ")+" auto"}">${f.c.map(c=>{const st=innerWidth<600?`style="grid-column:span ${c.m||2}"`:"";return `<label ${st}>${c.l}${c.o?`<select data-k="${c.k}">${c.o.map(o=>{const [x,l]=Array.isArray(o)?o:[o,o];return `<option value="${esc(x)}" ${String(r[c.k]??"")===String(x)?"selected":""}>${esc(l)}</option>`}).join("")}</select>`:`<input data-k="${c.k}" value="${esc(r[c.k]??c.d??"")}" ${c.n?'inputmode="decimal"':""} ${c.k==="drug"?'list="dl_gen" autocomplete="off"':c.k==="brand"?'list="dl_brand" autocomplete="off"':c.k==="strength"?'list="dl_str" autocomplete="off"':c.k==="freq"?'list="dl_freq" autocomplete="off"':c.k==="dur"?'list="dl_dur" autocomplete="off"':""}>`}</label>`}).join("")}<button type="button" class="b x" data-del aria-label="Remove line">✕</button></div>`}
+function rowH(f,r={}){return `<div class="rw" style="grid-template-columns:${innerWidth<600?"repeat(6,minmax(0,1fr))":f.c.map(c=>(c.w||1)+"fr").join(" ")+" auto"}">${f.c.map(c=>{const st=innerWidth<600?`style="grid-column:span ${c.m||2}"`:"";return `<label ${st}>${c.l}${c.o?`<select data-k="${c.k}">${[...c.o,...(r[c.k]&&!c.o.some(o=>(Array.isArray(o)?o[0]:o)===r[c.k])?[r[c.k]]:[])].map(o=>{const [x,l]=Array.isArray(o)?o:[o,o];return `<option value="${esc(x)}" ${String(r[c.k]??"")===String(x)?"selected":""}>${esc(l)}</option>`}).join("")}</select>`:`<input data-k="${c.k}" value="${esc(r[c.k]??c.d??"")}" ${c.n?'inputmode="decimal"':""} ${c.k==="drug"?'list="dl_gen" autocomplete="off"':c.k==="brand"?'list="dl_brand" autocomplete="off"':c.k==="strength"?'list="dl_str" autocomplete="off"':c.k==="freq"?'list="dl_freq" autocomplete="off"':c.k==="dur"?'list="dl_dur" autocomplete="off"':""}>`}</label>`}).join("")}<button type="button" class="b x" data-del aria-label="Remove line">✕</button></div>`}
 function form(o){
   const d=document.createElement("dialog"),v=o.v||{};if(o.cls)d.className=o.cls;
   d.innerHTML=`<form novalidate><header><h2>${esc(o.t)}</h2><span class="sp"></span><button type="button" class="b" data-x>Close</button></header><div class="fs">${o.f.map(f=>fld(f,v)).join("")}</div><footer><span class="sp" data-msg role="alert" style="color:var(--bad);font-weight:600"></span>${o.x||""}${o.save?`<button class="b p">${o.ok||"Save"}</button>`:""}</footer></form>`;
@@ -116,7 +116,7 @@ function form(o){
   d.showModal();ch();return d}
 let armed="";const arm=(k,m)=>{if(armed===k){armed="";return true}armed=k;toast(m);setTimeout(()=>{if(armed===k)armed=""},4500);return false};
 
-const RX={k:"rx",t:"rows",l:"Medicines",add:"Add medicine",need:["drug","brand"],c:[{k:"type",l:"Type",w:1,m:2,o:["","TAB","CAP","SYP","SUSP","DRY SYP","DROPS","SACHET","GRANULES","INJ","NEB","INHALER","ROTACAP","SPRAY","NASAL DROPS","EYE DROPS","EAR DROPS","OINT","CREAM","GEL","LOTION","POWDER","SUPP","SOAP","OTHER"]},{k:"brand",l:"Brand name",w:1.5,m:4},{k:"drug",l:"Generic name",w:1.8,m:4},{k:"strength",l:"Strength",w:1.2,m:2},{k:"dose",l:"Dose",w:1,m:2},{k:"freq",l:"How often",w:1.4,m:2},{k:"route",l:"Route",w:1,m:2,o:["","Oral","IV","IM","SC","Neb","Inhaled","Topical","Eye","Ear","Nasal","PR"]},{k:"dur",l:"For",w:1,m:2}]};
+const RX={k:"rx",t:"rows",l:"Medicines",add:"Add medicine",need:["drug","brand"],c:[{k:"type",l:"Type",w:1,m:2,o:["","IV FLUID","TAB","CAP","SYP","SUSP","DRY SYP","DROPS","SACHET","GRANULES","INJ","NEB","INHALER","ROTACAP","SPRAY","NASAL DROPS","EYE DROPS","EAR DROPS","OINT","CREAM","GEL","LOTION","POWDER","SUPP","SOAP","OTHER"]},{k:"brand",l:"Brand name",w:1.5,m:4},{k:"drug",l:"Generic name",w:1.8,m:4},{k:"strength",l:"Strength",w:1.2,m:2},{k:"dose",l:"Dose",w:1,m:2},{k:"freq",l:"How often",w:1.7,m:4,o:["","Once a day (OD)","Twice a day (BD)","Three times a day (TDS)","Four times a day (QID)","Every 4 hours","Every 6 hours","Every 8 hours","Every 12 hours","Every 6 hours if fever","Every 4–6 hours if needed (SOS)","When needed (SOS)","At bedtime (HS)","Morning only","Evening only","Morning and night","Before food","After food","Alternate days","Once a week","Once only (stat)","Continuous"]},{k:"route",l:"Route",w:1,m:2,o:["","Oral","IV","IM","SC","Neb","Inhaled","Topical","Eye","Ear","Nasal","PR"]},{k:"dur",l:"For",w:1,m:2}]};
 const payM=["Cash","UPI","Cashless","Scheme"];
 /* ---- patient registration (full form) ---- */
 const STATES=["Karnataka","Maharashtra","Andhra Pradesh","Telangana","Goa","Tamil Nadu","Kerala","Other"];
@@ -335,18 +335,310 @@ function icdOn(d,keys){for(const k of keys){const i=d.querySelector(`[name="${k}
 const lastDlg=()=>{const a=$("#dlgs").querySelectorAll("dialog");return a[a.length-1]};
 
 
+
+/* Common medicines by generic name: type|generic|strength. Strengths are the usual Indian formulations; blank where they vary. */
+const GEN=`SYP|Paracetamol|120 mg/5 mL
+SYP|Paracetamol|125 mg/5 mL
+SYP|Paracetamol|250 mg/5 mL
+DROPS|Paracetamol|100 mg/mL
+TAB|Paracetamol|500 mg
+TAB|Paracetamol|650 mg
+SUPP|Paracetamol|80 mg
+SUPP|Paracetamol|170 mg
+INJ|Paracetamol|150 mg/mL
+IV FLUID|Paracetamol infusion|10 mg/mL
+SYP|Ibuprofen|100 mg/5 mL
+TAB|Ibuprofen|200 mg
+TAB|Ibuprofen|400 mg
+SUSP|Ibuprofen + Paracetamol|100 mg + 162.5 mg/5 mL
+SUSP|Mefenamic acid|50 mg/5 mL
+TAB|Mefenamic acid|250 mg
+TAB|Mefenamic acid|500 mg
+TAB|Diclofenac|50 mg
+INJ|Diclofenac|25 mg/mL
+DRY SYP|Amoxicillin|125 mg/5 mL
+DRY SYP|Amoxicillin|250 mg/5 mL
+DROPS|Amoxicillin|100 mg/mL
+CAP|Amoxicillin|250 mg
+CAP|Amoxicillin|500 mg
+DRY SYP|Amoxicillin + Clavulanic acid|228.5 mg/5 mL
+DRY SYP|Amoxicillin + Clavulanic acid|457 mg/5 mL
+DROPS|Amoxicillin + Clavulanic acid|80 mg + 11.4 mg/mL
+TAB|Amoxicillin + Clavulanic acid|375 mg
+TAB|Amoxicillin + Clavulanic acid|625 mg
+INJ|Amoxicillin + Clavulanic acid|300 mg
+INJ|Amoxicillin + Clavulanic acid|600 mg
+INJ|Amoxicillin + Clavulanic acid|1.2 g
+SYP|Azithromycin|100 mg/5 mL
+SYP|Azithromycin|200 mg/5 mL
+TAB|Azithromycin|250 mg
+TAB|Azithromycin|500 mg
+DRY SYP|Cefixime|50 mg/5 mL
+DRY SYP|Cefixime|100 mg/5 mL
+DROPS|Cefixime|25 mg/mL
+TAB|Cefixime|200 mg
+DRY SYP|Cefpodoxime|50 mg/5 mL
+DRY SYP|Cefpodoxime|100 mg/5 mL
+TAB|Cefpodoxime|100 mg
+TAB|Cefpodoxime|200 mg
+DRY SYP|Cefuroxime axetil|125 mg/5 mL
+TAB|Cefuroxime axetil|250 mg
+TAB|Cefuroxime axetil|500 mg
+DRY SYP|Cephalexin|125 mg/5 mL
+DRY SYP|Cephalexin|250 mg/5 mL
+CAP|Cephalexin|250 mg
+CAP|Cephalexin|500 mg
+DRY SYP|Cefadroxil|125 mg/5 mL
+DRY SYP|Cefadroxil|250 mg/5 mL
+TAB|Cefadroxil|500 mg
+DRY SYP|Erythromycin|125 mg/5 mL
+SUSP|Clarithromycin|125 mg/5 mL
+SUSP|Clarithromycin|250 mg/5 mL
+SUSP|Cotrimoxazole (Sulfamethoxazole + Trimethoprim)|200 mg + 40 mg/5 mL
+TAB|Cotrimoxazole (Sulfamethoxazole + Trimethoprim)|400 mg + 80 mg
+TAB|Cotrimoxazole (Sulfamethoxazole + Trimethoprim)|800 mg + 160 mg
+SUSP|Metronidazole benzoate|200 mg/5 mL
+TAB|Metronidazole|200 mg
+TAB|Metronidazole|400 mg
+IV FLUID|Metronidazole infusion|500 mg/100 mL
+SUSP|Ofloxacin|50 mg/5 mL
+SUSP|Ofloxacin + Ornidazole|50 mg + 125 mg/5 mL
+SUSP|Nitazoxanide|100 mg/5 mL
+TAB|Nitazoxanide|500 mg
+TAB|Ciprofloxacin|250 mg
+TAB|Ciprofloxacin|500 mg
+TAB|Levofloxacin|500 mg
+CAP|Doxycycline|100 mg
+SUSP|Linezolid|100 mg/5 mL
+TAB|Linezolid|600 mg
+SUSP|Fluconazole|50 mg/5 mL
+TAB|Fluconazole|150 mg
+SUSP|Nystatin|100000 IU/mL
+OTHER|Clotrimazole mouth paint|1%
+SUSP|Acyclovir|400 mg/5 mL
+TAB|Acyclovir|200 mg
+TAB|Acyclovir|400 mg
+SYP|Oseltamivir|12 mg/mL
+CAP|Oseltamivir|30 mg
+CAP|Oseltamivir|45 mg
+CAP|Oseltamivir|75 mg
+TAB|Chloroquine|250 mg
+TAB|Primaquine|7.5 mg
+INJ|Artesunate|60 mg
+INJ|Ceftriaxone|250 mg
+INJ|Ceftriaxone|500 mg
+INJ|Ceftriaxone|1 g
+INJ|Cefotaxime|250 mg
+INJ|Cefotaxime|500 mg
+INJ|Cefotaxime|1 g
+INJ|Ceftazidime|250 mg
+INJ|Ceftazidime|1 g
+INJ|Cefoperazone + Sulbactam|1 g
+INJ|Cefoperazone + Sulbactam|1.5 g
+INJ|Ampicillin|250 mg
+INJ|Ampicillin|500 mg
+INJ|Cloxacillin|250 mg
+INJ|Cloxacillin|500 mg
+INJ|Gentamicin|10 mg/mL
+INJ|Gentamicin|40 mg/mL
+INJ|Amikacin|100 mg/2 mL
+INJ|Amikacin|500 mg/2 mL
+INJ|Piperacillin + Tazobactam|1.125 g
+INJ|Piperacillin + Tazobactam|2.25 g
+INJ|Piperacillin + Tazobactam|4.5 g
+INJ|Meropenem|250 mg
+INJ|Meropenem|500 mg
+INJ|Meropenem|1 g
+INJ|Vancomycin|500 mg
+INJ|Vancomycin|1 g
+INJ|Colistin|1 million IU
+SYP|Salbutamol|2 mg/5 mL
+NEB|Salbutamol|2.5 mg/2.5 mL
+NEB|Levosalbutamol|0.31 mg/2.5 mL
+NEB|Levosalbutamol|0.63 mg/2.5 mL
+NEB|Ipratropium bromide|500 mcg/2 mL
+NEB|Levosalbutamol + Ipratropium|1.25 mg + 500 mcg/2.5 mL
+NEB|Budesonide|0.5 mg/2 mL
+NEB|Budesonide|1 mg/2 mL
+NEB|Hypertonic saline|3%
+INHALER|Salbutamol|100 mcg/puff
+INHALER|Levosalbutamol|50 mcg/puff
+INHALER|Budesonide|100 mcg/puff
+INHALER|Budesonide|200 mcg/puff
+INHALER|Fluticasone|50 mcg/puff
+INHALER|Fluticasone|125 mcg/puff
+INHALER|Formoterol + Budesonide|6 mcg + 200 mcg/puff
+SYP|Ambroxol|15 mg/5 mL
+SYP|Ambroxol|30 mg/5 mL
+DROPS|Ambroxol|7.5 mg/mL
+SYP|Cetirizine|5 mg/5 mL
+TAB|Cetirizine|10 mg
+SYP|Levocetirizine|2.5 mg/5 mL
+TAB|Levocetirizine|5 mg
+SYP|Desloratadine|2.5 mg/5 mL
+TAB|Desloratadine|5 mg
+SYP|Fexofenadine|30 mg/5 mL
+TAB|Fexofenadine|120 mg
+TAB|Fexofenadine|180 mg
+SYP|Chlorpheniramine maleate|2 mg/5 mL
+SYP|Hydroxyzine|10 mg/5 mL
+TAB|Hydroxyzine|10 mg
+TAB|Hydroxyzine|25 mg
+SYP|Cyproheptadine|2 mg/5 mL
+GRANULES|Montelukast|4 mg
+TAB|Montelukast (chewable)|4 mg
+TAB|Montelukast (chewable)|5 mg
+TAB|Montelukast|10 mg
+SYP|Montelukast + Levocetirizine|4 mg + 2.5 mg/5 mL
+TAB|Montelukast + Levocetirizine|5 mg + 2.5 mg
+TAB|Montelukast + Levocetirizine|10 mg + 5 mg
+SYP|Prednisolone|5 mg/5 mL
+SYP|Prednisolone|15 mg/5 mL
+TAB|Prednisolone|5 mg
+TAB|Prednisolone|10 mg
+TAB|Prednisolone|20 mg
+TAB|Dexamethasone|0.5 mg
+TAB|Dexamethasone|4 mg
+NASAL DROPS|Sodium chloride (saline)|0.65%
+SPRAY|Sodium chloride (saline) nasal|0.65%
+NASAL DROPS|Xylometazoline (paediatric)|0.05%
+NASAL DROPS|Oxymetazoline (paediatric)|0.025%
+SPRAY|Fluticasone nasal|50 mcg/spray
+SPRAY|Mometasone nasal|50 mcg/spray
+SYP|Ondansetron|2 mg/5 mL
+TAB|Ondansetron (mouth dissolving)|2 mg
+TAB|Ondansetron (mouth dissolving)|4 mg
+SUSP|Domperidone|5 mg/5 mL
+DROPS|Domperidone|10 mg/mL
+TAB|Domperidone|10 mg
+SACHET|ORS (WHO low osmolarity)|for 1 litre
+TAB|Zinc sulphate (dispersible)|10 mg
+TAB|Zinc sulphate (dispersible)|20 mg
+SYP|Zinc|20 mg/5 mL
+SACHET|Racecadotril|10 mg
+SACHET|Racecadotril|30 mg
+SACHET|Saccharomyces boulardii|250 mg
+CAP|Saccharomyces boulardii|250 mg
+SACHET|Lactobacillus (probiotic)|
+SYP|Lactulose|3.35 g/5 mL
+POWDER|Polyethylene glycol 3350|
+DROPS|Simethicone|40 mg/mL
+SUSP|Sucralfate|1 g/10 mL
+TAB|Pantoprazole|20 mg
+TAB|Pantoprazole|40 mg
+INJ|Pantoprazole|40 mg
+CAP|Omeprazole|20 mg
+SUSP|Famotidine|40 mg/5 mL
+TAB|Famotidine|20 mg
+SUSP|Antacid (Aluminium + Magnesium hydroxide)|
+SUSP|Albendazole|400 mg/10 mL
+TAB|Albendazole|400 mg
+SUSP|Mebendazole|100 mg/5 mL
+TAB|Ivermectin|6 mg
+DROPS|Vitamin D3 (Cholecalciferol)|400 IU/mL
+SACHET|Vitamin D3 (Cholecalciferol)|60000 IU
+DROPS|Multivitamin|
+SYP|Multivitamin|
+DROPS|Iron (elemental)|
+SYP|Iron (Ferrous ascorbate)|
+TAB|Ferrous ascorbate + Folic acid|100 mg + 1.5 mg
+TAB|Iron + Folic acid (IFA)|
+SYP|Calcium + Vitamin D3|
+TAB|Calcium carbonate + Vitamin D3|500 mg + 250 IU
+TAB|Folic acid|5 mg
+SYP|Vitamin B complex|
+SYP|Sodium valproate|200 mg/5 mL
+TAB|Sodium valproate|200 mg
+SYP|Levetiracetam|100 mg/mL
+TAB|Levetiracetam|250 mg
+TAB|Levetiracetam|500 mg
+SYP|Phenobarbitone|20 mg/5 mL
+TAB|Phenobarbitone|30 mg
+SYP|Phenytoin|30 mg/5 mL
+SYP|Carbamazepine|100 mg/5 mL
+TAB|Clobazam|5 mg
+TAB|Clobazam|10 mg
+SPRAY|Midazolam nasal|
+INJ|Ondansetron|2 mg/mL
+INJ|Dexamethasone|4 mg/mL
+INJ|Hydrocortisone|100 mg
+INJ|Methylprednisolone|40 mg
+INJ|Methylprednisolone|125 mg
+INJ|Methylprednisolone|500 mg
+INJ|Adrenaline|1 mg/mL
+INJ|Atropine|0.6 mg/mL
+INJ|Phenobarbitone|200 mg/mL
+INJ|Phenytoin|50 mg/mL
+INJ|Levetiracetam|500 mg/5 mL
+INJ|Midazolam|1 mg/mL
+INJ|Midazolam|5 mg/mL
+INJ|Diazepam|5 mg/mL
+INJ|Calcium gluconate|10%
+INJ|Vitamin K1 (Phytomenadione)|1 mg/0.5 mL
+INJ|Vitamin K1 (Phytomenadione)|10 mg/mL
+INJ|Furosemide|10 mg/mL
+INJ|Aminophylline|25 mg/mL
+INJ|Magnesium sulphate|50%
+INJ|Potassium chloride|15%
+INJ|Sodium bicarbonate|7.5%
+INJ|Dextrose|25%
+INJ|Dopamine|40 mg/mL
+INJ|Dobutamine|12.5 mg/mL
+INJ|Caffeine citrate|20 mg/mL
+INJ|Insulin regular|100 IU/mL
+INJ|Tranexamic acid|500 mg/5 mL
+INJ|Oxytocin|5 IU/mL
+IV FLUID|Sodium chloride (Normal saline)|0.9%
+IV FLUID|Ringer lactate|
+IV FLUID|Dextrose|5%
+IV FLUID|Dextrose|10%
+IV FLUID|Dextrose + Sodium chloride (DNS)|5% + 0.9%
+IV FLUID|Dextrose + Sodium chloride (N/2)|5% + 0.45%
+IV FLUID|Dextrose + Sodium chloride (N/5)|5% + 0.18%
+OINT|Mupirocin|2%
+CREAM|Fusidic acid|2%
+CREAM|Clotrimazole|1%
+CREAM|Permethrin|5%
+LOTION|Permethrin|1%
+LOTION|Calamine|
+CREAM|Hydrocortisone|1%
+CREAM|Mometasone|0.1%
+OINT|Silver sulfadiazine|1%
+CREAM|Zinc oxide (nappy rash)|
+CREAM|Emollient (moisturiser)|
+GEL|Choline salicylate + Lignocaine (oral)|
+GEL|Lignocaine|2%
+EYE DROPS|Moxifloxacin|0.5%
+EYE DROPS|Tobramycin|0.3%
+EYE DROPS|Ciprofloxacin|0.3%
+EYE DROPS|Chloramphenicol|0.5%
+EYE DROPS|Carboxymethylcellulose (lubricant)|0.5%
+EAR DROPS|Ciprofloxacin|0.3%
+EAR DROPS|Wax softener|
+TAB|Metformin|500 mg
+TAB|Labetalol|100 mg
+TAB|Nifedipine (retard)|10 mg
+TAB|Nifedipine (retard)|20 mg
+TAB|Methyldopa|250 mg
+TAB|Aspirin|75 mg
+TAB|Misoprostol|200 mcg
+TAB|Tranexamic acid|500 mg
+CAP|Progesterone (micronised)|200 mg
+TAB|Doxylamine + Pyridoxine|10 mg + 10 mg
+TAB|Calcium carbonate|500 mg`.split("\n").map(l=>{const [type,drug,strength]=l.split("|");return {type,brand:"",drug,strength:strength||""}});
+
 /* ---- Medicine rows: type, brand, generic, strength ---- */
-const MTYPES=["","TAB","CAP","SYP","SUSP","DRY SYP","DROPS","SACHET","GRANULES","INJ","NEB","INHALER","ROTACAP","SPRAY","NASAL DROPS","EYE DROPS","EAR DROPS","OINT","CREAM","GEL","LOTION","POWDER","SUPP","SOAP","OTHER"];
+const MTYPES=["","IV FLUID","TAB","CAP","SYP","SUSP","DRY SYP","DROPS","SACHET","GRANULES","INJ","NEB","INHALER","ROTACAP","SPRAY","NASAL DROPS","EYE DROPS","EAR DROPS","OINT","CREAM","GEL","LOTION","POWDER","SUPP","SOAP","OTHER"];
 const typeOf=s=>{const t=String(s||"").toUpperCase().trim();for(const x of [...MTYPES].filter(Boolean).sort((a,b)=>b.length-a.length))if(t.startsWith(x+" "))return x;
  const w=t.toLowerCase();return /syrup|syp\b/.test(w)?"SYP":/suspension/.test(w)?"SUSP":/drops?\b/.test(w)?"DROPS":/tablet|tab\b/.test(w)?"TAB":/capsule|cap\b/.test(w)?"CAP":/respule|nebul/.test(w)?"NEB":/inhaler/.test(w)?"INHALER":/injection|inj\b|vial|amp/.test(w)?"INJ":/ointment|oint\b/.test(w)?"OINT":/cream/.test(w)?"CREAM":/gel\b/.test(w)?"GEL":/lotion/.test(w)?"LOTION":/sachet/.test(w)?"SACHET":/spray/.test(w)?"SPRAY":""};
 const stripT=(n,t)=>t&&String(n).toUpperCase().startsWith(t+" ")?String(n).slice(t.length).trim():String(n);
-const routeT=t=>({NEB:"Neb",INHALER:"Inhaled",ROTACAP:"Inhaled",INJ:"",OINT:"Topical",CREAM:"Topical",GEL:"Topical",LOTION:"Topical",POWDER:"Topical",SOAP:"Topical",SPRAY:"Nasal","NASAL DROPS":"Nasal","EYE DROPS":"Eye","EAR DROPS":"Ear",SUPP:"PR",OTHER:""}[t]??(t?"Oral":""));
+const routeT=t=>({NEB:"Neb",INHALER:"Inhaled",ROTACAP:"Inhaled",INJ:"",OINT:"Topical",CREAM:"Topical",GEL:"Topical",LOTION:"Topical",POWDER:"Topical",SOAP:"Topical",SPRAY:"Nasal","NASAL DROPS":"Nasal","EYE DROPS":"Eye","EAR DROPS":"Ear",SUPP:"PR","IV FLUID":"IV",INJ:"",OTHER:""}[t]??(t?"Oral":""));
 const rxName=r=>{const g=[r.drug,r.strength].filter(Boolean).join(" ");return r.brand?[r.type,r.brand].filter(Boolean).join(" ")+(g?" ("+g+")":""):[r.type,g].filter(Boolean).join(" ")};
 const rxLine=r=>[rxName(r),r.dose,r.freq,r.route,r.dur].filter(Boolean).join(" · ");
 /* one entry per distinct medicine: from Settings list, earlier prescriptions, stock and the built-in list */
 function medMaster(){const m=new Map(),add=r=>{if(!r||!(r.drug||r.brand))return;const o={type:r.type||"",brand:r.brand||"",drug:r.drug||"",strength:r.strength||""};const k=medLabel(o);if(!m.has(k))m.set(k,o)};
  (S.meds||[]).forEach(add);[...all("visits"),...all("admissions")].sort((a,b)=>a.date<b.date?1:-1).forEach(x=>(x.rx||[]).forEach(add));tpls().forEach(t=>(t.rx||[]).forEach(add));
- all("stock").forEach(s=>{const t=typeOf(s.name);add({type:t,drug:s.name})});MED0.forEach(n=>{const t=typeOf(n);add({type:t,drug:stripT(n,t)})});return m}
+ all("stock").forEach(s=>{const t=typeOf(s.name);add({type:t,drug:s.name})});GEN.forEach(add);return m}
 const medLabel=o=>o.brand?[o.type,o.brand].filter(Boolean).join(" ")+" — "+[o.drug,o.strength].filter(Boolean).join(" "):[o.type,o.drug,o.strength].filter(Boolean).join(" ");
 let MEDM=new Map();
 function medPick(pid,val){const o=MEDM.get(val)||(()=>{const t=typeOf(val);return {type:t,drug:stripT(val,t),brand:"",strength:""}})();
@@ -632,7 +924,7 @@ function devHint(n){if(n==null)return "";const L=[[42,"Fixes and follows faces, 
 const tpls=()=>Array.isArray(S.templates)?S.templates:[];
 async function saveTemplate(name,r){if(!isAdmin())return "Only the administrator can save templates.";const t={n:name,dx:r.dx||"",dx2:r.dx2||"",advsel:r.advsel||[],rx:r.rx||[],advice:r.advice||"",adviceKn:r.adviceKn||"",tests:r.tests||[]},list=tpls().filter(x=>x.n.toLowerCase()!==name.toLowerCase());const n2={...S,templates:[...list,t].sort((a,b)=>a.n.localeCompare(b.n))};await db.doc("settings/main").set(n2);S=n2;toast("Template "+name+" saved")}
 function drugList(){MEDM=medMaster();const mk=(id,L)=>{let x=document.getElementById(id);if(!x){x=document.createElement("datalist");x.id=id;document.body.append(x)}x.innerHTML=[...new Set(L.filter(Boolean))].slice(0,2000).map(n=>`<option value="${esc(n)}">`).join("")};const V=[...MEDM.values()];
- mk("dl_drugs",[...MEDM.keys()]);mk("dl_gen",V.map(o=>o.drug).sort());mk("dl_brand",V.map(o=>o.brand).sort());mk("dl_str",V.map(o=>o.strength).sort());mk("dl_freq",FREQ0);mk("dl_dur",DUR0)}
+ mk("dl_drugs",[...MEDM.keys()]);mk("dl_gen",V.map(o=>o.drug).sort());mk("dl_brand",V.map(o=>o.brand).sort());mk("dl_str",V.map(o=>o.strength).sort());mk("dl_dur",DUR0)}
 
 /* ---- views ---- */
 const NAVG=[["Overview",[["home","Dashboard"]]],["Front desk",[["today","OPD & beds"],["patients","Patients"],["fups","Follow-ups"],["calls","Calls"],["vacc","Vaccines"]]],["Services",[["lab","Lab"],["pharmacy","Pharmacy"],["money","Billing"],["refer","Referrals"],["replies","Approved replies"],["more","Records & tools"]]],["Administration",[["users","Staff & roles"],["perms","Permissions"],["activity","Activity log"]]]];
