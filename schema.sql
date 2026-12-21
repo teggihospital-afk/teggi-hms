@@ -9,7 +9,7 @@ create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   email text,
   name text,
-  role text not null default 'pending' check (role in ('admin','receptionist','nurse','pending')),
+  role text not null default 'pending' check (role in ('admin','receptionist','nurse','labtech','pharmacist','pending')),
   active boolean not null default true,
   created_at timestamptz not null default now()
 );
@@ -54,7 +54,7 @@ $$;
 
 create or replace function public.is_staff() returns boolean
 language sql stable security definer set search_path = public as $$
-  select coalesce(public.my_role() in ('admin','receptionist','nurse'), false)
+  select coalesce(public.my_role() in ('admin','receptionist','nurse','labtech','pharmacist'), false)
 $$;
 
 create or replace function public.has_perm(f text) returns boolean
@@ -167,6 +167,13 @@ begin
     end if;
     if coalesce(new.doc->>'void','') <> '' and (new.doc->'void') is distinct from (o->'void') then
       raise exception 'Your role cannot cancel bills.';
+    end if;
+  end if;
+  if tg_table_name = 'labs' and not public.has_perm('lab_verify')
+     and coalesce((select (doc->>'labVerify')::boolean from public.settings where id='main'), true) then
+    if coalesce(new.doc->>'st','') = 'reported'
+       and (coalesce(o->>'st','') <> 'reported' or (new.doc->'res') is distinct from (o->'res')) then
+      raise exception 'A doctor must verify this lab report.';
     end if;
   end if;
   return new;
@@ -329,3 +336,18 @@ drop policy if exists ins_svcs_ward on public.svcs;
 create policy ins_svcs_ward on public.svcs for insert to authenticated with check (public.has_perm('nursing') or public.has_perm('clinical') or public.has_perm('ipd'));
 drop policy if exists ins_labs_ward on public.labs;
 create policy ins_labs_ward on public.labs for insert to authenticated with check (public.has_perm('nursing') or public.has_perm('clinical'));
+
+insert into public.role_perms(role, feature, allowed) values
+  ('receptionist','lab_verify',false),('nurse','lab_verify',false),
+  ('labtech','opd',false),('labtech','consult',false),('labtech','ipd',false),('labtech','clinical',false),('labtech','nursing',false),('labtech','lab',true),('labtech','lab_verify',false),
+  ('labtech','vaccines',false),('labtech','pharmacy',false),('labtech','billing',false),('labtech','bill_cancel',false),('labtech','reports',false),('labtech','frontdesk',false),('labtech','referrals',false),
+  ('pharmacist','opd',false),('pharmacist','consult',false),('pharmacist','ipd',false),('pharmacist','clinical',false),('pharmacist','nursing',false),('pharmacist','lab',false),('pharmacist','lab_verify',false),
+  ('pharmacist','vaccines',false),('pharmacist','pharmacy',true),('pharmacist','billing',false),('pharmacist','bill_cancel',false),('pharmacist','reports',false),('pharmacist','frontdesk',false),('pharmacist','referrals',false)
+on conflict (role, feature) do nothing;
+-- pharmacy staff may write pharmacy bills only
+drop policy if exists ins_bills_pharm on public.bills;
+create policy ins_bills_pharm on public.bills for insert to authenticated with check (public.has_perm('pharmacy') and doc->>'kind' = 'pharmacy');
+drop policy if exists upd_bills_pharm on public.bills;
+create policy upd_bills_pharm on public.bills for update to authenticated using (public.has_perm('pharmacy') and doc->>'kind' = 'pharmacy') with check (public.has_perm('pharmacy') and doc->>'kind' = 'pharmacy');
+drop trigger if exists guard_labs on public.labs;
+create trigger guard_labs before insert or update on public.labs for each row execute function public.guard_fields();

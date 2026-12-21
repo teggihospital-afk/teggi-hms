@@ -159,3 +159,5 @@ dialog.consd{width:min(920px,100vw)}
 .sigs{display:flex;gap:10px;flex-wrap:wrap}.sigs img{height:60px;max-width:200px;border-bottom:1px solid #999;background:#fff}.sigs.sm img{height:40px}
 .bed .vd{font-style:normal;font-weight:700;font-size:11px;border-radius:6px;padding:1px 5px;margin-top:2px}.bed .vd.r{background:#c0392b;color:#fff}.bed .vd.y{background:#f3c64b;color:#3a2a00}
 .warnh{color:#8a1c12;margin:8px 0 4px}
+.rw.crit input{background:#fde8e6}
+.vt{width:100%;border-collapse:collapse;margin:8px 0}.vt th,.vt td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}.vt tr.fl td{color:#8a1c12;font-weight:700}
