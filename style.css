@@ -168,3 +168,12 @@ dialog.phs.wide{width:min(1200px,98vw)}
 #f_dcalc .dh{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;background:#eef6f5;border-left:3px solid var(--brand,#14524c);padding:6px 10px;border-radius:6px;font-size:.88rem;margin-top:4px}
 .tabs.sub{margin-top:6px}.tabs.sub .b{min-height:36px;font-size:.88rem;padding:4px 10px}
 .tw{overflow-x:auto}.tw .vt{min-width:560px}
+.dgrid table{border-collapse:collapse;font-size:13px}
+.dgrid th,.dgrid td{padding:3px 2px;text-align:center;border-bottom:1px solid var(--line,#e3e3e3);white-space:nowrap}
+.dgrid .dn{text-align:left;min-width:150px;position:sticky;left:0;background:var(--bg,#fff);z-index:1;padding-right:8px}
+.dgrid .dt{background:#fff6d6}
+.dsel{width:38px;padding:4px 2px;border:1px solid #ccc;border-radius:6px;font-weight:700;text-align:center;background:#fff}
+.dsel.day{background:#fff1c2;border-color:#e3b400}.dsel.night{background:#dfe6ff;border-color:#5470d6}.dsel.off{background:#eee;color:#777}
+.dfill{margin-top:3px;font-size:12px;padding:2px}
+.dmode{padding:6px;border-radius:8px}
+.card.warn{border-left:4px solid #e3a000;background:#fff8e6}

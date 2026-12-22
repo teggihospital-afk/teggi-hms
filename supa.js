@@ -226,6 +226,36 @@ window.DL = {
   document.addEventListener("visibilitychange", () => { if (!document.hidden) checkIdle(); });
   window.signOutNow = async () => { await logEvent("logout"); await SB.auth.signOut(); };
 
+  // ---- duty roster: outside their duty, staff are fully blocked (the database enforces it too) ----
+  const SHT = { day: "Day · 9 am – 8 pm", night: "Night · 8 pm – 9 am", off: "Off" };
+  async function dutyCheck() {
+    let d = null;
+    try { const r = await SB.rpc("my_duty"); d = r.data; } catch (e) {}
+    if (!d || d.ok) return true;
+    const t = String(d.now || "").slice(0, 10), hm = String(d.now || "").slice(11, 16);
+    let next = "";
+    if (d.mode === "day") next = hm < "08:30" ? "today at 9 am" : "tomorrow at 9 am";
+    else {
+      if (d.today === "night" && hm < "19:30") next = "Night duty, today at 8 pm";
+      else if (d.today === "day" && hm < "08:30") next = "Day duty, today at 9 am";
+      else {
+        const { data: rows } = await SB.from("duty").select("d,shift").eq("user_id", ME.id).gte("d", t).order("d").limit(40);
+        let last = d.today; const map = {}; (rows || []).forEach(x => map[x.d] = x.shift);
+        const base = new Date(t + "T00:00:00");
+        for (let i = 1; i <= 40; i++) { const x = new Date(base); x.setDate(x.getDate() + i); const k = x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0");
+          const v = map[k] || last; last = v;
+          if (v === "day" || v === "night") { next = (v === "day" ? "Day duty, " : "Night duty, ") + x.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "short" }) + (v === "day" ? " at 9 am" : " at 8 pm"); break; } }
+      }
+    }
+    show(`<h1>You are off duty</h1><p>The hospital system opens only during your duty hours, with 30 minutes before and after for handover.</p>
+    <p><b>Today:</b> ${d.mode === "day" ? SHT.day : (SHT[d.today] || "Not set")}</p>${next ? `<p><b>Your next duty:</b> ${next}</p>` : ""}
+    <p class="s">If you are covering an emergency or a swapped shift, ask the administrator to allow extra duty, then tap Check again.</p>
+    <div class="row" style="margin-top:16px"><button class="b p" id="again">Check again</button><button class="b" id="out">Sign out</button></div>`);
+    $("#again").onclick = start; $("#out").onclick = () => window.signOutNow();
+    return false;
+  }
+  setInterval(async () => { if (window.ME && ME.role && ME.role !== "admin" && !app.hidden && !(await dutyCheck())) { /* duty ended: screen switched */ } }, 5 * 60 * 1000);
+
   let started = false;
   async function start() {
     const { data: { session } } = await SB.auth.getSession();
@@ -237,6 +267,7 @@ window.DL = {
     if (error) return show(`<h1>Cannot connect</h1><p>${String(error.message).replace(/[<>&]/g, "")}</p><p class="s">Check that the database setup was run.</p>`);
     ME = prof || { id: session.user.id, email: session.user.email, role: "pending", active: true };
     if (!ME.active || ME.role === "pending") return pending();
+    if (ME.role !== "admin" && !(await dutyCheck())) return;
     const { data: perms } = await SB.from("role_perms").select("feature,allowed").eq("role", ME.role);
     PERMS = new Set((perms || []).filter(p => p.allowed).map(p => p.feature));
     auth.hidden = true; app.hidden = false;
