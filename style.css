@@ -163,3 +163,6 @@ dialog.consd{width:min(920px,100vw)}
 .vt{width:100%;border-collapse:collapse;margin:8px 0}.vt th,.vt td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}.vt tr.fl td{color:#8a1c12;font-weight:700}
 dialog.phs{width:min(980px,96vw)}
 dialog.phs.wide{width:min(1200px,98vw)}
+.rw .dh{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;background:#eef6f5;border-left:3px solid var(--brand,#14524c);padding:6px 10px;border-radius:6px;font-size:.86rem}
+.rw .dh select{min-height:32px;font-size:.85rem;max-width:280px}.dh .b{min-height:32px;padding:4px 10px;font-size:.85rem}.dh .dw{color:#9a3412}
+#f_dcalc .dh{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;background:#eef6f5;border-left:3px solid var(--brand,#14524c);padding:6px 10px;border-radius:6px;font-size:.88rem;margin-top:4px}

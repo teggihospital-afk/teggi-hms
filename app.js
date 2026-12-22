@@ -73,7 +73,7 @@ const exp=s=>{if(!s.exp)return null;const [y,m]=s.exp.split("-").map(Number);ret
 const nextNo=()=>{const k=today().slice(2,7).replace("-","")+"-";return k+pad(Math.max(0,...all("bills").filter(b=>String(b.no).startsWith(k)).map(b=>+b.no.slice(5)||0))+1).padStart(4,"0")};
 const nextU=()=>"T"+(Math.max(0,...all("patients").map(p=>/^T\d+$/.test(p.uhid)?+p.uhid.slice(1):0))+1);
 const nextIp=()=>"T"+String(Math.max(0,...all("admissions").map(a=>+String(a.ip).replace(/\D/g,"")||0))+1).padStart(3,"0");
-const GUARD={token:"opd",tok1:"opd",vit:"opd",vcan:"opd",con:"consult",calc:"consult",newadm:"ipd",adm1:"ipd",bedadm:"ipd",move:"ipd",adv:"ipd",adPlan:"ipd",chart:"nursing|clinical",ched:"nursing|clinical",inote:"clinical",iproc:"clinical",iind:"nursing|clinical",isvc:"nursing|clinical|ipd",ilab:"nursing|clinical|lab",indOk:"pharmacy",indNo:"pharmacy",icons:"ipd",iass:"clinical",ifp:"clinical",imon:"nursing|clinical",innote:"nursing|clinical",ieq:"nursing|clinical",ieqs:"nursing|clinical",advr:"ipd",imed:"clinical",istop:"clinical",igive:"nursing|clinical",refl:"clinical",dis:"clinical",adSum:"clinical",ord:"lab",ordnew:"lab",col:"lab",res:"lab",lcan:"lab",lver:"lab_verify",lprt:"lab",lwa:"lab",llbl:"lab",lattach:"lab",tmEdit:"admin",sale:"pharmacy",sale1:"pharmacy",stk:"pharmacy",rxFill:"pharmacy",rxOut:"pharmacy",indIss:"pharmacy",phEnd:"pharmacy",phSaleA:"pharmacy",phRet:"pharmacy",phAdj:"pharmacy",purNew:"pharmacy",purNewD:"pharmacy",purV:"pharmacy",distNew:"pharmacy",distEd:"pharmacy",payD:"pharmacy",retD:"pharmacy",phCsv:"pharmacy",phStkCsv:"pharmacy",bill1:"billing",billnew:"billing",bill2:"billing",pay:"billing|pharmacy",svc1:"billing",svcDel:"billing",void:"bill_cancel",csv:"reports",vaxGive:"vaccines",fuVax:"vaccines",vaxRem:"vaccines",fuNew:"frontdesk",fuNew1:"frontdesk",fuEd:"frontdesk",fuSt:"frontdesk",fuNr:"frontdesk",fuRem:"frontdesk",callNew:"frontdesk",callEd:"frontdesk",callDone:"frontdesk",refOk:"consult",refSent:"referrals",refCsv:"referrals",refDoc:"referrals",set:"admin",backup:"admin",seed:"admin",unseed:"admin",replyNew:"admin",replyEd:"admin",actRe:"admin",actTab:"admin",uRole:"admin",uAct:"admin",perm:"admin"};
+const GUARD={token:"opd",tok1:"opd",vit:"opd",vcan:"opd",con:"consult",calc:"consult",newadm:"ipd",adm1:"ipd",bedadm:"ipd",move:"ipd",adv:"ipd",adPlan:"ipd",chart:"nursing|clinical",ched:"nursing|clinical",inote:"clinical",iproc:"clinical",iind:"nursing|clinical",isvc:"nursing|clinical|ipd",ilab:"nursing|clinical|lab",indOk:"pharmacy",indNo:"pharmacy",icons:"ipd",iass:"clinical",ifp:"clinical",imon:"nursing|clinical",innote:"nursing|clinical",ieq:"nursing|clinical",ieqs:"nursing|clinical",advr:"ipd",imed:"clinical",istop:"clinical",igive:"nursing|clinical",refl:"clinical",dis:"clinical",adSum:"clinical",ord:"lab",ordnew:"lab",col:"lab",res:"lab",lcan:"lab",lver:"lab_verify",lprt:"lab",lwa:"lab",llbl:"lab",lattach:"lab",tmEdit:"admin",dmNew:"admin",dmEd:"admin",sale:"pharmacy",sale1:"pharmacy",stk:"pharmacy",rxFill:"pharmacy",rxOut:"pharmacy",indIss:"pharmacy",phEnd:"pharmacy",phSaleA:"pharmacy",phRet:"pharmacy",phAdj:"pharmacy",purNew:"pharmacy",purNewD:"pharmacy",purV:"pharmacy",distNew:"pharmacy",distEd:"pharmacy",payD:"pharmacy",retD:"pharmacy",phCsv:"pharmacy",phStkCsv:"pharmacy",bill1:"billing",billnew:"billing",bill2:"billing",pay:"billing|pharmacy",svc1:"billing",svcDel:"billing",void:"bill_cancel",csv:"reports",vaxGive:"vaccines",fuVax:"vaccines",vaxRem:"vaccines",fuNew:"frontdesk",fuNew1:"frontdesk",fuEd:"frontdesk",fuSt:"frontdesk",fuNr:"frontdesk",fuRem:"frontdesk",callNew:"frontdesk",callEd:"frontdesk",callDone:"frontdesk",refOk:"consult",refSent:"referrals",refCsv:"referrals",refDoc:"referrals",set:"admin",backup:"admin",seed:"admin",unseed:"admin",replyNew:"admin",replyEd:"admin",actRe:"admin",actTab:"admin",uRole:"admin",uAct:"admin",perm:"admin"};
 const ok=a=>!GUARD[a]||String(GUARD[a]).split("|").some(can);
 const btn=(a,t,id="",c="")=>ok(a)?`<button class="b ${c}" data-a="${a}" data-id="${esc(id)}">${t}</button>`:"";
 const ptBtn=id=>{const p=P(id);return `<button class="nm" data-a="pt" data-id="${esc(id)}">${esc(p.name)}</button>${p.vip?` <span class="tag y">VIP</span>`:""}${p.care?` <span class="tag r">Handle with care</span>`:""}`};
@@ -586,7 +586,7 @@ const pgs=k=>(S.pgroups&&S.pgroups[k])||{};
 async function pgSave(k,name,items){if(!isAdmin())return "Only the administrator can save groups.";const g={...(S.pgroups||{})};g[k]={...(g[k]||{}),[name]:items};const n={...S,pgroups:g};await db.doc("settings/main").set(n);S=n;toast("Group "+name+" saved")}
 const often=(k,lim)=>{const c={};for(const x of all("visits"))for(const l of String(x[k]||"").split("\n").map(s=>s.trim()).filter(Boolean)){const b=l.split(" – ")[0];c[b]=(c[b]||0)+1}return Object.entries(c).sort((a,b)=>b[1]-a[1]).map(x=>x[0]).slice(0,lim)};
 function pkH(k,label,items,hint){items=[...new Set(items.filter(Boolean))];return `<div class="pk" data-pk="${k}"><div class="pkbar"><b>${label}</b><input class="pkq" placeholder="Search${hint?"":" or type and press Enter"}" autocomplete="off"><button type="button" class="b" data-pg="show">Display group</button><button type="button" class="b" data-pg="save">Save as group</button><button type="button" class="b pkx" data-pg="clear">Clear</button></div><div class="pkg" hidden></div><div class="chips">${items.map(x=>`<button type="button" class="chip" data-c="${esc(x)}">${esc(x)}</button>`).join("")}</div>${hint?`<small>${hint}</small>`:""}</div>`}
-const rxBar=`<div class="pk rxbar" data-pk="rx"><div class="pkbar"><b>Medicine</b><input class="rxq" list="dl_drugs" placeholder="Search brand or generic name and press Enter" autocomplete="off"><button type="button" class="b" data-rx="prev">Previous Rx</button><button type="button" class="b" data-pg="show">Display group</button><button type="button" class="b" data-pg="save">Save as group</button><button type="button" class="b pkx" data-rx="clear">Remove all medicines</button></div><div class="pkg" hidden></div><small>Picking a medicine fills type, brand, generic name and strength. Dose, how often and duration come only from this child's own last prescription of it. Check every dose. Add your brands in Settings → Medicine list.</small></div>`;
+const rxBar=`<div class="pk rxbar" data-pk="rx"><div class="pkbar"><b>Medicine</b><input class="rxq" list="dl_drugs" placeholder="Search brand or generic name and press Enter" autocomplete="off"><button type="button" class="b" data-rx="prev">Previous Rx</button><button type="button" class="b" data-pg="show">Display group</button><button type="button" class="b" data-pg="save">Save as group</button><button type="button" class="b pkx" data-rx="clear">Remove all medicines</button></div><div class="pkg" hidden></div><small>Picking a medicine fills type, brand, generic name and strength. If this child had it before, the last dose is kept; otherwise a weight-based dose is suggested (enter weight under Vitals). Check every dose. Add your brands in Settings → Medicine list.</small></div>`;
 function sumH(p,v){const vs=all("visits").filter(x=>x.pid===v.pid&&x.id!==v.id&&x.st==="done").sort((a,b)=>a.date<b.date?1:-1),ad=all("admissions").filter(a=>a.pid===v.pid);
  const card=x=>`<div class="pv"><div class="pvh"><b>${esc(fd(x.date))}</b><span>${[x.wt&&x.wt+" kg",x.doctor].filter(Boolean).map(esc).join(" · ")}</span>${x.rx?.length?`<button type="button" class="b" data-f="cp:${x.id}">Copy this Rx</button>`:""}</div>${x.complaint?`<div><small>Complaints</small> ${esc(String(x.complaint).replace(/\n/g,", "))}</div>`:""}${x.dx?`<div><small>Diagnosis</small> ${esc([x.dx,x.dx2].filter(Boolean).join("; "))}</div>`:""}${x.rx?.length?`<div><small>Rx</small> ${x.rx.map(r=>esc(rxLine(r))).join("<br>")}</div>`:""}</div>`;
  return `<div class="sumh"><div>${meta(p)}</div>${p.refby?`<small>Referred by ${esc(p.refby)}</small>`:""}${ad.length?`<div><small>Admitted ${ad.length} time${ad.length>1?"s":""}, last ${esc(fd(ad.sort((a,b)=>a.date<b.date?1:-1)[0].date))}</small></div>`:""}
@@ -626,7 +626,7 @@ function consult(v){drugList();const p=P(v.pid),prevN=all("visits").filter(x=>x.
  const go=(d,k)=>d._show&&d._show(k);
  form({t:"Consultation · "+p.name,cls:"cons",tabs:T,tab0:v._tab||(prevN?"sum":"sym"),v,ok:"Save",
   top:`<button type="button" class="b" data-f="tuse">Template</button><button type="button" class="b" data-f="save">Save</button><button type="button" class="b p" data-f="sp">Save &amp; Print</button>`,
-  ch:(r,d)=>{const e=d.querySelector("#msum");if(e)e.innerHTML=msSumH(p,r.devms,v)},
+  ch:(r,d)=>{const e=d.querySelector("#msum");if(e)e.innerHTML=msSumH(p,r.devms,v);doseHints(d,num(r.wt)||w,p)},
   x:`${isAdmin()?`<button type="button" class="b" data-f="tsave">Save as template</button>`:""}<button type="button" class="b" data-f="calc">Dose calculator</button>`,
   act:(a,r,d,shut)=>{if(a==="save"||a==="sp"){pr=a==="sp";d.querySelector("form").requestSubmit();return}
    if(a.startsWith("cp:")){const x=D.visits[a.slice(3)];(x?.rx||[]).forEach(y=>rxAdd(d,y));go(d,"rx");toast("Rx of "+fd(x.date)+" copied. Check doses for today's weight.");return}
@@ -836,9 +836,10 @@ function medForm(a,m={}){ipdMeds(a);const now=nowS();const FO=IPFQ();
  form({t:(m.id?"Edit":"Add")+" medicine · "+P(a.pid).name,ok:m.id?"Save changes":"Add to chart",v:{...m,sd:(m.start||now).slice(0,10),st:(m.start||now).slice(11,16)},
   f:[{t:"html",k:"q",h:`<div class="pk rxbar"><div class="pkbar"><b>Search</b><input class="ipq" list="dl_ipd" placeholder="Search injection, IV fluid or any medicine" autocomplete="off"></div></div>`},
    {k:"type",l:"Type",t:"select",o:["",...new Set([...MTYPES.filter(Boolean),"IV FLUID","INJ"])]},{k:"brand",l:"Brand name",list:[...IPDM.values()].map(o=>o.brand).filter(Boolean)},{k:"drug",l:"Generic name",req:1},{k:"strength",l:"Strength"},
-   {k:"dose",l:"Dose",req:1,ph:"e.g. 75 mg (1.5 mL) IV over 30 min"},{k:"route",l:"Route",t:"select",o:["","IV","IM","SC","Oral","NG / OG","Neb","Inhaled","Topical","Eye","Ear","Nasal","PR"]},
+   {k:"dose",l:"Dose",req:1,ph:"e.g. 75 mg (1.5 mL) IV over 30 min"},{t:"html",k:"dcalc",h:"",w:1},{k:"route",l:"Route",t:"select",o:["","IV","IM","SC","Oral","NG / OG","Neb","Inhaled","Topical","Eye","Ear","Nasal","PR"]},
    {k:"freq",l:"How often",t:"select",o:FO,req:1},{k:"times",l:"Dose times (optional)",ph:"e.g. 8, 16, 24",hint:"Leave blank for the usual times of this frequency."},{k:"rate",l:"IV rate (mL/hour)",t:"num"},
    {k:"sd",l:"Start date",t:"date",req:1},{k:"st",l:"Start time",t:"time",req:1},{k:"note",l:"Instructions for nurses",w:1,ph:"e.g. dilute in 10 mL NS, give over 30 min"}],
+  ch:(r,d)=>ipDoseHint(d,r,a),
   save:async r=>{const c=clash(P(a.pid),[r]);if(c.length&&medForm.ok!==c.join()){medForm.ok=c.join();return "Allergy recorded: "+P(a.pid).allergy+". Tap again only if you are sure."}medForm.ok="";
    if(r.times&&!timesOf(r).length)return "Dose times should look like 8, 14, 22 or 08:00, 20:00.";const start=r.sd+" "+r.st;if(r.sd<a.date)return "Start is before admission.";
    const {sd,st,q,...k}=r;await mut("admissions",a.id,d=>{const L=d.meds||(d.meds=[]);if(m.id){const i=L.findIndex(x=>x.id===m.id);L[i]={...L[i],...k,start,edited:nowS()}}else L.push({id:nid(),...k,start,by:ME.name||op,at:nowS()})});toast(m.id?"Medicine updated":"Added to the medicine chart")}});
@@ -875,7 +876,7 @@ const homeRx=a=>(a.meds||[]).filter(m=>!m.stop&&!["INJ","IV FLUID","OTHER"].incl
 /* ---- Discharge ---- */
 function discharge(a){const p=P(a.pid),bl=all("bills").filter(b=>b.aid===a.id&&!b.void&&b.kind!=="pharmacy"),w=wtNow(a.pid);let ok="",sg=0;drugList();
  const dr={pres:a.pres||presDraft(a),course:a.course||courseDraft(a),inv:a.inv||labsDuring(a),tx:a.tx||txDraft(a),proc:a.proc||(a.procs||[]).sort((x,y)=>x.at<y.at?-1:1).map(x=>x.name+" – "+fd(x.at.slice(0,10))).join("\n"),cond:a.cond||condDraft(a),rx:a.rx?.length?a.rx:homeRx(a)};
- form({t:"Discharge · "+p.name,cls:"cons",tabs:[["stay","Summary of stay"],["tx","Treatment and procedures"],["rx","Medicines at discharge"],["adv","Advice and follow-up"],["ref","Referring doctor"]],v:{...a,...dr,otime:a.otime||nowT()},ok:a.out?"Save summary":"Discharge and free bed",
+ form({t:"Discharge · "+p.name,cls:"cons",ch:(r,d)=>doseHints(d,num(r.dwt)||w,p),tabs:[["stay","Summary of stay"],["tx","Treatment and procedures"],["rx","Medicines at discharge"],["adv","Advice and follow-up"],["ref","Referring doctor"]],v:{...a,...dr,otime:a.otime||nowT()},ok:a.out?"Save summary":"Discharge and free bed",
   f:[{t:"html",k:"i",sec:"stay",h:phLine(a)+(bl.length?(bl.some(b=>b.due>0)?`<div class="warn">${inr(bl.reduce((s,b)=>s+num(b.due),0))} still due on this stay.</div>`:`<span class="tag">Bill settled</span>`):`<div class="warn">No final bill made yet for this stay.</div>`)},
    {k:"od",sec:"stay",l:"Discharge date",t:"date",d:today(),req:1},{k:"otime",sec:"stay",l:"Time",t:"time"},{k:"outc",sec:"stay",l:"Outcome",t:"select",o:["Discharged","DAMA / LAMA","Referred out","Death"]},
    {k:"fdx",sec:"stay",l:"Final diagnosis (ICD-10)",d:a.dx,w:1,req:1,icd:1},{k:"fdx2",sec:"stay",l:"Other diagnoses (ICD-10)",w:1,icd:1},
@@ -1110,6 +1111,7 @@ const V={
   ${tab==="visits"?vs.map(vcard).join("")||"<small>No OPD visits yet.</small>":tab==="ward"?last.map(stay).join("")||"<small>Never admitted.</small>":tab==="labs"?lb.map(lcard).join("")||"<small>No tests yet.</small>":tab==="bills"?svcPending(pid)+(bl.map(bcard).join("")||"<small>No bills yet.</small>"):tab==="vax"?vaxTab(pid):tab==="fu"?(all("fu").filter(f=>f.pid===pid).sort((a,b)=>a.due<b.due?1:-1).map(fuRow).join("")||"<small>No follow-ups.</small>"):growth(W,p)}`},
  lab(){return labView()},
  pharmacy(){return phView()},
+ doses(){return isAdmin()?doseMaster():"<p>Only the administrator can open Dose master.</p>"},
  money(){const t=today(),f=addD(t,1-rng),m=money(f,t),du=dues().sort((a,b)=>b.due-a.due),bl=all("bills").filter(b=>b.date>=f).sort((a,b)=>a.no<b.no?1:-1),mx=Math.max(1,...Object.values(m.heads));
   return `<div class="row top"><h1 class="sp">Billing</h1>${btn("billnew","New bill","","p")}${btn("csv","Download collection CSV")}</div><div class="tabs">${[[1,"Today"],[7,"7 days"],[30,"30 days"],[90,"90 days"]].map(([n,l])=>`<button class="b" aria-pressed="${rng===n}" data-a="rng" data-id="${n}">${l}</button>`).join("")}</div>
   ${can("reports")?`<div class="scroll"><table><tr><th>Collected</th>${payM.map(x=>`<th class="r">${x}</th>`).join("")}<th class="r">Total</th></tr>${[["Hospital",m.h],["Pharmacy",m.p]].map(([l,o])=>`<tr><td>${l}</td>${payM.map(x=>`<td class="r">${inr(o[x]||0)}</td>`).join("")}<td class="r"><b>${inr(o.tot)}</b></td></tr>`).join("")}</table></div><small>Hospital includes OPD fees, advances and bill payments, minus refunds.</small>`:""}
@@ -1151,7 +1153,7 @@ const V={
   <input id="q" class="q" style="margin-top:16px" placeholder="Search replies" aria-label="Search replies" value="${esc(qs)}">
   ${["Timings","Vaccination","Fees","Directions","Reports","Other"].map(cat=>{const g=rs.filter(r=>(r.cat||"Other")===cat);return g.length?`<h2 class="sec">${cat}</h2>${g.map(r=>`<div class="rp"><div class="row"><h3 class="sp">${esc(r.title)}</h3>${canEdit?btn("replyEd","Edit",r.id):""}</div>${r.en?`<p>${esc(r.en)}</p>`:""}${r.kn?`<p class="kn">${esc(r.kn)}</p>`:""}<div class="row">${r.en?btn("copy","Copy English",r.en):""}${r.kn?`<button class="b kn" data-a="copy" data-id="${esc(r.kn)}">Copy Kannada</button>`:""}</div></div>`).join("")}`:""}).join("")||"<p class='empty'>"+(q?"No reply matches.":"No approved replies yet.")+"</p>"}
   <p class="s sec">Only Dr. Teggi can add or change replies. Staff copy them as they are.</p>`},
- more(){const demo=COLS.some(c=>all(c).some(x=>x.demo));return `<h1 class="top">Records and tools</h1><div class="row">${btn("set","Hospital settings","","p")}${btn("calc","Dose calculator")}${btn("backup","Download full backup")}</div>
+ more(){const demo=COLS.some(c=>all(c).some(x=>x.demo));return `<h1 class="top">Records and tools</h1><div class="row">${btn("set","Hospital settings","","p")}${btn("calc","Dose calculator")}${isAdmin()?btn("nav","Dose master","doses"):""}${btn("backup","Download full backup")}</div>
   <section class="sec"><h2>IPD register</h2><p class="s">Every admission, newest first. Search by name, UHID, IP number, diagnosis, place or referring doctor, or pick a month. Each record opens the full IPD page and reprints the discharge summary.</p>
   <div class="row"><input id="iregq" placeholder="Search IPD records" style="flex:1 1 240px;min-height:44px"><select id="iregm" style="min-height:44px"><option value="">All months</option>${[...new Set(all("admissions").map(a=>String(a.date).slice(0,7)))].sort().reverse().map(m=>`<option value="${m}">${esc(fd(m+"-01").replace(/^\d+ /,""))}</option>`).join("")}</select><span class="s" id="iregn"></span></div>
   <div id="ireg">${all("admissions").sort((a,b)=>a.date<b.date?1:-1).map(a=>{const p=P(a.pid);return `<div class="li" data-m="${esc(String(a.date).slice(0,7))}" data-t="${esc([p.name,p.uhid,a.ip,a.fdx||a.dx,p.place,a.refby,a.ward].join(" ").toLowerCase())}"><span class="tok">${esc(a.ip||"")}</span><div>${ptBtn(a.pid)}<div class="s">${esc(a.fdx||a.dx||"")} · ${esc(a.ward)} · ${fd(a.date)} to ${a.out?fd(a.out)+", "+esc(a.outc||""):"<b>still admitted</b>"}</div></div><div class="row">${btn("ipd","Open IPD page",a.id)}${a.out?btn("p_dis","Discharge summary",a.id):""}${btn("icase","Case sheet",a.id)}${btn("iwa","WhatsApp",a.id+"|case")}</div></div>`}).join("")||"<small>No admissions yet.</small>"}</div></section>
@@ -1171,7 +1173,7 @@ function vcard(v){const p=P(v.pid),w=v.st==="waiting";return `<div class="li ${w
 /* ---- Lab: test master with age-wise ranges, sample labels, outside lab, verification, report ---- */
 /* Ranges are common paediatric reference values; check them against your own analyser and kits. Ages: d = days, m = months, y = years. */
 const P_=(name,unit,rows)=>({name,unit,rows:rows||[]});
-const R_=(from,to,lo,hi,clo,chi)=>({from,to,lo,hi,clo:clo??"",chi:chi??""});
+const R_=(from,to,lo,hi,clo,chi,sex)=>({from,to,lo,hi,clo:clo??"",chi:chi??"",...(sex?{sex}:{})});
 const TM0=[
  {n:"CBC",cat:"Haematology",sample:"Blood (EDTA, purple)",params:[P_("Haemoglobin","g/dL",[R_("0d","8d",14.5,22.5,10),R_("8d","1m",12.5,20.5,9),R_("1m","2m",9,14,7),R_("2m","6m",9.5,13.5,7),R_("6m","2y",10.5,13.5,7),R_("2y","6y",11.5,13.5,7),R_("6y","12y",11.5,15.5,7),R_("12y","19y",12,16,7)]),
   P_("Total leucocyte count","/cumm",[R_("0d","8d",9000,30000),R_("8d","1m",5000,19500),R_("1m","1y",6000,17500),R_("1y","4y",6000,17000),R_("4y","8y",5500,15500),R_("8y","19y",4500,13500)]),
@@ -1196,7 +1198,7 @@ const TM0=[
  {n:"OAE screening",cat:"Audiology",sample:"",params:[P_("Right ear",""),P_("Left ear","")],normals:{"Right ear":"Pass","Left ear":"Pass"}}];
 const ageD=s=>{const m=String(s||"").trim().match(/^(\d+(?:\.\d+)?)\s*([dmy])?$/i);if(!m)return null;const n=+m[1],u=(m[2]||"d").toLowerCase();return u==="y"?n*365.25:u==="m"?n*30.44:n};
 function tmOf(n){const s=(S.tests||[]).find(t=>t.n===n)||{},d=TM0.find(t=>t.n.toLowerCase()===String(n).toLowerCase())||{};return {...d,...s,n,params:s.params?.length?s.params:(d.params||[P_(n,"")]),normals:s.normals||d.normals||{}}}
-function rangeFor(par,days){if(days==null)return null;return (par.rows||[]).find(r=>{const f=ageD(r.from)??0,t=ageD(r.to)??Infinity;return days>=f&&days<t})||null}
+function rangeFor(par,days,sex){if(days==null)return null;const sx=String(sex||"").slice(0,1).toUpperCase();return (par.rows||[]).find(r=>{const f=ageD(r.from)??0,t=ageD(r.to)??Infinity;return days>=f&&days<t&&(!r.sex||r.sex===sx)})||null}
 const rngTxt=r=>!r?"":r.lo!==""&&r.hi!==""&&r.lo!=null&&r.hi!=null?r.lo+" – "+r.hi:r.hi!==""&&r.hi!=null?"< "+r.hi:r.lo!==""&&r.lo!=null?"> "+r.lo:"";
 function autoFlag(r,v){const x=parseFloat(String(v).replace(/,/g,""));if(!r||isNaN(x))return "";if(r.clo!==""&&r.clo!=null&&x<num(r.clo))return "Critical";if(r.chi!==""&&r.chi!=null&&x>num(r.chi))return "Critical";if(r.lo!==""&&r.lo!=null&&x<num(r.lo))return "Low";if(r.hi!==""&&r.hi!=null&&x>num(r.hi))return "High";return ""}
 const needVerify=()=>S.labVerify!==false;
@@ -1217,14 +1219,14 @@ function collectForm(l){const t=tmOf(l.test),p=P(l.pid),now=nowS(),same=all("lab
   save:async r=>{const at=r.d+" "+r.h,ids=[l.id,...(r.oth||[])],nos=[];for(const id of ids){const no=D.labs[id].labno||labNo();nos.push(no);await mut("labs",id,d=>{d.labno=no;d.st=r.out&&id===l.id?"sent":(tmOf(d.test).out&&id!==l.id?"sent":"collected");if(id===l.id&&r.out)d.out=r.out;else if(id!==l.id&&tmOf(d.test).out)d.out=tmOf(d.test).out;d.coll={at,by:ME.name||op,sample:id===l.id?r.sample:tmOf(d.test).sample||""};if(d.out)d.sentAt=at;if(d.out&&!d.cost)d.cost=num(tmOf(d.test).cost)})}
    toast(ids.length+" sample"+(ids.length>1?"s":"")+" collected");if(r.lbl)setTimeout(()=>sampleLabels(ids.map(i=>D.labs[i])),300)}})}
 function sampleLabels(L){const p=P(L[0].pid);printHtml("Sample label "+p.name,L.map(l=>`<div class="lab"><div class="lh">TEGGI HOSPITAL LAB · ${esc(l.labno||"")}</div><div class="ln2">${esc(p.name)}</div><div class="lm">${esc([p.uhid,age(p),p.sex&&p.sex[0]].filter(Boolean).join(" · "))}${l.aid&&D.admissions[l.aid]?" · "+esc(D.admissions[l.aid].ip||""):""}</div><div class="lt">${esc(l.test)}</div><div class="lm">${esc(l.coll?.sample||"")} · ${esc(fd((l.coll?.at||nowS()).slice(0,10)).replace(/ \d{4}$/,""))} ${esc((l.coll?.at||"").slice(11))}</div></div>`).join(""),"50mm 25mm")}
-function resultForm(l){const p=P(l.pid),t=tmOf(l.test),dd=days(p),old=l.res||[];
- const rows=t.params.map(par=>{const rg=rangeFor(par,dd),o=old.find(x=>x.name===par.name)||{};return {name:par.name,val:o.val||"",unit:o.unit||par.unit||"",ref:o.ref||rngTxt(rg)||t.normals[par.name]||"",flag:o.flag||""}});
+function resultForm(l){const p=P(l.pid),t=tmOf(l.test),dd=days(p),sx=p.sex,old=l.res||[];
+ const rows=t.params.map(par=>{const rg=rangeFor(par,dd,sx),o=old.find(x=>x.name===par.name)||{};return {name:par.name,val:o.val||"",unit:o.unit||par.unit||"",ref:o.ref||rngTxt(rg)||t.normals[par.name]||"",flag:o.flag||""}});
  old.filter(x=>!rows.some(y=>y.name===x.name)).forEach(x=>rows.push(x));
  form({t:l.test+" · "+p.name,ok:needVerify()&&!can("lab_verify")?"Save for verification":"Save report",cls:"consd",v:{res:rows,rem:l.rem||"",method:l.method||""},f:[
   {t:"html",k:"i",h:`<div>${meta(p)} · ${esc(l.labno||"")}${l.coll?" · collected "+esc(fd(l.coll.at.slice(0,10)))+" "+esc(l.coll.at.slice(11)):""}</div><small>Normal ranges are picked for this child's age (${esc(age(p)||"age not known")}). High, Low and Critical are marked as you type.</small>${t.note?`<div class="devh">${esc(t.note)}</div>`:""}`},
   {k:"res",t:"rows",l:"Results",add:"Add line",c:[{k:"name",l:"Parameter",w:2,m:6},{k:"val",l:"Result",m:2,w:1.2},{k:"unit",l:"Unit",m:2},{k:"ref",l:"Normal range",m:2,w:1.3},{k:"flag",l:"Mark",m:3,o:["","Low","High","Critical","Abnormal"]}]},
   {k:"method",l:"Method / machine (optional)"},{k:"rem",l:"Remarks / impression",t:"area",w:1}],
-  ch:(r,d)=>{d.querySelectorAll('[data-rows="res"] .rw').forEach(w=>{const n=w.querySelector('[data-k="name"]').value,v=w.querySelector('[data-k="val"]').value,par=t.params.find(x=>x.name===n);if(!par)return;const f=autoFlag(rangeFor(par,dd),v),norm=t.normals[n],fs=w.querySelector('[data-k="flag"]');if(f)fs.value=f;else if(norm&&v&&v.toLowerCase()!==norm.toLowerCase()&&!/^\d/.test(v))fs.value="Abnormal";else if(v&&["Low","High","Critical","Abnormal"].includes(fs.value)&&!w._man)fs.value="";w.classList.toggle("crit",fs.value==="Critical")})},
+  ch:(r,d)=>{d.querySelectorAll('[data-rows="res"] .rw').forEach(w=>{const n=w.querySelector('[data-k="name"]').value,v=w.querySelector('[data-k="val"]').value,par=t.params.find(x=>x.name===n);if(!par)return;const f=autoFlag(rangeFor(par,dd,sx),v),norm=t.normals[n],fs=w.querySelector('[data-k="flag"]');if(f)fs.value=f;else if(norm&&v&&v.toLowerCase()!==norm.toLowerCase()&&!/^\d/.test(v))fs.value="Abnormal";else if(v&&["Low","High","Critical","Abnormal"].includes(fs.value)&&!w._man)fs.value="";w.classList.toggle("crit",fs.value==="Critical")})},
   save:async r=>{if(!r.res.some(x=>x.val)&&!r.rem)return "Enter a result or a remark.";const ver=!needVerify()||can("lab_verify"),crit=r.res.filter(x=>x.flag==="Critical");
    await mut("labs",l.id,d=>{Object.assign(d,{res:r.res.filter(x=>x.val||x.name),rem:r.rem,method:r.method,entBy:d.entBy||ME.name||op,entAt:d.entAt||nowS()});if(l.st==="reported")d.corrected=nowS()+" by "+(ME.name||op);if(ver){d.st="reported";d.verBy=ME.name||op;d.verAt=nowS();d.repAt=nowS()}else d.st="entered"});
    toast(ver?"Report released":"Saved. Waiting for doctor's verification.");if(crit.length)setTimeout(()=>form({t:"Critical result",ok:"Done",f:[{t:"html",k:"i",h:`<div class="warn"><b>${esc(p.name)}</b>: ${crit.map(x=>esc(x.name+" "+x.val+" "+(x.unit||""))).join(", ")}</div><div>Inform the treating doctor now by phone and note who was told.</div>`},{k:"told",l:"Informed to (name, time)",req:1,w:1}],save:async x=>{await mut("labs",l.id,d=>{d.critTold=x.told+" · by "+(ME.name||op)})}}),300)}})}
@@ -1246,20 +1248,20 @@ function labPrint(l){const p=P(l.pid),day=(l.coll?.at||l.date).slice(0,10),L=all
  <div class="sign two"><div class="ln">${esc(eb.join(", "))}<br><span class="s">Lab technician</span></div><div class="ln"><b>${esc(vb.join(", "))}</b>${dr.reg?`<br>Reg. No. ${esc(dr.reg)}`:""}<br><span class="s">Verified by</span></div></div>
  <div class="ft">Teggi Hospital Laboratory, Gandhi Circle, Gandhi Nagar, Bilagi · 7259990914 · End of report</div></div>`,"A4")}
 /* test master editor (administrator) */
-function tmForm(n){const t=n?tmOf(n):{n:"",params:[]},rows=t.params.flatMap(par=>(par.rows||[]).length?par.rows.map(r=>({name:par.name,unit:par.unit,from:r.from,to:r.to,lo:r.lo,hi:r.hi,clo:r.clo,chi:r.chi,norm:t.normals?.[par.name]||""})):[{name:par.name,unit:par.unit,norm:t.normals?.[par.name]||""}]);
+function tmForm(n){const t=n?tmOf(n):{n:"",params:[]},rows=t.params.flatMap(par=>(par.rows||[]).length?par.rows.map(r=>({name:par.name,unit:par.unit,from:r.from,to:r.to,sex:r.sex||"",lo:r.lo,hi:r.hi,clo:r.clo,chi:r.chi,norm:t.normals?.[par.name]||""})):[{name:par.name,unit:par.unit,norm:t.normals?.[par.name]||""}]);
  form({t:n?"Edit test · "+n:"New test",cls:"cons",ok:"Save test",v:{n:t.n,p:t.p??"",cat:t.cat||"",sample:t.sample||"",out:t.out||"",cost:t.cost??"",note:t.note||"",rows},f:[
   {k:"n",l:"Test name",req:1},{k:"p",l:"Charge to patient ₹",t:"num"},{k:"cat",l:"Department",list:[...new Set([...TM0.map(x=>x.cat),...(S.tests||[]).map(x=>x.cat).filter(Boolean)])]},{k:"sample",l:"Sample / container"},
   {k:"out",l:"Done at outside lab (name, blank if in-house)"},{k:"cost",l:"Outside lab cost ₹",t:"num"},{k:"note",l:"Note shown when entering results",w:1},
   {k:"rows",t:"rows",l:"Parameters and normal ranges",hint:"One line per parameter and age band. Age: 0d, 8d, 1m, 6m, 2y… 'From' is included, 'To' is not. Leave Low/High blank for text results and type the normal text (e.g. Negative) instead. Critical: values beyond these raise a critical alert.",add:"Add line",
-   c:[{k:"name",l:"Parameter",w:2,m:4},{k:"unit",l:"Unit",m:2},{k:"from",l:"Age from",m:2},{k:"to",l:"Age to",m:2},{k:"lo",l:"Low",m:1},{k:"hi",l:"High",m:1},{k:"clo",l:"Critical below",m:2},{k:"chi",l:"Critical above",m:2},{k:"norm",l:"Normal text",m:2}]}],
+   c:[{k:"name",l:"Parameter",w:2,m:4},{k:"unit",l:"Unit",m:2},{k:"from",l:"Age from",m:2},{k:"to",l:"Age to",m:2},{k:"sex",l:"Sex",m:1,o:["","M","F"]},{k:"lo",l:"Low",m:1},{k:"hi",l:"High",m:1},{k:"clo",l:"Critical below",m:2},{k:"chi",l:"Critical above",m:2},{k:"norm",l:"Normal text",m:2}]}],
   save:async r=>{if(!isAdmin())return "Only the administrator can change the test master.";for(const x of r.rows){if(x.from&&ageD(x.from)==null||x.to&&ageD(x.to)==null)return "Age should look like 0d, 8d, 1m, 2y (line: "+x.name+").";}
-   const params=[],normals={};for(const x of r.rows.filter(x=>x.name)){let par=params.find(p=>p.name===x.name);if(!par)params.push(par={name:x.name,unit:x.unit,rows:[]});if(x.from||x.to||x.lo!==""||x.hi!=="")par.rows.push({from:x.from||"0d",to:x.to||"",lo:x.lo===""?"":num(x.lo),hi:x.hi===""?"":num(x.hi),clo:x.clo===""?"":num(x.clo),chi:x.chi===""?"":num(x.chi)});if(x.norm)normals[x.name]=x.norm}
+   const params=[],normals={};for(const x of r.rows.filter(x=>x.name)){let par=params.find(p=>p.name===x.name);if(!par)params.push(par={name:x.name,unit:x.unit,rows:[]});if(x.from||x.to||x.lo!==""||x.hi!=="")par.rows.push({from:x.from||"0d",to:x.to||"",...(x.sex?{sex:x.sex}:{}),lo:x.lo===""?"":num(x.lo),hi:x.hi===""?"":num(x.hi),clo:x.clo===""?"":num(x.clo),chi:x.chi===""?"":num(x.chi)});if(x.norm)normals[x.name]=x.norm}
    const T=[...(S.tests||[])],o={n:r.n.trim(),p:num(r.p),cat:r.cat,sample:r.sample,out:r.out,cost:num(r.cost),note:r.note,params,normals},i=T.findIndex(x=>x.n===(n||r.n.trim()));if(i>=0)T[i]=o;else T.push(o);const nS={...S,tests:T};await db.doc("settings/main").set(nS);S=nS;toast("Test saved")}})}
 function labView(){const L=all("labs"),q=(qs||"").toLowerCase(),f=x=>!q||[P(x.pid).name,P(x.pid).uhid,x.test,x.labno].join(" ").toLowerCase().includes(q),srt=(a,b)=>(b.urgent?1:0)-(a.urgent?1:0)||((a.date+a.time)<(b.date+b.time)?-1:1);
  const T={Collect:L.filter(x=>x.st==="ordered"),"In process":L.filter(x=>x.st==="collected"),"Outside lab":L.filter(x=>x.st==="sent"),Verify:L.filter(x=>x.st==="entered"),Reported:L.filter(x=>x.st==="reported"&&String(x.repAt||x.date).slice(0,10)>=addD(today(),-6)).sort((a,b)=>a.repAt<b.repAt?1:-1),"Test master":[]};
  const tab=T[labTab]?labTab:"Collect",ym=today().slice(0,7),outM=L.filter(x=>x.out&&String(x.sentAt||x.date).slice(0,7)===ym&&x.st!=="cancelled");
  return `<div class="row top"><h1 class="sp">Lab</h1>${btn("ordnew","Order test","","p")}</div><div class="tabs">${Object.keys(T).filter(k=>k!=="Test master"||isAdmin()).map(k=>`<button class="b" aria-pressed="${tab===k}" data-a="ltab" data-id="${k}">${k}${k!=="Test master"&&k!=="Reported"&&T[k].length?" · "+T[k].length:""}</button>`).join("")}</div>
- ${tab==="Test master"?`<div class="row">${btn("tmEdit","Add test","","p")}<small class="sp">Built-in tests carry common paediatric ranges. Check them against your analyser and kits before use.</small></div>${(S.tests||[]).map(t=>{const m=tmOf(t.n);return `<div class="li"><span class="tok">${esc((m.cat||"–").slice(0,4))}</span><div><b>${esc(t.n)}</b> · ${inr(num(t.p))}${m.out?` · <span class="tag">Outside: ${esc(m.out)} (cost ${inr(num(m.cost))})</span>`:""}<div class="s">${esc(m.sample||"")} · ${m.params.map(x=>esc(x.name)).join(", ")}</div></div><div class="row">${btn("tmEdit","Edit",t.n)}</div></div>`}).join("")}`:
+ ${tab==="Test master"?`<div class="row">${btn("tmEdit","Add test","","p")}<small class="sp">Built-in tests carry common paediatric ranges. Check them against your analyser and kits before use.</small></div>${[...(S.tests||[]),...TM0.filter(x=>!(S.tests||[]).some(t=>t.n.toLowerCase()===x.n.toLowerCase())).map(x=>({n:x.n,bi:1}))].map(t=>{const m=tmOf(t.n);return `<div class="li"><span class="tok">${esc((m.cat||"–").slice(0,4))}</span><div><b>${esc(t.n)}</b> · ${t.bi?`<span class="tag y">Built-in, no price yet: Edit to add a price so it can be ordered</span>`:inr(num(t.p))}${m.out?` · <span class="tag">Outside: ${esc(m.out)} (cost ${inr(num(m.cost))})</span>`:""}<div class="s">${esc(m.sample||"")} · ${m.params.map(x=>esc(x.name)).join(", ")}</div></div><div class="row">${btn("tmEdit","Edit",t.n)}</div></div>`}).join("")}`:
  `<input id="q" class="q" placeholder="Search patient, UHID, test or lab number" aria-label="Search lab" value="${esc(qs)}"><div id="list">${T[tab].filter(f).sort(tab==="Reported"?()=>0:srt).map(lcard).join("")||"<small>Nothing here.</small>"}</div>
  ${tab==="Outside lab"&&outM.length?`<section class="sec"><h2>Outside lab this month</h2>${Object.entries(outM.reduce((m,x)=>{const o=m[x.out]||(m[x.out]={n:0,c:0,p:0});o.n++;o.c+=num(x.cost);o.p+=num(x.price);return m},{})).map(([k,v])=>`<div class="li"><div><b>${esc(k)}</b><div class="s">${v.n} test${v.n>1?"s":""} · their cost ${inr(v.c)} · charged ${inr(v.p)}</div></div></div>`).join("")}</section>`:""}`}`}
 
@@ -1288,7 +1290,7 @@ async function save(filename,data){try{await dl.save({filename,data})}catch(e){i
 /* ---- actions ---- */
 const A={nav:id=>go(id),pt:id=>open(id,admOf(id)?"ward":"visits"),wardpt:id=>open(id,"ward"),back:()=>go("patients"),tab:id=>{tab=id;render()},rng:id=>{rng=+id;render()},
  token:()=>pick("OPD token",visitForm),newadm:()=>pick("Admit patient",admit),bedadm:id=>{const [ward,bed]=id.split("|");pick("Admit to bed "+bed,x=>admit(x,{ward,bed}))},newpt:()=>ptForm(),edit:id=>ptForm(P(id)),tok1:visitForm,adm1:id=>admit(id),ord:orderF,ordnew:()=>pick("Order test",orderF),
- bill1:id=>bill(id,admOf(id)),billnew:()=>pick("New bill",id=>bill(id,admOf(id))),bill2:id=>bill(D.admissions[id].pid,D.admissions[id]),sale:()=>phSale(),sale1:id=>phSale({pid:id}),phTab:id=>{phTab=id;qs="";render()},rxFill:id=>rxFill(D.visits[id]),rxOut:id=>{const v=D.visits[id];return put("disp",{vid:id,pid:v.pid,st:"outside",date:today()}).then(()=>toast("Marked as buying outside"))},indIss:id=>issueForm(D.indents[id]),phEnd:id=>phEndBill(D.admissions[id]),phSaleA:id=>{const a=D.admissions[id];phSale({pid:a.pid,aid:a.id})},phRet:id=>phRet(D.bills[id]),phAdj:id=>phAdj(D.stock[id]),purNew:()=>purForm(),purNewD:id=>purForm(id),purV:id=>purView(D.purchases[id]),distNew:()=>distForm(),distEd:id=>distForm(D.dists[id]),payD:id=>payDist(D.dists[id]),retD:id=>retDist(D.dists[id]),phCsv:()=>phCsv(),phStkCsv:()=>phStkCsv(),calc:id=>calc(id?wtNow(id):0),set:settings,stk:id=>stockF(id?D.stock[id]:{}),
+ bill1:id=>bill(id,admOf(id)),billnew:()=>pick("New bill",id=>bill(id,admOf(id))),bill2:id=>bill(D.admissions[id].pid,D.admissions[id]),dmNew:()=>doseEdit(""),dmEd:id=>doseEdit(id),sale:()=>phSale(),sale1:id=>phSale({pid:id}),phTab:id=>{phTab=id;qs="";render()},rxFill:id=>rxFill(D.visits[id]),rxOut:id=>{const v=D.visits[id];return put("disp",{vid:id,pid:v.pid,st:"outside",date:today()}).then(()=>toast("Marked as buying outside"))},indIss:id=>issueForm(D.indents[id]),phEnd:id=>phEndBill(D.admissions[id]),phSaleA:id=>{const a=D.admissions[id];phSale({pid:a.pid,aid:a.id})},phRet:id=>phRet(D.bills[id]),phAdj:id=>phAdj(D.stock[id]),purNew:()=>purForm(),purNewD:id=>purForm(id),purV:id=>purView(D.purchases[id]),distNew:()=>distForm(),distEd:id=>distForm(D.dists[id]),payD:id=>payDist(D.dists[id]),retD:id=>retDist(D.dists[id]),phCsv:()=>phCsv(),phStkCsv:()=>phStkCsv(),calc:id=>calc(id?wtNow(id):0),set:settings,stk:id=>stockF(id?D.stock[id]:{}),
  baby:id=>{const m=P(id);ptForm({title:"B/o",first:m.first||m.name,last:m.last||"",motherId:id,phone:m.phone,cc:m.cc,house:m.house,society:m.society,area:m.area,place:m.place,taluk:m.taluk,district:m.district,pin:m.pin,state:m.state,gtitle:"Mother",guard:m.name,dob:today(),cWA:m.cWA,cRef:m.cRef,payer:m.payer,tpa:m.tpa})},label:id=>printLabel(id),
  vit:id=>vitals(D.visits[id]),con:id=>consult(D.visits[id]),vcan:async id=>{if(arm("v"+id,"Tap Cancel again to cancel this token. Its fee leaves the collection.")){await mut("visits",id,d=>{d.st="cancelled"});render()}},
  col:id=>collectForm(D.labs[id]),res:id=>resultForm(D.labs[id]),lver:id=>verifyForm(D.labs[id]),lprt:id=>labPrint(D.labs[id]),lwa:id=>shareDoc("lab",{pid:D.labs[id].pid,ip:""},D.labs[id]),llbl:id=>sampleLabels([D.labs[id]]),lattach:id=>attachForm(D.labs[id]),lfile:id=>{const [l,i]=id.split("|");return openFile(D.labs[l],+i)},ltab:id=>{labTab=id;qs="";render()},tmEdit:id=>tmForm(id),lcan:async id=>{if(arm("l"+id,"Tap Cancel again to cancel this test.")){await mut("labs",id,d=>{d.st="cancelled"});render()}},
@@ -1334,7 +1336,7 @@ async function seed(){if(!db)throw {code:"offline"};if(all("patients").some(p=>p
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-a]");if(!b||b.disabled)return;if(!ok(b.dataset.a)){e.preventDefault();toast("Your role does not have access to this.");return}b.disabled=true;try{await A[b.dataset.a](b.dataset.id)}catch(x){console.error(x);toast(errText(x))}finally{b.disabled=false}});
 document.addEventListener("keydown",e=>{if(e.target.id==="gq"&&e.key==="Enter"){const v=e.target.value;view="patients";qs=v;render();const q=$("#q");if(q){q.focus();q.setSelectionRange(v.length,v.length)}}});
 document.addEventListener("change",e=>{if(e.target.matches("[data-rmon]")){rmon=e.target.value;render()}});
-document.addEventListener("input",e=>{if(e.target.id==="q"){qs=e.target.value;if(view==="replies"||view==="refer"||view==="lab"){const c=e.target.selectionStart;render();const n=$("#q");n.focus();try{n.setSelectionRange(c,c)}catch(x){}}else list()}});
+document.addEventListener("input",e=>{if(e.target.id==="q"){qs=e.target.value;if(view==="replies"||view==="refer"||view==="lab"||view==="doses"){const c=e.target.selectionStart;render();const n=$("#q");n.focus();try{n.setSelectionRange(c,c)}catch(x){}}else list()}});
 /* ---- IPD billing: ward days, doctor visits, nursing, equipment, procedures ---- */
 const EQ0=["Oxygen","HFNC","CPAP","Ventilator","Phototherapy","Double-surface phototherapy","Radiant warmer","Incubator","Multipara monitor","Pulse oximeter","Infusion pump","Syringe pump","Nebuliser"];
 const SUPEQ={"Nasal prongs O₂":"Oxygen","HFNC":"HFNC","CPAP":"CPAP","Ventilator":"Ventilator"};
@@ -1791,6 +1793,405 @@ function phView(){const rq=rxQueue(),ip=all("indents").filter(i=>i.st==="pending
  else body=phReports();
  return `<div class="row top"><h1 class="sp">Pharmacy</h1>${btn("sale","New sale","","p")}${btn("purNew","Purchase invoice","","o")}</div>
  <div class="tabs">${PH_TABS.map(k=>`<button class="b" aria-pressed="${phTab===k}" data-a="phTab" data-id="${k}">${k}${cnt[k]?" · "+cnt[k]:""}</button>`).join("")}</div>${body}`}
+
+/* Age- and sex-wise reference ranges (Harriet Lane Handbook 22nd ed., chapters 14 and 28). Blood urea = BUN × 2.14. Each lab can edit these in Lab → Test master. */
+const RS_=(from,to,sex,lo,hi,clo,chi)=>R_(from,to,lo,hi,clo,chi,sex);
+const TMX=[
+ {n:"CBC",cat:"Haematology",sample:"Blood (EDTA, purple)",note:"Ranges by age. Platelets 1.5–3.5 lakh above 6 months as per Harriet Lane; many labs use up to 4.5.",params:[
+  P_("Haemoglobin","g/dL",[R_("0d","4d",14.5,22.5,10),R_("4d","1m",13.4,20,9),R_("1m","2m",10.7,17,7),R_("2m","6m",9.4,14,7),R_("6m","2y",10.5,13.5,7),R_("2y","6y",11.5,14.5,7),R_("6y","12y",11.5,15.5,7),RS_("12y","18y","M",13,16,7),RS_("12y","18y","F",12,16,7),RS_("18y","120y","M",13.5,17.5,7),RS_("18y","120y","F",12,16,7)]),
+  P_("PCV / Haematocrit","%",[R_("0d","4d",45,67),R_("4d","1m",41,65),R_("1m","2m",33,55),R_("2m","6m",28,42),R_("6m","2y",33,39),R_("2y","6y",34,40),R_("6y","12y",35,45),RS_("12y","18y","M",36,49),RS_("12y","18y","F",37,46),RS_("18y","120y","M",41,53),RS_("18y","120y","F",36,46)]),
+  P_("MCV","fL",[R_("0d","4d",95,121),R_("4d","1m",88,123),R_("1m","2m",91,112),R_("2m","6m",84,106),R_("6m","2y",70,86),R_("2y","6y",75,87),R_("6y","12y",77,95),R_("12y","18y",78,98),R_("18y","120y",80,100)]),
+  P_("MCHC","g/dL",[R_("0d","1m",29,37),R_("1m","6m",28.1,36),R_("6m","120y",31,37)]),
+  P_("Reticulocyte count","%",[R_("0d","4d",1.8,4.6),R_("1m","2m",0.1,1.7),R_("6m","2y",0.7,2.3),R_("2y","18y",0.5,1),R_("18y","120y",0.8,2.5)]),
+  P_("Total leucocyte count","/cumm",[R_("0d","12h",9000,30000),R_("0d","2d",9400,34000),R_("2d","8d",5000,21000),R_("8d","1m",5000,20000),R_("1m","6m",5000,19500),R_("6m","2y",6000,17500),R_("2y","4y",6000,17000),R_("4y","6y",5500,15500),R_("6y","8y",5000,14500),R_("8y","16y",4500,13500),R_("16y","21y",4500,13000),R_("21y","120y",4500,11000)]),
+  P_("Absolute neutrophil count","/cumm",[R_("0d","2d",5000,21000,1000),R_("2d","8d",1500,10000,1000),R_("8d","1m",1000,9500,500),R_("1m","1y",1000,8500,500),R_("1y","6y",1500,8500,500),R_("6y","16y",1500,8000,500),R_("16y","120y",1800,7700,500)]),
+  P_("Absolute lymphocyte count","/cumm",[R_("0d","2d",2000,11500),R_("2d","1m",2000,17000),R_("1m","6m",2500,16500),R_("6m","2y",4000,13500),R_("2y","4y",3000,9500),R_("4y","6y",2000,8000),R_("6y","8y",1500,7000),R_("8y","16y",1500,6800),R_("16y","120y",1000,5200)]),
+  P_("Neutrophils","%"),P_("Lymphocytes","%"),P_("Monocytes","%"),P_("Eosinophils","%"),P_("Band forms","%"),
+  P_("Platelet count","lakh/cumm",[R_("0d","6m",1.5,4.5,0.5),R_("6m","120y",1.5,3.5,0.5)]),P_("Peripheral smear","")]},
+ {n:"Liver function test",cat:"Biochemistry",sample:"Blood (plain, red)",params:[
+  P_("Total bilirubin","mg/dL",[R_("0d","15d",0.19,16.6),R_("15d","1y",0.05,0.68),R_("1y","9y",0.05,0.4),R_("9y","12y",0.05,0.55),R_("12y","15y",0.1,0.7),R_("15y","120y",0.1,0.84)]),
+  P_("Direct bilirubin","mg/dL",[R_("0d","15d",0.33,0.71),R_("15d","1y",0.05,0.3),R_("1y","9y",0.05,0.2),R_("9y","13y",0.05,0.29),RS_("13y","120y","F",0.1,0.39),RS_("13y","120y","M",0.11,0.42)]),
+  P_("SGOT (AST)","U/L",[R_("0d","15d",32,162),R_("15d","1y",20,67),R_("1y","7y",21,44),R_("7y","12y",18,36),RS_("12y","120y","M",14,35),RS_("12y","120y","F",13,26)]),
+  P_("SGPT (ALT)","U/L",[R_("0d","1y",5,33),R_("1y","13y",9,25),RS_("13y","120y","M",9,24),RS_("13y","120y","F",8,22)]),
+  P_("Alkaline phosphatase","U/L",[R_("0d","15d",90,273),R_("15d","1y",134,518),R_("1y","10y",156,369),R_("10y","13y",141,460),RS_("13y","15y","M",127,517),RS_("13y","15y","F",62,280),RS_("15y","17y","M",89,365),RS_("15y","17y","F",54,128),RS_("17y","120y","M",59,164),RS_("17y","120y","F",48,95)]),
+  P_("GGT","U/L",[R_("0d","15d",23,219),R_("15d","1y",8,127),R_("1y","11y",6,16),R_("11y","120y",7,21)]),
+  P_("Total protein","g/dL",[R_("0d","15d",5.3,8.3),R_("15d","1y",4.4,7.1),R_("1y","6y",6.1,7.5),R_("6y","9y",6.4,7.7),R_("9y","120y",6.5,8.1)]),
+  P_("Albumin","g/dL",[R_("0d","15d",3.3,4.5),R_("15d","1y",2.8,4.7),R_("1y","8y",3.8,4.7),R_("8y","15y",4.1,4.8),RS_("15y","120y","M",4.1,5.1),RS_("15y","120y","F",4,4.9)])]},
+ {n:"Serum bilirubin",cat:"Biochemistry",sample:"Blood (plain, red)",note:"Plot newborn total bilirubin on the hour-specific nomogram; the age range here is not a treatment threshold.",params:[
+  P_("Total bilirubin","mg/dL",[R_("0d","15d",0.19,16.6),R_("15d","1y",0.05,0.68),R_("1y","9y",0.05,0.4),R_("9y","12y",0.05,0.55),R_("12y","15y",0.1,0.7),R_("15y","120y",0.1,0.84)]),
+  P_("Direct bilirubin","mg/dL",[R_("0d","15d",0.33,0.71),R_("15d","1y",0.05,0.3),R_("1y","9y",0.05,0.2),R_("9y","13y",0.05,0.29),R_("13y","120y",0.1,0.42)]),P_("Indirect bilirubin","mg/dL")]},
+ {n:"Renal function test",cat:"Biochemistry",sample:"Blood (plain, red)",note:"Blood urea is BUN × 2.14.",params:[
+  P_("Blood urea","mg/dL",[R_("0d","15d",6,49),R_("15d","1y",7,36),R_("1y","10y",19,47),RS_("10y","120y","M",16,45),RS_("10y","120y","F",16,41)]),
+  P_("BUN","mg/dL",[R_("0d","15d",2.8,23),R_("15d","1y",3.4,16.8),R_("1y","10y",9,22.1),RS_("10y","120y","M",7.3,21),RS_("10y","120y","F",7.3,19)]),
+  P_("Serum creatinine","mg/dL",[R_("0d","15d",0.32,0.92),R_("15d","2y",0.1,0.36),R_("2y","5y",0.2,0.43),R_("5y","12y",0.31,0.61),R_("12y","15y",0.45,0.81),RS_("15y","120y","M",0.62,1.08),RS_("15y","120y","F",0.49,0.84)]),
+  P_("Uric acid","mg/dL",[R_("0d","15d",2.8,12.7),R_("15d","1y",1.6,6.3),R_("1y","12y",1.8,4.9),RS_("12y","120y","M",2.6,7.6),RS_("12y","120y","F",2.6,5.9)])]},
+ {n:"Serum electrolytes",cat:"Biochemistry",sample:"Blood (plain, red)",params:[
+  P_("Sodium","mmol/L",[R_("0d","3y",135,145,125,155),R_("3y","6y",135,142,125,155),R_("6y","16y",136,143,125,155),RS_("16y","120y","M",137,143,125,155),RS_("16y","120y","F",137,142,125,155)]),
+  P_("Potassium","mmol/L",[R_("0d","1m",3.7,5.9,2.5,7),R_("1m","1y",4.1,5.3,2.5,6.5),R_("1y","18y",3.4,4.7,2.5,6.5),R_("18y","120y",3.5,5.1,2.5,6.5)]),
+  P_("Chloride","mmol/L",[R_("0d","3y",98,107),R_("3y","6y",100,107),R_("6y","12y",101,107),RS_("12y","120y","M",101,106),RS_("12y","120y","F",100,107)]),
+  P_("Bicarbonate","mmol/L",[R_("0d","15d",5,20),R_("15d","1y",10,24),R_("1y","5y",14,24),R_("5y","15y",17,26),RS_("15y","120y","M",18,28),RS_("15y","120y","F",17,26)])]},
+ {n:"Serum calcium",cat:"Biochemistry",sample:"Blood (plain, red)",params:[P_("Total calcium","mg/dL",[R_("0d","1y",8.5,11,7,13),R_("1y","120y",9.2,10.5,7,13)])]},
+ {n:"Ionised calcium",cat:"Biochemistry",sample:"Blood gas syringe",params:[P_("Ionised calcium","mmol/L",[R_("0d","1m",1,1.5,0.8),R_("1m","6m",0.95,1.5,0.8),R_("1y","120y",1.22,1.37,0.8)])]},
+ {n:"Serum magnesium",cat:"Biochemistry",sample:"Blood (plain, red)",params:[P_("Magnesium","mg/dL",[R_("0d","15d",1.99,3.94),R_("15d","1y",1.97,3.09),R_("1y","120y",2.09,2.84)])]},
+ {n:"Serum phosphorus",cat:"Biochemistry",sample:"Blood (plain, red)",params:[P_("Phosphorus","mg/dL",[R_("0d","15d",5.6,10.5),R_("15d","1y",4.8,8.4),R_("1y","5y",4.3,6.8),R_("5y","13y",4.1,5.9),RS_("13y","16y","M",3.5,6.2),RS_("13y","16y","F",3.2,5.5),R_("16y","120y",2.9,5)])]},
+ {n:"LDH",cat:"Biochemistry",sample:"Blood (plain, red)",params:[P_("LDH","U/L",[R_("0d","15d",309,1222),R_("15d","1y",163,452),R_("1y","10y",192,321),RS_("10y","15y","M",170,283),RS_("10y","15y","F",157,272),R_("15y","120y",130,250)])]},
+ {n:"CPK (creatine kinase)",cat:"Biochemistry",sample:"Blood (plain, red)",params:[P_("CPK total","U/L",[RS_("6m","3y","M",50,292),RS_("6m","3y","F",38,260),RS_("3y","6y","M",59,296),RS_("3y","6y","F",42,227),RS_("6y","9y","M",54,275),RS_("6y","9y","F",50,231),RS_("9y","12y","M",55,324),RS_("9y","12y","F",52,256),RS_("12y","15y","M",63,407),RS_("12y","15y","F",45,257),RS_("15y","120y","M",68,914),RS_("15y","120y","F",45,458)])]},
+ {n:"Serum amylase",cat:"Biochemistry",sample:"Blood (plain, red)",params:[P_("Amylase","U/L",[R_("0d","15d",3,10),R_("15d","91d",2,22),R_("91d","1y",3,50),R_("1y","120y",25,101)])]},
+ {n:"Serum lipase",cat:"Biochemistry",sample:"Blood (plain, red)",params:[P_("Lipase","U/L",[R_("0d","120y",4,39)])]},
+ {n:"Serum ammonia",cat:"Biochemistry",sample:"Blood (EDTA, on ice, test within 30 min)",params:[P_("Ammonia","µg/dL",[R_("0d","15d",35.8,161.8),R_("15d","6y",27.2,115.8),R_("6y","120y",30.7,122.6)])]},
+ {n:"Serum lactate",cat:"Biochemistry",sample:"Blood (fluoride, grey / blood gas)",params:[P_("Lactate","mmol/L",[R_("0d","91d",1,3.5,"",4),R_("91d","2y",1,3.3,"",4),R_("2y","120y",1,2.4,"",4)])]},
+ {n:"Iron studies",cat:"Biochemistry",sample:"Blood (plain, red)",params:[
+  P_("Serum iron","µg/dL",[R_("0d","14y",16,128),RS_("14y","120y","M",31,168),RS_("14y","120y","F",20,162)]),
+  P_("TIBC","µg/dL",[R_("0d","3m",59,175),R_("3m","18y",250,400),R_("18y","120y",240,450)]),
+  P_("Serum ferritin","ng/mL",[R_("4d","15d",100,717),R_("15d","6m",14,647),R_("6m","1y",8,182),R_("1y","5y",5,100),R_("5y","14y",14,79),RS_("14y","120y","F",6,67),RS_("14y","16y","M",13,83),RS_("16y","120y","M",11,172)]),
+  P_("Transferrin saturation","%")]},
+ {n:"Serum ferritin",cat:"Biochemistry",sample:"Blood (plain, red)",params:[P_("Serum ferritin","ng/mL",[R_("4d","15d",100,717),R_("15d","6m",14,647),R_("6m","1y",8,182),R_("1y","5y",5,100),R_("5y","14y",14,79),RS_("14y","120y","F",6,67),RS_("14y","16y","M",13,83),RS_("16y","120y","M",11,172)])]},
+ {n:"Vitamin B12",cat:"Biochemistry",sample:"Blood (plain, red)",params:[P_("Vitamin B12","pg/mL",[R_("5d","1y",259,1576),R_("1y","9y",283,1613),R_("9y","14y",252,1125),R_("14y","17y",244,888),R_("17y","120y",203,811)])]},
+ {n:"Vitamin D (25-OH)",cat:"Biochemistry",sample:"Blood (plain, red)",note:"Below 12 deficient, 12–20 insufficient, 20 or more sufficient, above 50–60 excess (ng/mL).",params:[P_("25-OH vitamin D","ng/mL",[R_("0d","120y",20,60,12)])]},
+ {n:"Lipid profile",cat:"Biochemistry",sample:"Blood (plain, red), fasting",note:"Desirable values for children. Borderline: cholesterol 170–199, LDL 110–129, non-HDL 120–144, HDL 40–45.",params:[
+  P_("Total cholesterol","mg/dL",[R_("0d","120y","",170)]),P_("LDL cholesterol","mg/dL",[R_("0d","120y","",110)]),P_("HDL cholesterol","mg/dL",[R_("0d","120y",45,"")]),P_("Non-HDL cholesterol","mg/dL",[R_("0d","120y","",120)]),
+  P_("Triglycerides","mg/dL",[R_("0d","10y","",75),R_("10y","120y","",90)])]},
+ {n:"ASO titre",cat:"Serology",sample:"Blood (plain, red)",params:[P_("ASO","IU/mL",[R_("0d","6m","",0),R_("6m","1y","",30),R_("1y","6y","",104),R_("6y","120y","",331)])]},
+ {n:"RA factor",cat:"Serology",sample:"Blood (plain, red)",params:[P_("Rheumatoid factor","IU/mL",[R_("0d","15d",9,17.1),R_("15d","120y","",9)])]},
+ {n:"ESR",cat:"Haematology",sample:"Blood (citrate, black)",params:[P_("ESR (1st hour)","mm/hr",[R_("0d","18y","",10),RS_("18y","120y","M","",15),RS_("18y","120y","F","",20)])]},
+ {n:"Blood gas (ABG)",cat:"Biochemistry",sample:"Heparinised syringe, on ice",note:"Venous gas: pCO2 about 6–8 mmHg higher and pH slightly lower; not for oxygenation.",params:[
+  P_("pH","",[R_("0d","1d",7.26,7.49,7.1,7.6),R_("1d","2d",7.29,7.45,7.1,7.6),R_("2d","120y",7.35,7.45,7.2,7.6)]),
+  P_("pCO2","mmHg",[R_("0d","2d",27,40,"",60),R_("2d","120y",32,48,"",60)]),
+  P_("pO2","mmHg",[R_("0d","1d",55,80,40),R_("1d","2d",54,95,40),R_("2d","120y",83,108,60)]),
+  P_("HCO3","mmol/L",[R_("0d","2d",13,22,10),R_("2d","120y",20,28,10)]),P_("Base excess","mmol/L"),P_("Lactate","mmol/L"),P_("Sodium","mmol/L"),P_("Potassium","mmol/L"),P_("Ionised calcium","mmol/L")]},
+ {n:"Serum osmolality",cat:"Biochemistry",sample:"Blood (plain, red)",params:[P_("Osmolality","mOsm/kg",[R_("0d","17y",271,296),R_("17y","120y",280,303)])]},
+ {n:"HbF (foetal haemoglobin)",cat:"Haematology",sample:"Blood (EDTA, purple)",params:[P_("HbF","% of total Hb",[R_("0d","1m",45.8,91.7),R_("1m","3m",32.7,85.2),R_("3m","4m",14.5,73.7),R_("4m","5m",4.2,56.9),R_("5m","6m",1,38.1),R_("6m","9m",0.9,19.4),R_("9m","13m",0.6,11.6),R_("13m","2y",0,8.5),R_("2y","120y",0,2.1)])]},
+ {n:"CRP (high sensitivity)",cat:"Biochemistry",sample:"Blood (plain, red)",params:[P_("hs-CRP","mg/L",[R_("0d","15d",0.3,6.1),R_("15d","15y",0.1,1),R_("15y","120y",0.1,1.7)])]},
+];
+for(const t of TMX){const i=TM0.findIndex(x=>x.n.toLowerCase()===t.n.toLowerCase());if(i>=0)TM0[i]={...TM0[i],...t};else TM0.push(t)}
+
+/* ---- Weight-based dose suggestions. Child doses checked against Meharban Singh & Deorari, Drug Dosages in Children, and Nelson 22nd ed.; newborn lines from Neofax 2021; every entry can be checked and changed in Dose master. The doctor confirms every dose. ----
+ Line: generic | use | route | mode | dose | unit | how often | max per dose | max per day | ages | note
+ mode: neo = newborn per kg, by postmenstrual age in weeks/postnatal days (PMA a-b/day c-d:mg per kg@hours; 'GA ' first = by gestation at birth) · d = per kg per dose · kd = per kg per day, divided · fix = fixed · age = by age band (0d-2y:2.5;2y-6y:5) · wb = by weight band in kg (0-15:30;15-23:45) · inf = infusion per kg · txt = text only
+ how often: OD BD TDS QID Q4 Q6 Q8 Q12 FEV SOS HS STAT CONT WK · ages like 3m-120y (from included, to not) */
+const DOSE0=`Paracetamol|Fever / pain|Oral|d|15|mg|FEV|1000|4000|3m-120y|Max 60 mg/kg/day (Meharban Singh); every 4–6 h.
+Paracetamol|Fever / pain|PR|d|15|mg|FEV|1000|4000|3m-120y|Max 60 mg/kg/day.
+Paracetamol|Fever / pain (IV)|IV|d|15|mg|Q6|1000|4000|1m-120y|Up to 60 mg/kg/day IV. Below 10 kg: 10 mg/kg. Infuse over 15 min.
+Paracetamol infusion|Fever / pain (IV)|IV|d|15|mg|Q6|1000|4000|1m-120y|Below 10 kg: 10 mg/kg. Infuse over 15 min.
+Ibuprofen|Fever / pain|Oral|d|10|mg|Q8|400|1200|3m-120y|Avoid in dehydration, dengue, kidney disease, bleeding.
+Ibuprofen + Paracetamol|Fever / pain|Oral|d|10|mg|Q8|400|1200|6m-120y|Dose by the ibuprofen part.
+Mefenamic acid|Pain / fever|Oral|d|7|mg|TDS|500||6m-120y|Fever 5–8 mg/kg/dose; arthritis 25 mg/kg/day. Max 7 days; avoid with seizures.
+Diclofenac|Pain|Oral|d|1|mg|TDS|50|150|1y-120y|
+Diclofenac|Pain (injection)|IM|d|1|mg|STAT|75||2y-120y|
+Amoxicillin|Usual dose|Oral|kd|50|mg|TDS|500|1500|1m-120y|25–50 mg/kg/day.
+Amoxicillin|Pneumonia / otitis media (high dose)|Oral|kd|90|mg|BD|1500|4000|3m-120y|
+Amoxicillin|Enteric fever|Oral|kd|100|mg|QID|1000|4000|3m-120y|
+Amoxicillin + Clavulanic acid|Usual dose|Oral|kd|45|mg|BD|875|1750|3m-120y|Dose by the amoxicillin part.
+Amoxicillin + Clavulanic acid|High dose (otitis, sinusitis)|Oral|kd|90|mg|BD|2000|4000|3m-120y|Needs the 14:1 (ES) formulation.
+Amoxicillin + Clavulanic acid|Injection|IV|d|30|mg|Q8|1200||3m-120y|Dose of the combined product. Newborn and below 3 months: every 12 h.
+Azithromycin|Respiratory infection|Oral|d|10|mg|OD|500||6m-120y|3 days, or 10 mg/kg day 1 then 5 mg/kg days 2–5.
+Azithromycin|Enteric fever|Oral|d|20|mg|OD|1000||6m-120y|7 days.
+Azithromycin|Pertussis (infant)|Oral|d|10|mg|OD|||0d-6m|5 days. Watch for pyloric stenosis in newborns.
+Cefixime|Usual dose|Oral|kd|8|mg|BD|200|400|6m-120y|
+Cefixime|Enteric fever|Oral|kd|20|mg|BD|400|800|6m-120y|14 days.
+Cefpodoxime|Usual dose|Oral|kd|10|mg|BD|200|400|2m-120y|
+Cefuroxime axetil|Usual dose|Oral|kd|30|mg|BD|500|1000|3m-120y|
+Cephalexin|Usual dose|Oral|kd|50|mg|TDS|1000|4000|1m-120y|
+Cefadroxil|Usual dose|Oral|kd|30|mg|BD|1000|2000|1m-120y|
+Erythromycin|Usual dose|Oral|kd|40|mg|QID|500|2000|1m-120y|
+Clarithromycin|Usual dose|Oral|kd|15|mg|BD|500|1000|6m-120y|
+Cotrimoxazole (Sulfamethoxazole + Trimethoprim)|Treatment|Oral|kd|8|mg|BD|160|320|2m-120y|Dose by the trimethoprim part.
+Cotrimoxazole (Sulfamethoxazole + Trimethoprim)|UTI prophylaxis|Oral|d|2|mg|HS|80||2m-120y|Trimethoprim part, once at night.
+Metronidazole benzoate|Amoebiasis|Oral|kd|35|mg|TDS|750|2250|1m-120y|7–10 days.
+Metronidazole benzoate|Giardiasis|Oral|kd|15|mg|TDS|250|750|1m-120y|5–7 days.
+Metronidazole|Amoebiasis|Oral|kd|35|mg|TDS|750|2250|1m-120y|7–10 days.
+Metronidazole|Giardiasis|Oral|kd|15|mg|TDS|250|750|1m-120y|5–7 days.
+Metronidazole infusion|Anaerobic infection|IV|d|7.5|mg|Q8|500|1500|1m-120y|
+Ofloxacin|Usual dose|Oral|kd|15|mg|BD|400|800|6m-120y|Quinolone: use only when needed in children.
+Ofloxacin + Ornidazole|Usual dose|Oral|kd|15|mg|BD|400|800|6m-120y|Dose by the ofloxacin part.
+Nitazoxanide|Diarrhoea (Giardia / Cryptosporidium)|Oral|age|1y-4y:100;4y-12y:200;12y-120y:500|mg|BD|||1y-120y|3 days.
+Ciprofloxacin|Shigella dysentery|Oral|d|15|mg|BD|500|1000|0d-120y|3 days.
+Ciprofloxacin|Usual dose|Oral|d|15|mg|BD|750|1500|0d-120y|
+Levofloxacin|Usual dose (below 5 years)|Oral|d|10|mg|BD|375|750|6m-5y|
+Levofloxacin|Usual dose (5 years and above)|Oral|d|10|mg|OD|750||5y-120y|
+Doxycycline|Usual dose / scrub typhus|Oral|d|2.2|mg|BD|100|200|0d-120y|Short courses (up to 21 days) are acceptable at any age; Meharban Singh advises avoiding below 8 years otherwise.
+Linezolid|Below 12 years|Oral|d|10|mg|TDS|600||0d-12y|
+Linezolid|12 years and above|Oral|fix|600|mg|BD|||12y-120y|
+Fluconazole|Oral / oesophageal candidiasis|Oral|d|6|mg|OD|400||0d-120y|6 mg/kg on day 1, then 3 mg/kg once a day.
+Nystatin|Oral thrush|Oral|age|0d-1y:1;1y-120y:5|mL|QID|||0d-120y|100,000 units/mL. Keep in the mouth, continue 48 h after cure.
+Acyclovir|Chickenpox|Oral|d|20|mg|QID|800|3200|2y-120y|80 mg/kg/day for 5 days; start within 24 h of rash.
+Acyclovir|Herpes stomatitis|Oral|d|15|mg|QID|200||1m-120y|5–7 days (5 times a day if possible).
+Acyclovir|HSV encephalitis|IV|d|20|mg|Q8|||3m-12y|Infuse over 1 h, keep well hydrated.
+Acyclovir|Other serious infection|IV|d|10|mg|Q8|||3m-120y|
+Oseltamivir|Influenza|Oral|wb|0-15:30;15-23:45;23-40:60;40-500:75|mg|BD|||1y-120y|5 days.
+Oseltamivir|Influenza (infant)|Oral|d|3|mg|BD|||0d-9m|5 days.
+Oseltamivir|Influenza (9–11 months)|Oral|d|3.5|mg|BD|||9m-1y|5 days (AAP, Nelson).
+Chloroquine|Vivax malaria|Oral|d|10|mg|OD|600||0d-120y|Base. 10 mg/kg day 1 and 2, 5 mg/kg day 3.
+Primaquine|Vivax radical cure|Oral|d|0.25|mg|OD|15||1y-120y|14 days. Check G6PD first.
+Artesunate|Severe malaria (below 20 kg)|IV|d|3|mg|OD|||0d-120y|At 0, 12 and 24 h, then once a day.
+Artesunate|Severe malaria (20 kg and above)|IV|d|2.4|mg|OD|||0d-120y|At 0, 12 and 24 h, then once a day.
+Salbutamol|Wheeze (oral)|Oral|d|0.1|mg|TDS|2||2y-120y|Prefer inhaled.
+Salbutamol|Wheeze (nebulised)|Neb|d|0.15|mg|Q4|5||0d-120y|Minimum 2.5 mg. Back-to-back 3 doses in acute asthma.
+Levosalbutamol|Wheeze (oral)|Oral|d|0.05|mg|TDS|1||2y-120y|Half the salbutamol dose. Prefer inhaled.
+Levosalbutamol|Wheeze (nebulised)|Neb|age|0d-4y:0.31;4y-12y:0.63;12y-120y:1.25|mg|Q6|||0d-120y|
+Ipratropium bromide|Acute asthma (nebulised)|Neb|age|0d-12y:250;12y-120y:500|mcg|Q6|||0d-120y|With salbutamol in the first hour.
+Levosalbutamol + Ipratropium|Wheeze (nebulised)|Neb|txt|One respule|-|Q6|||0d-120y|
+Budesonide|Nebulised|Neb|age|0d-12y:0.5;12y-120y:1|mg|BD|||6m-120y|
+Budesonide|Croup|Neb|fix|2|mg|Q12|||3m-120y|In 2.5 mL saline, for 48 h.
+Hypertonic saline|Bronchiolitis (3%)|Neb|fix|4|mL|Q8|||0d-2y|With a bronchodilator if wheezy.
+Ambroxol|Cough with sputum|Oral|kd|1.5|mg|TDS|30|90|2y-120y|
+Cetirizine|Acute allergic reaction|Oral|d|0.25|mg|STAT|10||6m-120y|
+Cetirizine|Allergy|Oral|age|6m-2y:2.5;2y-6y:5;6y-120y:10|mg|OD|||6m-120y|Meharban Singh avoids below 2 years.
+Levocetirizine|Allergy|Oral|age|6m-6y:1.25;6y-12y:2.5;12y-120y:5|mg|OD|||6m-120y|2–6 years about 0.125 mg/kg/day; Meharban Singh avoids below 2 years.
+Desloratadine|Allergy|Oral|age|6m-1y:1;1y-6y:1.25;6y-12y:2.5;12y-120y:5|mg|OD|||6m-120y|
+Fexofenadine|Allergy|Oral|age|6m-2y:15;2y-12y:30;12y-120y:120|mg|BD|||6m-120y|12 years and above: 120–180 mg once a day.
+Chlorpheniramine maleate|Allergy|Oral|age|1y-2y:1;2y-6y:1;6y-12y:2;12y-120y:4|mg|Q6|||1y-120y|Avoid below 2 years if possible.
+Hydroxyzine|Itching|Oral|kd|2|mg|Q6|25|100|6m-120y|
+Cyproheptadine|Allergy / itching|Oral|kd|0.25|mg|BD|4|12|2y-120y|
+Montelukast|Asthma / allergic rhinitis|Oral|age|6m-6y:4;6y-15y:5;15y-120y:10|mg|HS|||6m-120y|Warn about mood and sleep changes.
+Montelukast (chewable)|Asthma / allergic rhinitis|Oral|age|2y-6y:4;6y-15y:5;15y-120y:10|mg|HS|||2y-120y|
+Montelukast + Levocetirizine|Allergic rhinitis|Oral|txt|As per strength for age|-|HS|||2y-120y|
+Prednisolone|Acute asthma|Oral|kd|1|mg|OD|40||1y-120y|3–5 days. Some use 2 mg/kg/day.
+Prednisolone|Nephrotic syndrome|Oral|kd|2|mg|OD|60||1y-120y|60 mg/m²/day; taper as per protocol.
+Dexamethasone|Croup (mild)|Oral|d|0.15|mg|STAT|16||3m-120y|
+Dexamethasone|Croup (moderate to severe)|IV|d|0.6|mg|STAT|16||3m-120y|
+Dexamethasone|Bacterial meningitis|IV|d|0.15|mg|Q6|10||6w-120y|2–4 days, first dose before or with antibiotic.
+Ondansetron|Vomiting|Oral|d|0.15|mg|TDS|4||6m-120y|Above 40 kg up to 8 mg.
+Ondansetron|Vomiting (by age)|Oral|age|6m-4y:2;4y-12y:4;12y-120y:8|mg|TDS|||6m-120y|
+Ondansetron (mouth dissolving)|Vomiting|Oral|d|0.15|mg|TDS|4||6m-120y|Above 40 kg up to 8 mg.
+Ondansetron|Vomiting (injection)|IV|d|0.15|mg|Q8|8||1m-120y|Max 8 mg a dose (Nelson); gastroenteritis usually up to 4 mg.
+Domperidone|Vomiting|Oral|d|0.25|mg|TDS|10|30|1y-120y|Short courses only.
+ORS (WHO low osmolarity)|Dehydration|Oral|age|0d-2y:50-100 mL after each loose stool;2y-10y:100-200 mL after each loose stool;10y-120y:As much as wanted|-|SOS|||0d-120y|Some dehydration: 75 mL/kg over 4 h.
+Zinc sulphate (dispersible)|Diarrhoea|Oral|age|0d-6m:10;6m-120y:20|mg|OD|||0d-120y|14 days.
+Zinc|Diarrhoea|Oral|age|0d-6m:10;6m-120y:20|mg|OD|||0d-120y|14 days.
+Racecadotril|Acute diarrhoea|Oral|d|1.5|mg|TDS|100||3m-120y|
+Saccharomyces boulardii|Diarrhoea|Oral|fix|250|mg|BD|||1m-120y|
+Lactulose|Constipation|Oral|kd|1|mL|BD|30||1m-120y|Adjust to a soft stool.
+Polyethylene glycol 3350|Constipation|Oral|kd|0.7|g|OD|17||6m-120y|0.4–0.8 g/kg/day; disimpaction 1–1.5 g/kg/day.
+Simethicone|Colic / gas|Oral|age|0d-2y:20;2y-12y:40;12y-120y:80|mg|QID|||0d-120y|
+Sucralfate|Mucosal protection|Oral|kd|40|mg|QID|1000|4000|1m-120y|
+Pantoprazole|Acid reflux / gastritis|Oral|wb|15-40:20;40-500:40|mg|OD|||5y-120y|
+Pantoprazole|Acid reflux (1–5 years)|Oral|d|1|mg|OD|20||1y-5y|0.3–1.2 mg/kg/day; limited data.
+Pantoprazole|Injection|IV|d|1|mg|OD|40||1m-120y|
+Omeprazole|Acid reflux / gastritis|Oral|wb|5-10:5;10-20:10;20-500:20|mg|OD|||1y-120y|1–2 mg/kg/day in 1–2 doses, max 40 mg a dose (Nelson).
+Famotidine|Acid reflux|Oral|d|0.5|mg|BD|20|40|1y-120y|
+Ranitidine|Injection|IV|d|1|mg|Q8|50||1m-120y|
+Albendazole|Worms|Oral|age|1y-2y:200;2y-120y:400|mg|STAT|||1y-120y|Repeat in 2 weeks if needed.
+Mebendazole|Worms|Oral|fix|100|mg|BD|||1y-120y|3 days, or 500 mg once.
+Mebendazole|Pinworm|Oral|fix|100|mg|STAT|||1y-120y|Repeat in 3 weeks.
+Ivermectin|Scabies / strongyloides|Oral|d|0.2|mg|STAT|||2y-120y|Only above 15 kg. Repeat after 1–2 weeks for scabies.
+Vitamin D3 (Cholecalciferol)|Prevention|Oral|age|0d-1y:400;1y-120y:600|IU|OD|||0d-120y|
+Vitamin D3 (Cholecalciferol)|Deficiency treatment|Oral|age|0d-1y:2000;1y-120y:2000|IU|OD|||0d-120y|12 weeks, or 60,000 IU weekly for 6 weeks above 1 year.
+Iron (elemental)|Iron deficiency treatment|Oral|kd|3|mg|OD|60||1m-120y|Elemental iron. 3–6 mg/kg/day for 3 months after Hb is normal.
+Iron (elemental)|Prevention|Oral|kd|2|mg|OD|15||1m-120y|Elemental iron.
+Iron (Ferrous ascorbate)|Iron deficiency treatment|Oral|kd|3|mg|OD|60||1m-120y|By elemental iron in the strength.
+Ferrous ascorbate + Folic acid|Iron deficiency treatment|Oral|kd|3|mg|OD|60||1m-120y|By elemental iron in the strength.
+Iron + Folic acid (IFA)|Iron deficiency treatment|Oral|kd|3|mg|OD|60||1m-120y|By elemental iron in the strength.
+Folic acid|Deficiency|Oral|fix|1|mg|OD|||1m-120y|0.5–1 mg/day for 4 weeks; haemolytic anaemia 1 mg/day.
+Sodium valproate|Starting dose|Oral|kd|15|mg|BD|||2y-120y|Increase weekly to 20–30 mg/kg/day. Avoid below 2 years if possible; check LFT.
+Sodium valproate|Maintenance|Oral|kd|30|mg|BD|1000|2500|2y-120y|
+Sodium valproate|Status epilepticus|IV|d|20|mg|STAT|3000||2y-120y|20–40 mg/kg over 5–10 min.
+Levetiracetam|Starting dose|Oral|kd|20|mg|BD|500|1000|1m-120y|Increase every 2 weeks up to 60 mg/kg/day.
+Levetiracetam|Maintenance|Oral|kd|40|mg|BD|1500|3000|1m-120y|
+Levetiracetam|Status epilepticus (load)|IV|d|40|mg|STAT|3000||1m-120y|Up to 60 mg/kg (max 4.5 g) over 10–15 min.
+Levetiracetam|Maintenance (IV)|IV|kd|20|mg|BD|1500|3000|1m-120y|
+Phenobarbitone|Maintenance|Oral|kd|5|mg|BD|60|180|0d-120y|Newborns 3–5 mg/kg/day.
+Phenobarbitone|Seizure (load)|IV|d|20|mg|STAT|1000||0d-120y|15–20 mg/kg at 1 mg/kg/min; extra 5–10 mg/kg if needed. Watch breathing.
+Phenobarbitone|Maintenance (IV)|IV|kd|5|mg|OD|||0d-120y|Start 12–24 h after the load.
+Phenytoin|Maintenance|Oral|kd|5|mg|BD|150|300|0d-120y|
+Phenytoin|Seizure (load)|IV|d|20|mg|STAT|1500||0d-120y|In normal saline only, no faster than 1 mg/kg/min (max 50 mg/min), ECG monitoring.
+Phenytoin|Maintenance (IV)|IV|kd|5|mg|BD|150|300|0d-120y|
+Carbamazepine|Starting dose|Oral|kd|10|mg|BD|200|400|1y-120y|Increase weekly.
+Carbamazepine|Maintenance|Oral|kd|20|mg|BD|400|1000|1y-120y|
+Clobazam|Seizures|Oral|kd|0.3|mg|BD|10|30|2y-120y|Start 0.1 mg/kg/day; usual 0.3–1 mg/kg/day.
+Clobazam|Febrile seizure prophylaxis|Oral|kd|1|mg|BD|10|20|6m-120y|For 2–3 days of the fever.
+Midazolam nasal|Seizure|Nasal|d|0.2|mg|STAT|10||1m-120y|0.2–0.3 mg/kg; half in each nostril.
+Midazolam|Seizure (IV)|IV|d|0.15|mg|STAT|10||1m-120y|0.15–0.2 mg/kg; then 1–4 mcg/kg/min if needed.
+Midazolam|Seizure (IM / buccal)|IM|d|0.2|mg|STAT|10||1m-120y|
+Midazolam|Sedation / infusion|IV|inf|1-4|mcg/kg/min|CONT|||0d-120y|
+Diazepam|Seizure (IV)|IV|d|0.3|mg|STAT|5||1m-5y|0.2–0.5 mg/kg, slow; total max 5 mg under 5 years.
+Diazepam|Seizure (IV, 5 years and above)|IV|d|0.3|mg|STAT|10||5y-120y|0.2–0.5 mg/kg, slow; total max 10 mg.
+Diazepam|Seizure (rectal)|PR|d|0.5|mg|STAT|20||1m-120y|0.3–0.5 mg/kg.
+Ceftriaxone|Usual dose|IV|d|75|mg|OD|2000||1m-120y|50–75 mg/kg/day in 1–2 doses.
+Ceftriaxone|Meningitis / enteric fever|IV|d|50|mg|Q12|2000|4000|1m-120y|
+Cefotaxime|Usual dose|IV|d|50|mg|Q8|2000|8000|1m-120y|100–150 mg/kg/day.
+Cefotaxime|Meningitis|IV|d|50|mg|Q6|2000|12000|1m-120y|200 mg/kg/day.
+Ceftazidime|Usual dose|IV|d|50|mg|Q8|2000|6000|1m-120y|
+Cefoperazone + Sulbactam|Usual dose|IV|kd|60|mg|Q12|2000||1m-120y|Combined product; 40–80 mg/kg/day.
+Ampicillin|Usual dose|IV|d|50|mg|Q6|2000|12000|1m-120y|100–200 mg/kg/day.
+Ampicillin|Meningitis|IV|d|100|mg|Q6|3000|12000|1m-120y|300–400 mg/kg/day (Nelson).
+Cloxacillin|Usual dose|IV|d|25|mg|Q6|2000||1m-120y|
+Cloxacillin|Serious staph infection|IV|d|50|mg|Q6|2000|12000|1m-120y|About 200 mg/kg/day (Nelson).
+Gentamicin|Once a day|IV|d|5|mg|OD|||1m-120y|Newborn: 4–5 mg/kg every 24–48 h by gestation. Check kidney function.
+Amikacin|Once a day|IV|d|15|mg|OD|1500||0d-120y|Newborn: interval by gestation. Check kidney function.
+Piperacillin + Tazobactam|Usual dose|IV|d|100|mg|Q8|4500||2m-120y|300–400 mg/kg/day; severe: every 6 h.
+Meropenem|Usual dose|IV|d|20|mg|Q8|1000|3000|3m-120y|
+Meropenem|Meningitis|IV|d|40|mg|Q8|2000|6000|3m-120y|
+Vancomycin|Usual dose|IV|d|10|mg|Q6|1000||1m-120y|Infuse over at least 1 h. Check trough level.
+Vancomycin|CNS / severe infection|IV|d|15|mg|Q6|1000||1m-120y|Infuse over at least 1 h. Check trough level.
+Colistin|Usual dose|IV|kd|75000|IU|Q8|3000000||0d-120y|75,000–150,000 IU/kg/day. Check kidney function.
+Fluconazole infusion|Candidiasis|IV|d|6|mg|OD|400||0d-120y|
+Fluconazole infusion|Invasive candidiasis|IV|d|12|mg|OD|800||0d-120y|
+Hydrocortisone|Severe asthma|IV|d|4|mg|Q6|100||0d-120y|Meharban Singh: 10 mg/kg first, then 5 mg/kg every 6 h.
+Hydrocortisone|Shock / adrenal crisis|IV|d|2|mg|Q6|50||0d-120y|Stress dose; adrenal crisis load 50–100 mg/m².
+Methylprednisolone|Severe asthma|IV|d|1|mg|Q6|60||0d-120y|
+Methylprednisolone|Pulse|IV|d|30|mg|OD|1000||0d-120y|3 days, over 1–2 h.
+Adrenaline|Anaphylaxis (IM, 1 mg/mL)|IM|d|0.01|mg|STAT|0.5||0d-120y|Thigh. Repeat every 5–15 min if needed.
+Adrenaline|Cardiac arrest (IV, 1:10,000)|IV|d|0.01|mg|STAT|1||0d-120y|0.1 mL/kg of 1:10,000 every 3–5 min.
+Adrenaline|Croup (nebulised, 1 mg/mL)|Neb|d|0.5|mL|STAT|5||0d-120y|0.5 mL/kg of 1:1000 (max 5 mL); Meharban Singh lists 0.1 mL/kg of 1:10,000 for laryngeal oedema.
+Adrenaline|Infusion|IV|inf|0.05-1|mcg/kg/min|CONT|||0d-120y|
+Atropine|Bradycardia|IV|d|0.02|mg|STAT|0.5||1m-120y|0.01–0.03 mg/kg; minimum 0.1 mg.
+Calcium gluconate|Hypocalcaemia (10%)|IV|d|100|mg|STAT|2000||0d-120y|1 mL/kg of 10% over 10–20 min with heart monitoring. Never with ceftriaxone in the same line.
+Vitamin K1 (Phytomenadione)|Newborn prophylaxis|IM|wb|0-1.5:0.5;1.5-500:1|mg|STAT|||0d-1m|Within 6 hours of birth.
+Vitamin K1 (Phytomenadione)|Bleeding (child)|IV|d|0.3|mg|STAT|10||1m-120y|Slow IV.
+Furosemide|Fluid overload|IV|d|1|mg|Q12|40||1m-120y|1–2 mg/kg every 6–12 h.
+Furosemide|Oral|Oral|kd|2|mg|BD|40||1m-120y|2–6 mg/kg/day.
+Aminophylline|Asthma (load)|IV|d|5|mg|STAT|500||1y-120y|5–7 mg/kg over 20–30 min; skip if already on theophylline.
+Aminophylline|Asthma (infusion)|IV|inf|0.5-0.9|mg/kg/h|CONT|||1y-120y|
+Magnesium sulphate|Severe asthma|IV|d|50|mg|STAT|2000||2y-120y|Over 20 min; watch BP.
+Potassium chloride|Maintenance in IV fluid|IV|kd|2|mEq|CONT|||0d-120y|1–2 mEq/kg/day in IV fluid. Never as a push.
+Sodium bicarbonate|Severe acidosis|IV|d|1|mEq|STAT|50||0d-120y|8.4% = 1 mEq/mL; dilute 1:1 in newborns.
+Dextrose|Hypoglycaemia (10%)|IV|d|2|mL|STAT|||0d-120y|2 mL/kg of 10% dextrose, then infusion.
+Dopamine|Infusion|IV|inf|5-20|mcg/kg/min|CONT|||0d-120y|Up to 30 if needed.
+Dobutamine|Infusion|IV|inf|5-20|mcg/kg/min|CONT|||0d-120y|
+Noradrenaline|Infusion|IV|inf|0.05-2|mcg/kg/min|CONT|||0d-120y|Start 0.05–0.1.
+Insulin regular|DKA infusion|IV|inf|0.05-0.1|U/kg/h|CONT|||0d-120y|Start 1–2 h after fluids.
+Tranexamic acid|Bleeding|Oral|d|15|mg|TDS|1000||1y-120y|
+Tranexamic acid|Bleeding (injection)|IV|d|15|mg|Q8|1000||1y-120y|
+Albumin|Hypoalbuminaemia / nephrotic oedema (20%)|IV|d|1|g|STAT|25||0d-120y|5 mL/kg of 20% over 4 h; furosemide halfway.
+Iron sucrose|Iron deficiency|IV|d|3|mg|STAT|100||1y-120y|Slow infusion; observe for reactions.
+Sodium chloride (Normal saline)|Bolus|IV|d|20|mL|STAT|||0d-120y|Over 15–30 min; 10 mL/kg in newborns and heart disease.
+Ringer lactate|Bolus|IV|d|20|mL|STAT|||0d-120y|Over 15–30 min.
+Multiple electrolytes + Dextrose (paediatric maintenance)|Maintenance|IV|txt|Holliday–Segar|-|CONT|||1m-120y|
+Packed red cells|Transfusion|IV|d|10|mL|STAT|||0d-120y|10–15 mL/kg over 3–4 h.
+Fresh frozen plasma|Transfusion|IV|d|10|mL|STAT|||0d-120y|10–15 mL/kg.
+Platelets|Transfusion|IV|d|10|mL|STAT|||0d-120y|10–15 mL/kg.`;
+/* Newborn lines (Neofax 2021). Shown first for babies under 3 months; they use gestation at birth from registration. */
+const DOSENEO=`Paracetamol|Newborn (oral)|Oral|neo|0-31.99/0-999:15@12;32-36.99/0-999:15@8;37-99/0-999:15@6|mg|Q6|||0d-3m|First dose 20–25 mg/kg. Then 12–15 mg/kg.
+Paracetamol|Newborn (IV, GA 32 weeks or more)|IV|neo|GA 32-99/0-999:12.5@6|mg|Q6|||0d-3m|Max 50 mg/kg/day from all routes. Not established below 32 weeks.
+Paracetamol infusion|Newborn (IV, GA 32 weeks or more)|IV|neo|GA 32-99/0-999:12.5@6|mg|Q6|||0d-3m|Max 50 mg/kg/day from all routes.
+Paracetamol|PDA closure (preterm)|Oral|d|15|mg|Q6|||0d-3m|3 days.
+Ampicillin|Newborn|IV|neo|0-29.99/0-28:50@12;0-29.99/29-999:50@8;30-36.99/0-14:50@12;30-36.99/15-999:50@8;37-44.99/0-7:50@12;37-44.99/8-999:50@8;45-99/0-999:50@6|mg|Q8|||0d-3m|25–50 mg/kg/dose. GBS bacteraemia, GA 34 wk or less and over 7 days: 75 mg/kg every 12 h.
+Gentamicin|Newborn|IV|neo|0-29.99/0-7:5@48;0-29.99/8-28:4@36;0-29.99/29-999:4@24;30-34.99/0-7:4.5@36;30-34.99/8-999:4@24;35-99/0-999:4@24|mg|OD|||0d-3m|Use the 29-weeks-or-less line after asphyxia, PDA or indomethacin. Check levels.
+Amikacin|Newborn|IV|neo|0-29.99/0-7:14@48;0-29.99/8-28:12@36;0-29.99/29-999:12@24;30-34.99/0-7:12@36;30-34.99/8-999:12@24;35-99/0-999:12@24|mg|OD|||0d-3m|Add 10 h to the interval with ibuprofen or asphyxia. Check levels.
+Cefotaxime|Newborn sepsis|IV|neo|GA 0-99/0-6:50@12;0-31.99/7-999:50@8;32-99/7-999:50@6|mg|Q8|||0d-3m|Meningitis: 0–7 days 100–150 mg/kg/day, 8 days or older 150–200 mg/kg/day.
+Ceftazidime|Newborn|IV|neo|0-29.99/0-28:30@12;0-29.99/29-999:30@8;30-36.99/0-14:30@12;30-36.99/15-999:30@8;37-44.99/0-7:30@12;37-99/8-999:30@8|mg|Q8|||0d-3m|Meningitis: 0–7 days 100–150 mg/kg/day; 8–28 days 50 mg/kg every 8 h.
+Ceftriaxone|Newborn sepsis|IV|d|50|mg|OD|||0d-1m|Not with jaundice needing treatment or with IV calcium.
+Ceftriaxone|Newborn meningitis|IV|d|80|mg|OD|||0d-1m|First dose 100 mg/kg.
+Vancomycin|Newborn|IV|neo|0-29.99/0-14:15@18;0-29.99/15-999:15@12;30-36.99/0-14:15@12;30-36.99/15-999:15@8;37-44.99/0-7:15@12;37-44.99/8-999:15@8;45-99/0-999:15@6|mg|Q8|||0d-3m|10–15 mg/kg/dose. Check trough before the 4th dose.
+Meropenem|Newborn (non-CNS)|IV|neo|GA 0-31.99/0-13:20@12;0-31.99/14-999:20@8;32-99/0-13:20@8;32-99/14-999:30@8|mg|Q8|||0d-3m|
+Meropenem|Newborn meningitis|IV|neo|GA 0-31.99/0-13:40@12;0-31.99/14-999:40@8;32-99/0-999:40@8|mg|Q8|||0d-3m|
+Piperacillin + Tazobactam|Newborn|IV|neo|0-29.99/0-28:112.5@12;0-29.99/29-999:112.5@8;30-36.99/0-14:112.5@12;30-36.99/15-999:112.5@8;37-44.99/0-7:112.5@12;37-99/8-999:112.5@8|mg|Q8|||0d-3m|Combined product; equals 100 mg/kg piperacillin.
+Metronidazole infusion|Newborn|IV|neo|24-25.99/0-999:7.5@24;26-27.99/0-999:10@24;28-33.99/0-999:7.5@12;34-40.99/0-999:7.5@8;41-99/0-999:7.5@6|mg|Q8|||0d-3m|Loading dose 15 mg/kg.
+Fluconazole infusion|Newborn invasive candidiasis|IV|neo|GA 0-29.99/0-14:12@48;0-29.99/15-999:12@24;30-99/0-7:12@48;30-99/8-999:12@24|mg|OD|||0d-3m|Loading dose 25 mg/kg. Prophylaxis below 1 kg: 3–6 mg/kg twice a week.
+Fluconazole|Newborn thrush|Oral|d|3|mg|OD|||0d-3m|6 mg/kg on day 1.
+Acyclovir|Newborn HSV|IV|neo|0-29.99/0-999:20@12;30-99/0-999:20@8|mg|Q8|||0d-3m|14 days skin/eye/mouth, 21 days CNS or disseminated.
+Linezolid|Newborn|IV|neo|GA 0-33.99/0-6:10@12;0-33.99/7-999:10@8;34-99/0-999:10@8|mg|Q8|||0d-3m|
+Erythromycin|Newborn (chlamydia / pertussis)|Oral|d|12.5|mg|Q6|||0d-3m|14 days. Azithromycin preferred under 1 month.
+Azithromycin|Newborn chlamydia conjunctivitis|Oral|d|20|mg|OD|||0d-3m|3 days.
+Phenobarbitone|Newborn maintenance|IV|kd|4|mg|OD|||0d-3m|3–5 mg/kg/day in 1–2 doses, from 12 h after the load. Below 1500 g: under 3 mg/kg/day.
+Phenytoin|Newborn maintenance|IV|d|5|mg|OD|||0d-3m|4–8 mg/kg every 24 h; after 1 week up to every 8–12 h.
+Levetiracetam|Newborn maintenance|IV|kd|50|mg|BD|||0d-3m|About 40–60 mg/kg/day, every 12 h.
+Aminophylline|Newborn apnoea (load)|IV|d|8|mg|STAT|||0d-3m|Over 30–60 min.
+Aminophylline|Newborn apnoea (maintenance)|IV|d|2|mg|Q12|||0d-3m|1.5–3 mg/kg every 8–12 h, from 8–12 h after the load.
+Caffeine citrate|Apnoea of prematurity (load)|IV|d|20|mg|STAT|||0d-3m|20–25 mg/kg over 30 min. Citrate salt (2× caffeine base).
+Caffeine citrate|Apnoea of prematurity (maintenance)|IV|d|5|mg|OD|||0d-3m|5–10 mg/kg once a day, from 24 h after the load; same dose orally.
+Furosemide|Newborn (preterm)|IV|d|1|mg|OD|||0d-1m|Up to 2 mg/kg IV.
+Furosemide|Newborn (term)|IV|d|1|mg|Q12|||0d-1m|Up to 2 mg/kg IV.
+Calcium gluconate|Newborn symptomatic hypocalcaemia|IV|d|100|mg|STAT|||0d-3m|100–200 mg/kg (1–2 mL/kg of 10%) slowly with heart monitoring; then 200–800 mg/kg/day as infusion.
+Hydrocortisone|Newborn refractory hypotension|IV|d|1|mg|Q8|||0d-3m|
+Midazolam|Newborn seizure (load)|IV|d|0.15|mg|STAT|||0d-3m|Then 1–7 mcg/kg/min.
+Midazolam|Newborn sedation|IV|d|0.1|mg|STAT|||0d-3m|0.05–0.15 mg/kg every 2–4 h; infusion 10–60 mcg/kg/h.
+Adrenaline|Newborn resuscitation (IV, 0.1 mg/mL)|IV|d|0.02|mg|STAT|||0d-1m|0.01–0.03 mg/kg (0.1–0.3 mL/kg of 1:10,000). By ET tube 0.05–0.1 mg/kg.
+Adrenaline|Newborn infusion|IV|inf|0.1-1|mcg/kg/min|CONT|||0d-3m|
+Dopamine|Newborn infusion|IV|inf|2-20|mcg/kg/min|CONT|||0d-3m|Large vein.
+Dobutamine|Newborn infusion|IV|inf|2-25|mcg/kg/min|CONT|||0d-3m|
+Noradrenaline|Newborn septic shock|IV|inf|0.2-2|mcg/kg/min|CONT|||0d-3m|Start 0.2–0.5.
+Dextrose|Newborn infusion (glucose rate)|IV|inf|6-8|mg/kg/min|CONT|||0d-3m|Start 5–8 mg/kg/min (preterm 4–8), up to 10–12.
+Insulin regular|Newborn hyperglycaemia|IV|inf|0.01-0.1|U/kg/h|CONT|||0d-3m|
+Magnesium sulphate|Newborn hypomagnesaemia|IV|d|25|mg|STAT|||0d-3m|25–50 mg/kg over 30–60 min.
+Sodium bicarbonate|Newborn acidosis|IV|d|1|mEq|STAT|||0d-3m|Dilute to 4.2%. Deficit: base deficit × 0.3 × kg, give half.
+Potassium chloride|Newborn symptomatic hypokalaemia|IV|d|0.5|mEq|STAT|||0d-3m|0.5–1 mEq/kg over 1 h; daily need 2–4 mEq/kg.
+Ranitidine|Newborn (term)|IV|d|1.5|mg|Q8|||0d-3m|Preterm 0.5 mg/kg every 12 h.
+Omeprazole|Newborn reflux|Oral|d|1|mg|OD|||0d-3m|0.5–1.5 mg/kg once a day.
+Iron (elemental)|Preterm supplement|Oral|kd|2|mg|OD|15||2w-3m|From 2 weeks; below 1000 g birth weight 4 mg/kg/day.
+Vitamin D3 (Cholecalciferol)|Newborn|Oral|wb|0-2:400;2-500:400|IU|OD|||0d-3m|Below 2 kg: 200–400 IU. Deficiency: 1000 IU a day.
+Folic acid|Preterm|Oral|d|0.05|mg|OD|0.065||0d-3m|25–50 mcg/kg/day, max 65 mcg; term 65 mcg/day.
+Vitamin K1 (Phytomenadione)|Newborn treatment of bleeding|IV|fix|1|mg|STAT|||0d-3m|Slow IV or SC.
+Nystatin|Newborn thrush|Oral|fix|1|mL|QID|||0d-3m|Term babies 2 mL; continue 48 h after cure.
+Albumin|Newborn hypotension (5%)|IV|d|0.5|g|STAT|||0d-3m|10 mL/kg of 5% over 20–30 min.
+Ibuprofen|PDA closure (preterm)|IV|d|10|mg|STAT|||0d-1m|Then 5 mg/kg at 24 and 48 h.
+Atropine|Newborn bradycardia|IV|d|0.02|mg|STAT|||0d-1m|0.01–0.03 mg/kg.`;
+const FQN={OD:["Once a day (OD)",1],BD:["Twice a day (BD)",2],TDS:["Three times a day (TDS)",3],QID:["Four times a day (QID)",4],Q4:["Every 4 hours",6],Q6:["Every 6 hours",4],Q8:["Every 8 hours",3],Q12:["Every 12 hours",2],FEV:["Every 6 hours if fever",4],SOS:["When needed (SOS)",1],HS:["At bedtime (HS)",1],STAT:["Once only (stat)",1],CONT:["Continuous",1],WK:["Once a week",1/7]};
+const DMODES=[["neo","newborn: per kg by gestation and age"],["d","per kg per dose"],["kd","per kg per day, divided"],["fix","fixed dose"],["age","by age band"],["wb","by weight band"],["inf","infusion per kg"],["txt","text only"]];
+const normG=g=>String(g||"").toLowerCase().replace(/\s+/g," ").trim();
+function parseDoses(txt){const M=new Map();for(const l of (DOSENEO+"\n"+txt).split("\n")){const p=l.split("|");if(p.length<6)continue;const [g,ind,route,mode,v,u,f,max,maxd,ages,note]=p.map(x=>(x||"").trim());const k=normG(g);if(!M.has(k))M.set(k,{g,regs:[]});M.get(k).regs.push({ind,route,mode,v,u,f,max,maxd,ages,note:note||""})}return M}
+let DT=null;
+function doseTable(){if(DT)return DT;DT=parseDoses(DOSE0);for(const [g,regs] of Object.entries(S.doses||{})){const k=normG(g);if(regs?.length)DT.set(k,{g:DT.get(k)?.g||g,regs,own:true});else DT.delete(k)}return DT}
+function dosesFor(g){const T=doseTable(),k=normG(g);if(!k)return null;if(T.has(k))return T.get(k);const b=k.replace(/\s*\(.*?\)\s*/g," ").replace(/\s+(infusion|injection|syrup|drops)$/,"").trim();if(T.has(b))return T.get(b);for(const [kk,v] of T)if(kk.replace(/\s*\(.*?\)\s*/g," ").trim()===b)return v;return null}
+const inAge=(ages,dd)=>{if(!ages||dd==null)return true;const [a,b]=ages.split("-");return dd>=(ageD(a)??0)&&dd<(ageD(b)??Infinity)};
+const UCONV={mg:1,mcg:0.001,g:1000,IU:1,U:1,units:1,mEq:1,mL:1};
+/* strength → amount of the dosing part per mL (liquids) or per unit (tablet, vial) */
+function strOf(str,type,g){const s=String(str||"").replace(/,/g,"").trim();if(!s)return null;const G=normG(g),T=String(type||"").toUpperCase();let m;
+ if((m=s.match(/^([\d.]+)\s*%/)))return {per:"mL",amt:+m[1]*10,u:"mg"};
+ const parts=[...s.matchAll(/([\d.]+)\s*(million IU|lakh IU|mcg|µg|mg|g|IU|units|U|mEq)\b/gi)].map(x=>{let n=+x[1],u=x[2];if(/million/i.test(u)){n*=1e6;u="IU"}else if(/lakh/i.test(u)){n*=1e5;u="IU"}else if(u==="µg")u="mcg";else if(/units/i.test(u))u="U";return {n,u}});
+ if(!parts.length)return null;let i=0;if(/cotrimoxazole|trimethoprim/.test(G)&&parts.length>1)i=1;let {n,u}=parts[i];
+ if(/amoxicillin \+ clav/.test(G)&&T!=="INJ"){const amox={228.5:200,457:400,375:250,625:500,1000:875,156.25:125,312.5:250};if(parts.length===1&&amox[n])n=amox[n]}
+ const pm=s.match(/\/\s*([\d.]*)\s*mL/i);if(pm)return {per:"mL",amt:n/(+pm[1]||1),u};
+ const unit=/TAB/.test(T)?"tab":/CAP/.test(T)?"cap":/SUPP/.test(T)?"supp":/SACHET/.test(T)?"sachet":/INJ|VIAL/.test(T)?"vial":"unit";return {per:unit,amt:n,u}}
+const fmtN=x=>+(+x).toFixed(x<1?2:x<10?1:0);
+const frac=t=>{const w=Math.floor(t),r=+(t-w).toFixed(2),f={0.25:"¼",0.5:"½",0.75:"¾"}[r]||"";return (w?w:"")+(f||(w?"":"0"))};
+/* the suggestion for one regimen */
+function doseCalc(reg,wt,dd,strength,type,g,ga){let fq=FQN[reg.f]||[reg.f,1],n=fq[1]||1;const u=reg.u==="-"?"":reg.u;const out={freq:fq[0],reg,n};
+ if(reg.mode==="neo"){if(!(wt>0)){out.warn="Enter the weight to calculate.";return out}let v=reg.v,useGA=false;if(/^GA\s/.test(v)){useGA=true;v=v.slice(3)}const gaw=num(ga)||40,pna=dd??0,pma=gaw+pna/7,key=useGA?gaw:pma;
+  const row=v.split(";").map(x=>{const m=x.match(/^([\d.]+)-([\d.]+)(?:\/(\d+)-(\d+))?:([\d.]+)@(\d+)$/);return m?{a:+m[1],b:+m[2],pa:m[3]==null?0:+m[3],pb:m[4]==null?99999:+m[4],d:+m[5],h:+m[6]}:null}).filter(Boolean).find(r=>key>=r.a&&key<=r.b&&pna>=r.pa&&pna<=r.pb);
+  if(!row){out.warn="No line for this gestation and age.";return out}const lab={6:"Every 6 hours",8:"Every 8 hours",12:"Every 12 hours",24:"Once a day (OD)",48:"Alternate days"}[row.h];fq=[lab||("Every "+row.h+" hours"),24/row.h];n=fq[1];out.freq=fq[0];out.n=n;if(!lab)out.warn="Every "+row.h+" hours: set the dose times by hand.";
+  reg={...reg,mode:"d",v:String(row.d)};out.pre=(num(ga)?"":"Gestation not recorded, taken as term. ")+(useGA?`GA ${gaw} wk`:`PMA ${fmtN(pma)} wk`)+`, day ${pna} · ${row.d} ${u}/kg every ${row.h} h: `}
+ if(reg.mode==="txt"){out.text=reg.v;out.how=reg.v;return out}
+ if(reg.mode==="inf"){out.text=`${reg.v} ${u}`;out.how=`Infusion ${reg.v} ${u}`+(wt?infMix(reg,wt):"");return out}
+ let amt,how;
+ if(reg.mode==="age"||reg.mode==="wb"){const bands=reg.v.split(";").map(b=>{const i=b.indexOf(":");return [b.slice(0,i),b.slice(i+1)]});const hit=bands.find(([r])=>{if(reg.mode==="age")return inAge(r,dd);const [a,b]=r.split("-").map(Number);return wt>=a&&wt<b});if(!hit){out.warn=reg.mode==="age"?"No band for this age.":"Enter the weight.";return out}if(isNaN(+hit[1])){out.text=hit[1];out.how=hit[1];return out}amt=+hit[1];how=(reg.mode==="age"?"For age":"For "+wt+" kg")+": "+amt+" "+u}
+ else if(reg.mode==="fix"){amt=+reg.v;how="Fixed "+amt+" "+u}
+ else{if(!(wt>0)){out.warn="Enter the weight to calculate.";return out}const v=+reg.v;amt=reg.mode==="kd"?v*wt/n:v*wt;how=(out.pre||"")+(reg.mode==="kd"?`${v} ${u}/kg/day × ${wt} kg ÷ ${n} doses`:`${v} ${u}/kg × ${wt} kg`)}
+ let cap="";if(reg.max&&amt>+reg.max){amt=+reg.max;cap="max "+reg.max+" "+u+" a dose"}if(reg.maxd&&amt*n>+reg.maxd){amt=+reg.maxd/n;cap="max "+reg.maxd+" "+u+" a day"}
+ out.amt=amt;out.u=u;out.cap=cap;out.how=how+" = "+fmtN(amt)+" "+u+(cap?" (limited: "+cap+")":"");
+ const st=strOf(strength,type,g);let text=fmtN(amt)+" "+u;
+ if(st&&UCONV[st.u]&&UCONV[u]&&u!=="mL"){const need=amt*UCONV[u]/UCONV[st.u];
+  if(st.per==="mL"){let ml=need/st.amt;const T=String(type).toUpperCase(),step=/DROPS/.test(T)?0.1:/INJ|IV|VIAL/.test(T)||reg.route==="IV"||reg.route==="IM"?(ml<1?0.01:0.1):ml>=2.5?0.5:0.1;let r=Math.round(ml/step)*step;if(reg.max&&r*st.amt*UCONV[st.u]/UCONV[u]>+reg.max*1.001)r=Math.floor(ml/step)*step;r=+r.toFixed(2);
+   text=/INJ|IV|IM|SC/.test(reg.route+T)?`${fmtN(amt)} ${u} (${r} mL)`:`${r} mL`;out.vol=r+" mL";out.how+=` → ${r} mL of ${strength}`}
+  else if(["tab","cap","supp","sachet"].includes(st.per)){const t=need/st.amt,step=st.per==="tab"?0.25:1,r=Math.round(t/step)*step;if(r<step){out.warn=`Less than ${st.per==="tab"?"¼":"1"} ${st.per} of ${strength}. Use a syrup or drops.`;text=fmtN(amt)+" "+u}else{text=`${frac(r)} ${st.per}`;out.how+=` → ${frac(r)} ${st.per} of ${strength}`;if(Math.abs(r-t)/t>0.2)out.warn=`Rounded to the nearest ${st.per==="tab"?"¼ tablet":st.per}: ${fmtN(r*st.amt)} ${st.u} instead of ${fmtN(need)}.`}}
+  else if(st.per==="vial")out.how+=` (vial ${strength}: reconstitute and draw up ${fmtN(amt)} ${u})`}
+ out.text=text;return out}
+function infMix(reg,wt){if(/mg\/kg\/min/.test(reg.u))return `. With 10% dextrose: ${fmtN(wt*0.6)} mL/h gives 1 mg/kg/min, so 6 mg/kg/min = ${fmtN(wt*3.6)} mL/h.`;if(/mcg\/kg\/min/.test(reg.u)){const big=/^0\./.test(reg.v);const mg=+(wt*(big?0.3:3)).toFixed(2);return `. Mix ${mg} mg in 50 mL: 1 mL/h = ${big?"0.1":"1"} mcg/kg/min.`}if(/U\/kg\/h/.test(reg.u))return `. Mix 50 units in 50 mL NS (1 unit/mL): 0.1 U/kg/h = ${fmtN(wt*0.1)} mL/h.`;return ""}
+const hsMaint=w=>w<=0?0:w<=10?100*w:w<=20?1000+50*(w-10):1500+20*(w-20);
+/* HTML for the suggestion strip */
+function doseStrip(g,strength,type,route,wt,dd,regI,ga){const D=dosesFor(g);if(!D)return "";const ok=D.regs.map((r,i)=>({r,i})).filter(x=>inAge(x.r.ages,dd));const list=ok.length?ok:D.regs.map((r,i)=>({r,i}));
+ const rt=String(route||"").toUpperCase(),pref=list.find(x=>rt&&(x.r.route.toUpperCase()===rt||(rt==="ORAL"&&x.r.route==="Oral")))||list[0];const cur=list.find(x=>x.i===+regI)||pref;
+ const c=doseCalc(cur.r,wt,dd,strength,type,g,ga);let extra="";if(/Holliday/.test(cur.r.v)&&wt)extra=` ${fmtN(hsMaint(wt))} mL/day = ${fmtN(hsMaint(wt)/24)} mL/h.`;
+ return `<div class="dh">${list.length>1?`<select data-dhreg aria-label="Use">${list.map(x=>`<option value="${x.i}" ${x.i===cur.i?"selected":""}>${esc(x.r.ind)} · ${esc(x.r.route)}</option>`).join("")}</select>`:`<b>${esc(cur.r.ind)}</b>`}
+ <span>${c.warn&&!c.text?esc(c.warn):`${esc(c.how||"")}${extra}${c.warn?` <b class="dw">${esc(c.warn)}</b>`:""}`}${cur.r.note?` · <i>${esc(cur.r.note)}</i>`:""}</span>${c.text&&cur.r.mode!=="txt"?`<button type="button" class="b" data-dhuse data-dose="${esc(c.text)}" data-freq="${esc(c.freq)}">Use ${esc(c.text)}, ${esc(c.freq.replace(/ \(.*\)/,""))}</button>`:""}</div>`}
+/* prescription rows (OPD consultation, discharge medicines) */
+function doseHints(d,wt,p){if(!d)return;const dd=p?days(p):null;d.querySelectorAll('[data-rows="rx"] .rw').forEach(w=>{const g=w.querySelector('[data-k="drug"]')?.value,old=w.querySelector(".dh"),key=[g,w.querySelector('[data-k="strength"]')?.value,w.querySelector('[data-k="type"]')?.value,w.querySelector('[data-k="route"]')?.value,wt,w.dataset.reg||""].join("|");
+  if(w.dataset.dk===key)return;w.dataset.dk=key;const h=g?doseStrip(g,w.querySelector('[data-k="strength"]')?.value,w.querySelector('[data-k="type"]')?.value,w.querySelector('[data-k="route"]')?.value,wt,dd,w.dataset.reg,p?.ga):"";
+  if(old)old.remove();if(!h)return;w.insertAdjacentHTML("beforeend",h);
+  const di=w.querySelector('[data-k="dose"]'),b=w.querySelector("[data-dhuse]");if(di&&!di.value&&b&&!w.dataset.auto){w.dataset.auto="1";di.value=b.dataset.dose;const fi=w.querySelector('[data-k="freq"]');if(fi&&!fi.value)fi.value=b.dataset.freq}})}
+/* IPD medicine order form */
+function ipDoseHint(d,r,a){const el=d.querySelector("#f_dcalc");if(!el)return;const p=P(a.pid),wt=num(wtNow(a.pid)||a.wt),key=[r.drug,r.strength,r.type,r.route,wt,el.dataset.reg||""].join("|");if(el.dataset.dk===key)return;el.dataset.dk=key;
+ const h=r.drug?doseStrip(r.drug,r.strength,r.type,r.route,wt,days(p),el.dataset.reg,p.ga):"";el.innerHTML=h?`<small>Weight ${wt?wt+" kg":"not recorded"}</small>${h}`:(r.drug?`<small>No dose suggestion for ${esc(r.drug)}. Add it in Dose master.</small>`:"")}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-dhuse]");if(!b)return;const w=b.closest(".rw"),f=b.closest("form");const set=(el,v)=>{if(el){el.value=v;el.dispatchEvent(new Event("input",{bubbles:true}))}};
+ if(w){set(w.querySelector('[data-k="dose"]'),b.dataset.dose);const fr=w.querySelector('[data-k="freq"]');if(fr&&[...fr.options].some(o=>o.value===b.dataset.freq))set(fr,b.dataset.freq)}
+ else if(f){set(f.querySelector('[name="dose"]'),b.dataset.dose);const fr=f.querySelector('[name="freq"]');if(fr&&[...fr.options].some(o=>o.value===b.dataset.freq))set(fr,b.dataset.freq)}});
+document.addEventListener("change",e=>{const s=e.target.closest("[data-dhreg]");if(!s)return;const w=s.closest(".rw")||s.closest("#f_dcalc");if(!w)return;w.dataset.reg=s.value;w.dataset.dk="";(s.closest("form")||document).dispatchEvent(new Event("input",{bubbles:true}))});
+/* ---- Dose master (administrator) ---- */
+function doseMaster(){const T=doseTable(),q=(qs||"").toLowerCase(),rows=[...T.values()].filter(x=>!q||x.g.toLowerCase().includes(q)).sort((a,b)=>a.g.localeCompare(b.g));
+ return `<div class="row top"><h1 class="sp">Dose master</h1>${btn("dmNew","Add medicine","","p")}${btn("nav","Back","more")}</div>
+ <p class="s">Weight-based dose suggestions used in OPD, IPD and discharge. Starting values are standard paediatric doses: check each one against your own formulary and change what you use differently. Suggestions never replace the doctor's check.</p>
+ <input id="q" class="q" placeholder="Search medicine" aria-label="Search medicines" value="${esc(qs)}">
+ <div id="list">${rows.map(x=>`<div class="li"><div><b>${esc(x.g)}</b>${x.own?` <span class="tag y">Edited</span>`:""}${x.regs.map(r=>`<div class="s">${esc(r.ind)} · ${esc(r.route)} · ${esc(dRegTxt(r))}</div>`).join("")}</div><div class="row">${btn("dmEd","Edit",x.g)}</div></div>`).join("")}</div>`}
+const dRegTxt=r=>r.mode==="neo"?"Newborn: "+r.v.replace(/;/g," · ")+" (mg/kg@hours)":r.mode==="d"?`${r.v} ${r.u}/kg/dose, ${(FQN[r.f]||[r.f])[0]}`:r.mode==="kd"?`${r.v} ${r.u}/kg/day in ${(FQN[r.f]||[r.f,1])[1]} doses`:r.mode==="inf"?`${r.v} ${r.u}`:r.mode==="txt"?r.v:`${r.v.replace(/;/g," · ")} ${r.u==="-"?"":r.u}, ${(FQN[r.f]||[r.f])[0]}`+"";
+function doseEdit(g){const D=g?dosesFor(g):null;form({t:g?"Doses · "+g:"Add medicine to Dose master",cls:"cons",ok:"Save",v:{g:D?.g||g||"",rows:D?D.regs.map(r=>({...r,max:r.max,maxd:r.maxd})):[{mode:"d",u:"mg",f:"TDS"}]},f:[
+ {k:"g",l:"Generic name (as in the medicine list)",req:1,w:1},
+ {k:"rows",t:"rows",l:"Dose lines",hint:"Mode d: dose per kg each time. kd: per kg per day, split into the doses of 'How often'. age: bands like 6m-2y:2.5;2y-6y:5. wb: weight bands like 0-15:30;15-23:45. Ages: 0d, 1m, 2y. Max per dose and per day in the same unit. Delete all lines to remove the medicine.",add:"Add line",
+  c:[{k:"ind",l:"Use",w:2,m:4},{k:"route",l:"Route",m:2,o:["Oral","IV","IM","SC","Neb","Nasal","PR","Topical"]},{k:"mode",l:"Mode",m:2,o:DMODES.map(x=>x[0])},{k:"v",l:"Dose",m:2},{k:"u",l:"Unit",m:1,o:["mg","mcg","g","IU","U","mEq","mL","mcg/kg/min","mg/kg/min","mg/kg/h","U/kg/h","-"]},{k:"f",l:"How often",m:2,o:Object.keys(FQN)},{k:"max",l:"Max/dose",m:1},{k:"maxd",l:"Max/day",m:1},{k:"ages",l:"Ages",m:2},{k:"note",l:"Note",w:2,m:4}]}],
+ save:async r=>{if(!isAdmin())return "Only the administrator can change doses.";const name=r.g.trim(),regs=(r.rows||[]).filter(x=>x.ind||x.v).map(x=>({ind:x.ind||"Usual dose",route:x.route||"Oral",mode:x.mode||"d",v:String(x.v||"").trim(),u:x.u||"mg",f:x.f||"OD",max:String(x.max||"").trim(),maxd:String(x.maxd||"").trim(),ages:String(x.ages||"").trim(),note:x.note||""}));
+  for(const x of regs){if(x.mode==="neo"&&!/^(GA\s)?([\d.]+-[\d.]+(\/\d+-\d+)?:[\d.]+@\d+;?)+$/.test(x.v))return "Newborn line for “"+x.ind+"” should look like 0-29.99/0-7:5@48;30-99/0-999:4@24.";if(["d","kd","fix"].includes(x.mode)&&!(+x.v>0))return "Dose for “"+x.ind+"” must be a number.";if(x.ages&&!/^\S+-\S+$/.test(x.ages))return "Ages look like 1m-5y.";if((x.max&&isNaN(+x.max))||(x.maxd&&isNaN(+x.maxd)))return "Max values must be numbers."}
+  const all0=parseDoses(DOSE0).get(normG(name)),nd={...(S.doses||{})};if(g&&normG(g)!==normG(name))nd[D.g]=[];nd[name]=regs;if(all0&&JSON.stringify(all0.regs)===JSON.stringify(regs))delete nd[name];
+  const nS={...S,doses:nd};await db.doc("settings/main").set(nS);S=nS;DT=null;toast(regs.length?"Doses saved":"Removed from Dose master")}})}
 
 window.startApp=boot;
 window.iregF=()=>{const q=($("#iregq")?.value||"").toLowerCase().trim(),m=$("#iregm")?.value||"";let n=0;document.querySelectorAll("#ireg [data-t]").forEach(e=>{const on=(!q||q.split(/\s+/).every(w=>e.dataset.t.includes(w)))&&(!m||e.dataset.m===m);e.hidden=!on;n+=on});const c=$("#iregn");if(c)c.textContent=n+" record"+(n===1?"":"s")};document.addEventListener("input",e=>{if(e.target.id==="iregq")iregF()});document.addEventListener("change",e=>{if(e.target.id==="iregm")iregF()});
