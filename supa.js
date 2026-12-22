@@ -143,16 +143,18 @@ window.DL = {
   function login(note) {
     if (!note) { try { note = sessionStorage.getItem("teggiMsg") || ""; sessionStorage.removeItem("teggiMsg"); } catch (e) {} }
     show(`<h1>Sign in</h1><p class="s">Teggi Hospital staff only.</p>
-    <form id="fLogin"><label for="le">Email</label><input id="le" type="email" autocomplete="username" required>
+    <form id="fLogin"><label for="le">Username</label><input id="le" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="firstname.lastname" required>
     <label for="lp">Password</label><input id="lp" type="password" autocomplete="current-password" required>
     <p class="amsg${note ? " ok" : ""}" role="alert">${note || ""}</p><button class="b p wide" type="submit" data-t="Sign in">Sign in</button></form>
-    <div class="alinks"><button class="lnk" id="goSign">New staff member? Create your account</button><button class="lnk" id="goForgot">Forgot password</button></div>`);
-    $("#goSign").onclick = signup; $("#goForgot").onclick = forgot;
+    <p class="s" style="margin-top:12px">Your password is your phone number. New staff get their username from the administrator.</p>
+    <div class="alinks"><button class="lnk" id="goForgot">Forgot password</button></div>`);
+    $("#goForgot").onclick = forgot;
     $("#fLogin").onsubmit = async e => {
       e.preventDefault(); busy(0, true); touch(true);
-      const { error } = await SB.auth.signInWithPassword({ email: $("#le").value.trim(), password: $("#lp").value });
+      const u = $("#le").value.trim().toLowerCase().replace(/\s+/g, ".");
+      const { error } = await SB.auth.signInWithPassword({ email: u.includes("@") ? u : u + "@staff.sihospitalhms.in", password: $("#lp").value.trim() });
       busy(0, false);
-      if (error) return msg(/confirm/i.test(error.message) ? "Please confirm your email first, using the link we sent you." : "Email or password is wrong.");
+      if (error) return msg(/confirm/i.test(error.message) ? "Please confirm your email first, using the link we sent you." : "Username or password is wrong.");
       logEvent("login");
     };
   }
@@ -173,7 +175,7 @@ window.DL = {
     };
   }
   function forgot() {
-    show(`<h1>Reset password</h1><p class="s">We will email you a link to set a new password.</p>
+    show(`<h1>Forgot password</h1><p>Staff: your password is your phone number. If your number has changed, ask the administrator to update it.</p><p class="s">Administrator with an email login: enter your email and we will send a reset link.</p>
     <form id="fForgot"><label for="fe">Email</label><input id="fe" type="email" required>
     <p class="amsg" role="alert"></p><button class="b p wide" type="submit" data-t="Send link">Send link</button></form>
     <div class="alinks"><button class="lnk" id="goLogin">Back to sign in</button></div>`);
