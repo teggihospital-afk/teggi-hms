@@ -563,12 +563,12 @@ const typeOf=s=>{const t=String(s||"").toUpperCase().trim();for(const x of [...M
  const w=t.toLowerCase();return /syrup|syp\b/.test(w)?"SYP":/suspension/.test(w)?"SUSP":/drops?\b/.test(w)?"DROPS":/tablet|tab\b/.test(w)?"TAB":/capsule|cap\b/.test(w)?"CAP":/respule|nebul/.test(w)?"NEB":/inhaler/.test(w)?"INHALER":/injection|inj\b|vial|amp/.test(w)?"INJ":/ointment|oint\b/.test(w)?"OINT":/cream/.test(w)?"CREAM":/gel\b/.test(w)?"GEL":/lotion/.test(w)?"LOTION":/sachet/.test(w)?"SACHET":/spray/.test(w)?"SPRAY":""};
 const stripT=(n,t)=>t&&String(n).toUpperCase().startsWith(t+" ")?String(n).slice(t.length).trim():String(n);
 const routeT=t=>({NEB:"Neb",INHALER:"Inhaled",ROTACAP:"Inhaled",INJ:"",OINT:"Topical",CREAM:"Topical",GEL:"Topical",LOTION:"Topical",POWDER:"Topical",SOAP:"Topical",SPRAY:"Nasal","NASAL DROPS":"Nasal","EYE DROPS":"Eye","EAR DROPS":"Ear",SUPP:"PR","IV FLUID":"IV",INJ:"",OTHER:""}[t]??(t?"Oral":""));
-const rxName=r=>{const g=[r.drug,r.strength].filter(Boolean).join(" ");return r.brand?[r.type,r.brand].filter(Boolean).join(" ")+(g?" ("+g+")":""):[r.type,g].filter(Boolean).join(" ")};
+const rxName=r=>[r.type,r.brand||r.drug,r.strength].filter(Boolean).join(" ");
 const rxLine=r=>[rxName(r),r.dose,r.freq,r.route,r.dur].filter(Boolean).join(" · ");
 /* one entry per distinct medicine: from Settings list, earlier prescriptions, stock and the built-in list */
 function medMaster(){const m=new Map(),add=r=>{if(!r||!(r.drug||r.brand))return;const o={type:r.type||"",brand:r.brand||"",drug:r.drug||"",strength:r.strength||""};const k=medLabel(o);if(!m.has(k))m.set(k,o)};
- (S.meds||[]).forEach(add);[...all("visits")].sort((a,b)=>a.date<b.date?1:-1).forEach(x=>(x.rx||[]).forEach(add));tpls().forEach(t=>(t.rx||[]).forEach(add));
- all("stock").forEach(s=>{const t=typeOf(s.name);add({type:t,drug:s.name})});GEN.forEach(add);return m}
+ stockMeds().forEach(add);(S.meds||[]).forEach(add);[...all("visits")].sort((a,b)=>a.date<b.date?1:-1).forEach(x=>(x.rx||[]).forEach(add));tpls().forEach(t=>(t.rx||[]).forEach(add));
+ GEN.forEach(add);return m}
 const medLabel=o=>o.brand?[o.type,o.brand].filter(Boolean).join(" ")+" — "+[o.drug,o.strength].filter(Boolean).join(" "):[o.type,o.drug,o.strength].filter(Boolean).join(" ");
 let MEDM=new Map();
 function medPick(pid,val){const o=MEDM.get(val)||(()=>{const t=typeOf(val);return {type:t,drug:stripT(val,t),brand:"",strength:""}})();
@@ -772,7 +772,7 @@ const activeOn=(m,day)=>(m.start||"").slice(0,10)<=day&&(!m.stop||m.stop.slice(0
 const overdue=a=>{const t=today(),y=addD(t,-1);return (a.meds||[]).flatMap(m=>[...slots(m,y),...slots(m,t)].filter(s=>slotSt(a,m,s)==="late"))};
 let IPDM=new Map();
 function ipdMeds(a){const m=new Map(),add=r=>{if(!r||!(r.drug||r.brand))return;const o={type:r.type||"",brand:r.brand||"",drug:r.drug||"",strength:r.strength||""};const k=medLabel(o);if(!m.has(k))m.set(k,o)};
- all("admissions").flatMap(x=>x.meds||[]).forEach(add);(S.meds||[]).forEach(add);GEN_IPD.forEach(add);GEN.forEach(add);IPDM=m;
+ stockMeds().forEach(add);all("admissions").flatMap(x=>x.meds||[]).forEach(add);(S.meds||[]).forEach(add);GEN_IPD.forEach(add);GEN.forEach(add);IPDM=m;
  let dl=document.getElementById("dl_ipd");if(!dl){dl=document.createElement("datalist");dl.id="dl_ipd";document.body.append(dl)}dl.innerHTML=[...m.keys()].slice(0,2500).map(n=>`<option value="${esc(n)}">`).join("")}
 
 /* ---- IPD workspace ---- */
@@ -806,7 +806,7 @@ function ipNotes(a){const N=[...(a.notes||[])].sort((x,y)=>x.at<y.at?1:-1),PR=[.
 function ipMar(a){const day=IPDW.day,t=today(),M=(a.meds||[]).filter(m=>activeOn(m,day)),off=(a.meds||[]).filter(m=>!activeOn(m,day));
  const chip=(m,s)=>{const g=gOf(a,m,s),st=slotSt(a,m,s);return `<button type="button" class="slot ${st}" data-a="igive" data-id="${esc(a.id+"|"+m.id+"|"+s)}" title="${esc(g?(g.st+" at "+g.at.slice(11)+(g.by?" by "+g.by:"")+(g.note?" – "+g.note:"")):"Tap to record")}">${s.slice(11)}${g?`<small>${g.st==="Given"?"✓ "+esc(g.at.slice(11)):esc(g.st.replace("Not given – ",""))}${g.by?" · "+esc(shortN(g.by)):""}</small>`:st==="late"?"<small>overdue</small>":st==="due"?"<small>due now</small>":""}</button>`};
  const row=m=>{const S2=slots(m,day),prn=(a.given||[]).filter(g=>g.oid===m.id&&!S2.includes(g.slot)&&g.at.slice(0,10)===day);
-  return `<div class="mar"><div class="mm"><b>${esc(rxName(m))}</b><div>${esc([m.dose,m.route,m.freq,m.rate&&m.rate+" mL/h"].filter(Boolean).join(" · "))}</div>${m.note?`<div class="s">${esc(m.note)}</div>`:""}<div class="s">From ${esc(fd(m.start.slice(0,10)))} ${esc(m.start.slice(11,16))}${m.stop?" to "+esc(fd(m.stop.slice(0,10)))+" "+esc(m.stop.slice(11,16)):""} · ${esc(m.by||"")}</div>
+  return `<div class="mar"><div class="mm"><b>${esc(rxName(m))}</b>${can("clinical")&&m.brand&&m.drug?` <span class="s">${esc(m.drug)}</span>`:""}<div>${esc([m.dose,m.route,m.freq,m.rate&&m.rate+" mL/h"].filter(Boolean).join(" · "))}</div>${m.note?`<div class="s">${esc(m.note)}</div>`:""}<div class="s">From ${esc(fd(m.start.slice(0,10)))} ${esc(m.start.slice(11,16))}${m.stop?" to "+esc(fd(m.stop.slice(0,10)))+" "+esc(m.stop.slice(11,16)):""} · ${esc(m.by||"")}</div>
    ${a.out||m.stop?"":`<div class="row">${btn("imed","Edit",a.id+"|"+m.id)}${btn("istop","Stop",a.id+"|"+m.id,"x")}</div>`}</div>
    <div class="ms">${S2.map(s=>chip(m,s)).join("")}${prn.map(g=>`<button type="button" class="slot ${g.st==="Given"?"ok":"no"}" data-a="igive" data-id="${esc(a.id+"|"+m.id+"|"+g.slot)}">${esc(g.at.slice(11))}<small>${g.st==="Given"?"✓ given":esc(g.st.replace("Not given – ",""))}${g.by?" · "+esc(shortN(g.by)):""}</small></button>`).join("")}
    ${(isPRN(m)||m.freq==="Continuous")&&!a.out&&day===t&&!m.stop?`<button type="button" class="b" data-a="igive" data-id="${esc(a.id+"|"+m.id+"|now")}">${m.freq==="Continuous"?"Record bottle / rate":"Record a dose"}</button>`:""}${!S2.length&&!prn.length&&!isPRN(m)&&m.freq!=="Continuous"?"<span class='s'>No doses this day.</span>":""}</div></div>`};
@@ -893,7 +893,7 @@ function discharge(a){const p=P(a.pid),bl=all("bills").filter(b=>b.aid===a.id&&!
    toast(first?"Discharged. Bed "+a.bed+" is free.":"Summary saved");if(IPDW){IPDW.tab="dis";setTimeout(ipdDraw,100)}}});
  wirePk(lastDlg(),{pid:a.pid,id:a.id})}
 function labsDuring(a){return all("labs").filter(l=>l.pid===a.pid&&l.st==="reported"&&l.date>=a.date&&(!a.out||l.date<=a.out)).sort((x,y)=>x.date<y.date?-1:1).map(l=>fd(l.date)+" "+l.test+": "+(l.res||[]).filter(x=>x.val).map(x=>x.name+" "+x.val+(x.unit?" "+x.unit:"")+(x.flag?" ("+x.flag+")":"")).join(", ")).join("\n")}
-const rxTable=rx=>rx?.length?`<table><tr><th>#</th><th>Medicine</th><th>Dose</th><th>How often</th><th>Route</th><th>For</th></tr>${rx.map((r,i)=>`<tr><td>${i+1}</td><td><b>${esc([r.type,r.brand||r.drug].filter(Boolean).join(" "))}${!r.brand&&r.strength?" "+esc(r.strength):""}</b>${r.brand&&(r.drug||r.strength)?`<div class="gn">${esc([r.drug,r.strength].filter(Boolean).join(" "))}</div>`:""}</td><td>${esc(r.dose)}</td><td>${esc(r.freq)}</td><td>${esc(r.route)}</td><td>${esc(r.dur)}</td></tr>${rxKn(r)?`<tr class="knr"><td></td><td colspan="5" class="kn">${esc(rxKn(r))}</td></tr>`:""}`).join("")}</table>`:"";
+const rxTable=rx=>rx?.length?`<table><tr><th>#</th><th>Medicine</th><th>Dose</th><th>How often</th><th>Route</th><th>For</th></tr>${rx.map((r,i)=>`<tr><td>${i+1}</td><td><b>${esc([r.type,r.brand||r.drug,r.strength].filter(Boolean).join(" "))}</b></td><td>${esc(r.dose)}</td><td>${esc(r.freq)}</td><td>${esc(r.route)}</td><td>${esc(r.dur)}</td></tr>${rxKn(r)?`<tr class="knr"><td></td><td colspan="5" class="kn">${esc(rxKn(r))}</td></tr>`:""}`).join("")}</table>`:"";
 function disPrint(a){const p=P(a.pid),dr=regOf(a.doctor),S2=(t,x,cls)=>x?`<div class="sec"><b class="t">${t}</b><div class="pre ${cls||""}">${esc(x)}</div></div>`:"",death=a.outc==="Death",wh=(a.moves||[]).length?wardHist(a).join("\n"):"";
  const adv={...a,advsel:(a.advsel||[]).filter(x=>!advList().some(y=>y.en===x&&y.g==="danger"))};
  printHtml("Discharge summary "+p.name,`<div class="pg">${HDR}<h2>${death?"Death summary":"Discharge summary"}</h2>
@@ -2886,6 +2886,16 @@ function refMerge(id){const d0=D.refs[id];if(!d0)return;const L=all("refs").filt
    for(const v of all("visits").filter(v=>same(v.refby)))await mut("visits",v.id,d=>{d.refby=t.name});
    await mut("refs",r.to,d=>{for(const f of ["phone","clinic","place","spec"])if(!d[f]&&d0[f])d[f]=d0[f]});await mut("refs",id,d=>{d.merged=r.to});
    toast(n+" referral"+(n===1?"":"s")+" moved to Dr. "+t.name)}})}
+
+/* ---- Pharmacy stock feeds the OPD and IPD medicine lists: medicines in stock are offered first ---- */
+const STYPE=[[/\bdry\s*syrup\b/i,"DRY SYP"],[/\bsyrup\b|\bsyp\b/i,"SYP"],[/\bsusp(ension)?\b/i,"SUSP"],[/\beye\s*drops?\b/i,"EYE DROPS"],[/\bear\s*drops?\b/i,"EAR DROPS"],[/\bnasal\s*(drops?|spray)\b/i,"NASAL DROPS"],[/\bdrops?\b/i,"DROPS"],[/\btab(let)?s?\b/i,"TAB"],[/\bcap(sule)?s?\b/i,"CAP"],[/\binj(ection)?\b|\bvial\b|\bamp(oule)?\b/i,"INJ"],[/\brespules?\b|\bneb\b|\bnebuli[sz]er\b/i,"NEB"],[/\brotacaps?\b/i,"ROTACAP"],[/\binhaler\b|\bmdi\b/i,"INHALER"],[/\bsachets?\b/i,"SACHET"],[/\bgranules\b/i,"GRANULES"],[/\bspray\b/i,"SPRAY"],[/\boint(ment)?\b/i,"OINT"],[/\bcream\b/i,"CREAM"],[/\bgel\b/i,"GEL"],[/\blotion\b/i,"LOTION"],[/\bpowder\b/i,"POWDER"],[/\bsupp(ository|ositories)?\b/i,"SUPP"],[/\bsoap\b/i,"SOAP"]];
+function stockMed(s){const nm=String(s.name||"").trim();if(!nm)return null;let type=typeOf(nm);if(!type){const f=STYPE.find(([r])=>r.test(nm));type=f?f[1]:""}
+ const body=type&&nm.toUpperCase().startsWith(type+" ")?nm.slice(type.length+1):nm;
+ const all0=[...body.matchAll(/\d+(\.\d+)?\s*(mg|mcg|µg|g|gm|ml|iu|%|units?)(\s*\/\s*\d*(\.\d+)?\s*(ml|g|mg|tab|dose|puff|drops?))?/gi)],m=all0.find(x=>x[3]||!/^(ml|g|gm)$/i.test(x[2]))||null,pk=all0.find(x=>!x[3]&&/^(ml|g|gm)$/i.test(x[2])),strength=m?m[0].replace(/\s+/g," ").replace(/\bml\b/i,"mL"):"";
+ const cut=m?m.index:pk?pk.index:body.length,brand=body.slice(0,cut).replace(/\b(dry\s*syrup|syrup|suspension|susp|tablets?|tab|capsules?|cap|eye\s*drops?|ear\s*drops?|nasal\s*drops?|drops?|injection|inj|respules?|nebuliser|sachets?|cream|ointment|gel|lotion|powder|inhaler|rotacaps?)\b/gi,"").replace(/\s+/g," ").replace(/[\s\-–,]+$/,"").trim()||body;
+ const drug=String(s.gen||"").trim();return drug||strength?{type,brand,drug,strength}:{type,brand:"",drug:brand,strength:""}}
+function stockMeds(){const by=new Map();for(const s of all("stock")){const o=stockMed(s);if(!o)continue;const k=medLabel(o),live=num(s.qty)>0&&!(s.exp&&s.exp<today().slice(0,7));const c=by.get(k);if(!c)by.set(k,{o,live});else if(live)c.live=true}
+ return [...by.values()].sort((a,b)=>(b.live-a.live)||medLabel(a.o).localeCompare(medLabel(b.o))).map(x=>x.o)}
 
 window.startApp=()=>{boot();setTimeout(dutyEndLoad,1200)};
 window.iregF=()=>{const q=($("#iregq")?.value||"").toLowerCase().trim(),m=$("#iregm")?.value||"";let n=0;document.querySelectorAll("#ireg [data-t]").forEach(e=>{const on=(!q||q.split(/\s+/).every(w=>e.dataset.t.includes(w)))&&(!m||e.dataset.m===m);e.hidden=!on;n+=on});const c=$("#iregn");if(c)c.textContent=n+" record"+(n===1?"":"s")};document.addEventListener("input",e=>{if(e.target.id==="iregq")iregF()});document.addEventListener("change",e=>{if(e.target.id==="iregm")iregF()});
