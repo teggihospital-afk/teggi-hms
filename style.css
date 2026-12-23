@@ -213,3 +213,7 @@ body.tv .bbg{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}body.tv .
 .rgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}.rgrid table{width:100%;border-collapse:collapse;font-size:14px}.rgrid td,.rgrid th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left}
 .rbar{height:10px;background:var(--pale);border-radius:5px;overflow:hidden}.rbar i{display:block;height:100%;background:var(--teal)}
 td.rh{background:var(--pale);font-weight:800}
+/* jaundice chart */
+.card.bili.bad{border:2px solid var(--bad)}.bili h3 small{font-weight:600;color:var(--soft);font-size:13px}
+.bmsg{border-radius:10px;padding:8px 12px;margin:6px 0}.bmsg.g{background:#eef8f1}.bmsg.y{background:#fff4d1}.bmsg.r{background:#fde5e0;color:#7a1610}
+i.lg{display:inline-block;width:16px;height:3px;vertical-align:middle;margin-right:4px}
