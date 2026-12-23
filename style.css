@@ -217,3 +217,7 @@ td.rh{background:var(--pale);font-weight:800}
 .card.bili.bad{border:2px solid var(--bad)}.bili h3 small{font-weight:600;color:var(--soft);font-size:13px}
 .bmsg{border-radius:10px;padding:8px 12px;margin:6px 0}.bmsg.g{background:#eef8f1}.bmsg.y{background:#fff4d1}.bmsg.r{background:#fde5e0;color:#7a1610}
 i.lg{display:inline-block;width:16px;height:3px;vertical-align:middle;margin-right:4px}
+/* growth charts */
+.gcsum{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.gcs{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#f7fbfb}.gcs.bad{border-color:var(--bad);background:#fdf1ee}
+.gcs span{display:block;font-size:12px;font-weight:700;color:var(--soft);text-transform:uppercase}.gcs b{font-size:19px}.gcs em{display:block;font-style:normal;font-size:13px}.gcs small{color:var(--soft)}
