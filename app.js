@@ -3311,7 +3311,7 @@ async function sbSend(pid){const p=P(pid),ph=waNum(p.phone);if(!ph||ph.length<12
    5 minutes and when it comes back into view. When a newer version is out it shows a bar with a
    Refresh button, and refreshes by itself when it is safe: no form or dialog open, nothing being typed, and either the tab
    has just come back into view or no one has touched it for 2 minutes. */
-const APPV="20261224092826";
+const APPV="20261224102418";
 let UPD_NEW=false,UPD_ACT=Date.now();
 ["pointerdown","keydown","wheel","touchstart"].forEach(e=>addEventListener(e,()=>{UPD_ACT=Date.now()},{passive:true,capture:true}));
 async function updCheck(){if(UPD_NEW||APPV.startsWith("__"))return;try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();if(j&&j.v&&j.v!==APPV){UPD_NEW=true;updBar();updTry(false)}}catch(e){}}
@@ -3485,7 +3485,8 @@ function invColFor(t,cols){const isNum=/^[\d.,+\-%]+$/.test(t.s);const pos=isNum
 function invParse(lines,opt={}){const H0=invFindHeader(lines),H=H0||(opt.H?{i:-1,cols:opt.H.cols}:null);const res={rows:[],warn:[],inv:"",date:"",gstins:[],text:lines.map(l=>l.toks.map(t=>t.s).join("  ")).join("\n")};
  const txt=res.text;let m;
  res.gstins=[...new Set(txt.toUpperCase().match(/\b\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]\b/g)||[])];
- if((m=txt.match(/(?:invoice|inv|bill)\s*(?:no|number|#)?\.?\s*[:\-]?\s*([A-Z0-9][A-Z0-9\/\-]{2,20})/i)))res.inv=m[1];
+ for(const mm of txt.matchAll(/\b(?:invoice|inv|bill)\s*(?:(?:no|number|#)\.?\s*[:\-]?|[:\-])\s*([A-Z0-9][A-Z0-9\/\-]{2,20})/gi))if(/\d/.test(mm[1])){res.inv=mm[1];break}
+ if(!res.inv&&(m=txt.match(/\b(?:invoice|inv|bill)\s+([A-Z]{0,6}[\/\-]?\d[A-Z0-9\/\-]{1,19})/i)))res.inv=m[1];
  if((m=txt.match(/(?:invoice|inv|bill)?\s*date\s*[:\-]?\s*(\d{1,2})[\/\-.](\d{1,2}|[a-z]{3})[\/\-.](\d{2,4})/i))||(m=txt.match(/\b(\d{1,2})[\/\-.](\d{1,2})[\/\-.](20\d{2})\b/))){
   let dd=+m[1],mm=isNaN(+m[2])?MON[m[2].toLowerCase()]:+m[2],yy=+m[3];if(yy<100)yy+=2000;if(mm>=1&&mm<=12&&dd>=1&&dd<=31)res.date=`${yy}-${String(mm).padStart(2,"0")}-${String(dd).padStart(2,"0")}`}
  if(!H){res.warn.push("Couldn't find the medicine table (column names such as Batch, Exp, Qty, MRP).");return res}
@@ -3513,7 +3514,39 @@ function invParse(lines,opt={}){const H0=invFindHeader(lines),H=H0||(opt.H?{i:-1
 const invNorm=s=>String(s||"").toLowerCase().replace(/\b(tab|tabs|tablet|tablets|cap|caps|capsule|syp|syrup|susp|suspension|inj|injection|drops?|oint|ointment|cream|gel)\b/g," ").replace(/[^a-z0-9]/g,"");
 function invMatch(name,names){const n=invNorm(name);if(!n)return null;const ex=names.find(x=>x.toLowerCase()===String(name).toLowerCase());if(ex)return ex;
  const hit=names.filter(x=>invNorm(x)===n);return hit.length===1?hit[0]:null}
-if(typeof module!=="undefined")module.exports={invLines,invParse,invExp,invMatch,invFindHeader};
+
+/* Seller (distributor) details from the top of the invoice: name, GSTIN, drug licence, phone, address, email */
+const INV_GSTRE=/\b\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]\b/g;
+const INV_BUY=/^(?:bill(?:ed)?\s*to|buyer|party(?:\s*name)?|customer|consignee|ship(?:ped)?\s*to|sold\s*to|deliver(?:y|ed)?\s*to|to\b|purchaser|recipient|details\s*of\s*(?:receiver|buyer|recipient))/i;
+const INV_TITLE=/^(?:\(?\s*(?:tax|gst|retail|sales|credit|cash|debit)?\s*(?:invoice|memo|bill)\b|original|duplicate|triplicate|for\s*(?:recipient|buyer|transporter)|copy\b|bill\s*of\s*supply|e-?way|irn\b|ack|page\s*\d)/i;
+const INV_LABEL=/\b(?:gst(?:in|\s*no)?|d\.?\s*l\.?(?:\s*no)?|drug\s*lic|lic(?:en[cs]e)?\s*no|ph(?:one)?|mob(?:ile)?|tel|cell|contact|e-?mail|invoice|inv\s*no|bill\s*no|date|pan|fssai|state\s*code|cin|irn|due|page|place\s*of\s*supply|salesman|route|order)\b\s*[.:\-#]?/i;
+function invSeller(lines,opt={}){const own=(opt.own||[]).filter(Boolean).map(g=>String(g).toUpperCase().replace(/\s/g,""));
+ const hi=(invFindHeader(lines)||{i:Math.min(lines.length,30)}).i;const R=lines.slice(0,Math.max(0,hi));if(!R.length)return {};
+ const ownTok=t=>/teggi/i.test(t.s)||own.some(g=>t.s.toUpperCase().replace(/\s/g,"").includes(g));
+ let anc=null,ai=-1;R.forEach((l,i)=>{if(anc)return;const t=l.toks.find(t=>INV_BUY.test(t.s.trim())||/teggi/i.test(t.s));if(t){anc=t;ai=i}});
+ const maxX=Math.max(...R.flatMap(l=>l.toks.map(t=>t.x1)));let S;
+ if(anc&&anc.x0>maxX*0.35)S=R.map(l=>l.toks.filter(t=>t.x1<anc.x0-4));      // buyer box on the right: seller is the left side
+ else if(anc)S=R.slice(0,ai).map(l=>l.toks);                                    // buyer box below: seller is everything above it
+ else S=R.map(l=>l.toks);
+ const SL=S.map(ts=>ts.filter(t=>!ownTok(t)).map(t=>t.s.trim()).join("  ").trim()).filter(Boolean);
+ const all=R.map(l=>l.toks.map(t=>t.s).join("  ")),out={};
+ const st=SL.join("\n").toUpperCase(),g1=(st.match(INV_GSTRE)||[]).find(g=>!own.includes(g));
+ out.gstin=g1||(all.filter(x=>!/teggi/i.test(x)).join("\n").toUpperCase().match(INV_GSTRE)||[]).find(g=>!own.includes(g))||"";
+ const cut=v=>v.split(/\s{2,}(?=[A-Za-z])|\b(?:gst(?:in)?|ph(?:one)?|mob(?:ile)?|tel|e-?mail|fssai|pan|state|cin)\b\s*[.:\-]/i)[0].replace(/^[\s:.\-#]+|[\s,;:.\-]+$/g,"");
+ const dls=[];SL.forEach((x,i)=>{const m=x.match(/(?:\bd\.?\s*l\.?|\bdrug\s*lic(?:en[cs]e)?|\blic(?:en[cs]e)?)\s*(?:no\.?s?|number|#)?\s*[:.\-]?\s*(.*)/i);
+  if(m&&/\d/.test(m[1])){dls.push(cut(m[1]));const nx=SL[i+1]||"";if(/^\s*(?:2[01]\s*-?\s*[bcd]\b|form\s*2)/i.test(nx))dls.push(cut(nx))}});
+ if(!dls.length)SL.forEach(x=>{(x.match(/\b(?:20|21)\s*-?\s*[BCD]\s*[:\-]?\s*[A-Z0-9][A-Z0-9\/\-]{3,}/gi)||[]).forEach(v=>dls.push(v.trim()))});
+ out.dl=[...new Set(dls.filter(Boolean))].join(", ").slice(0,120);
+ const ph=SL.join("\n").match(/\b(?:ph(?:one)?|mob(?:ile)?|tel|cell|contact|whatsapp)\b\.?\s*(?:no\.?)?\s*[:.\-]?\s*(\+?\d[\d\s\-,\/]{8,})/i);
+ const digs=v=>{const d=(v||"").replace(/[^\d,\/]/g,"").split(/[,\/]/).filter(x=>x.length>=10);const c=d.map(x=>x.replace(/^(?:91|0)(?=\d{10}$)/,""));return d.find(x=>/^[6-9]\d{9}$/.test(x))||c.find(x=>/^[6-9]\d{9}$/.test(x))||c[0]||""};
+ out.phone=digs(ph&&ph[1])||((SL.join(" ").match(/(?<!\d)[6-9]\d{9}(?!\d)/)||[])[0])||"";
+ out.email=((SL.join(" ").match(/[\w.+-]+@[\w-]+\.[\w.]+/)||[])[0])||"";
+ let ni=-1;for(let i=0;i<SL.length;i++){const x=SL[i].split(/\s{2,}/)[0].replace(/^m\s*\/\s*s\.?\s*/i,"").trim();
+  if(x.replace(/[^a-z]/gi,"").length>=3&&!INV_TITLE.test(x)&&!INV_LABEL.test(x)&&!/^\d/.test(x)){out.name=x.replace(/\s+/g," ");ni=i;break}}
+ const ad=[];if(ni>=0)for(let i=ni+1;i<SL.length&&ad.length<3;i++){let x=SL[i];const lm=x.search(INV_LABEL);if(lm===0){if(ad.length)break;continue}
+  if(lm>0)x=x.slice(0,lm);x=x.replace(/\s{2,}/g," ").replace(/[\s,;:\-]+$/,"").trim();if(x&&!INV_TITLE.test(x)&&/[a-z]{3}/i.test(x))ad.push(x);if(lm>0)break}
+ out.addr=ad.join(", ");return out}
+if(typeof module!=="undefined")module.exports={invLines,invParse,invExp,invMatch,invFindHeader,invSeller};
 
 /* ---- Upload a distributor's PDF invoice → purchase form filled in (pharmacist checks and saves) ---- */
 let PDFJS=null;
@@ -3536,7 +3569,21 @@ async function invRead(file){if(file.size>15e6){toast("That file is too big for 
   ${dist?"":`<div class="bmsg y" style="margin-top:6px">Distributor not recognised${gs.length?" (GSTIN on the invoice: "+esc(gs.join(", "))+")":""}. Choose it below, or add it first in the Distributors tab and save its GSTIN, so next time it's picked by itself.</div>`}
   ${fresh.length?`<div class="s" style="margin-top:6px">New medicines (not yet in stock): ${fresh.map(esc).join(", ")}. If one is a medicine you already have under another name, change it to that name so the stock adds up.</div>`:""}
   ${warn.length?`<div class="bmsg y" style="margin-top:6px">${warn.slice(0,8).map(esc).join("<br>")}</div>`:""}</div>`;
- purForm(dist,{inv:head.inv||"",idate:head.date||today(),items,note})}
+ const pre={inv:head.inv||"",idate:head.date||today(),items,note};
+ if(!dist){const sel=invSeller(pages[0],{own:[S.phGstin,S.gstin]});if(sel.name||sel.gstin)return invDistForm(sel,pre)}
+ purForm(dist,pre)}
+/* New distributor filled from the invoice; after saving, the purchase form opens with that distributor */
+function invDistForm(sel,pre){const ds=all("dists").sort((a,b)=>a.name.localeCompare(b.name));
+ pre={...pre,note:pre.note.replace(/<div class="bmsg y" style="margin-top:6px">Distributor not recognised[\s\S]*?<\/div>/,"")};
+ const dn=x=>String(x||"").toLowerCase().replace(/m\s*\/\s*s\.?|[^a-z0-9]/g,""),near=sel.name?ds.find(d=>dn(d.name)===dn(sel.name)):null;
+ form({t:"New distributor (read from the invoice)",ok:"Save and continue",v:{name:sel.name||"",gstin:sel.gstin||"",dl:sel.dl||"",phone:sel.phone||"",addr:sel.addr||"",days:30},
+  f:[{t:"html",k:"dnote",w:1,h:`<div class="s">This distributor isn't in your list yet. These details were read from the invoice: check them, correct anything wrong, then save. Next time their invoices will be recognised by the GSTIN.</div>${near?`<div class="bmsg y" style="margin-top:6px">You already have <b>${esc(near.name)}</b>. If it's the same one, use the button below instead.</div>`:""}${ds.length?`<div style="margin-top:6px"><button type="button" class="btn" data-f="old">Already in my list: choose it</button></div>`:""}`},
+   {k:"name",l:"Name",req:1,w:1},{k:"gstin",l:"GSTIN"},{k:"dl",l:"Drug licence no."},{k:"phone",l:"Phone",t:"tel"},{k:"rep",l:"Salesman / contact"},{k:"addr",l:"Address",w:1},{k:"days",l:"Credit days",t:"num",hint:"Days allowed to pay this distributor's bills"}],
+  act:(f,r,d,shut)=>{if(f==="old"){shut();purForm("",pre)}},
+  save:async r=>{const g=String(r.gstin||"").toUpperCase().replace(/\s/g,"");if(g&&!/^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(g))return "The GSTIN doesn't look right (15 characters, like 29ABCDE1234F1Z5). Correct it or leave it empty.";
+   const same=all("dists").find(x=>x.name.trim().toLowerCase()===r.name.trim().toLowerCase()||(g&&String(x.gstin||"").toUpperCase().replace(/\s/g,"")===g));
+   let id;if(same){id=same.id;if(g&&!same.gstin)await mut("dists",id,d=>{d.gstin=g})}else{id=await put("dists",{...r,name:r.name.trim(),gstin:g,days:num(r.days)});toast("Distributor saved")}
+   setTimeout(()=>purForm(id,pre),0)}})}
 
 /* ---- Distributors: statement (filled from invoices, payments and returns), payment due dates and
    overdue alerts, and near-expiry stock grouped by the distributor it came from, ready to return. ---- */
