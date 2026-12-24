@@ -3311,7 +3311,7 @@ async function sbSend(pid){const p=P(pid),ph=waNum(p.phone);if(!ph||ph.length<12
    5 minutes and when it comes back into view. When a newer version is out it shows a bar with a
    Refresh button, and refreshes by itself when it is safe: no form or dialog open, nothing being typed, and either the tab
    has just come back into view or no one has touched it for 2 minutes. */
-const APPV="20261224102418";
+const APPV="20261224110134";
 let UPD_NEW=false,UPD_ACT=Date.now();
 ["pointerdown","keydown","wheel","touchstart"].forEach(e=>addEventListener(e,()=>{UPD_ACT=Date.now()},{passive:true,capture:true}));
 async function updCheck(){if(UPD_NEW||APPV.startsWith("__"))return;try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();if(j&&j.v&&j.v!==APPV){UPD_NEW=true;updBar();updTry(false)}}catch(e){}}
@@ -3449,7 +3449,7 @@ const INV_COLS=[
  ["cgst",/^c\.?\s?gst/i],["sgst",/^s\.?\s?gst/i],["igst",/^i\.?\s?gst/i],
  ["gst",/^(gst|tax\s?%|tax$|vat)/i],
  ["amount",/^(amount|amt|value|net\s?amt|net\s?value|total)/i],
- ["hsn",/^hsn/i],["pack",/^(pack|pkg|packing|unit$|uom)/i],["mfr",/^(mfg|mfr|company|co\.$|make)/i]];
+ ["hsn",/^hsn/i],["gst",/^%$/],["pack",/^(pack|pkg|packing|unit$|uom)/i],["mfr",/^(mfg|mfr|company|co\.$|make)/i]];
 const INV_STOP=/^(sub\s?total|grand\s?total|total|gross|net\s?amount|net\s?payable|taxable|amount\s?in\s?words|rupees|less\s|add\s|round|e\.\s?&\s?o\.?\s?e|declaration|terms)/i;
 const invNum=s=>{const m=String(s??"").replace(/,/g,"").match(/-?\d+(\.\d+)?/);return m?parseFloat(m[0]):NaN};
 const MON={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
@@ -3474,29 +3474,45 @@ function invHeaderOf(line){const cols=[];for(const t of line.toks){const parts=t
 function invFindHeader(lines){let best=null;lines.forEach((l,i)=>{const cols=invHeaderOf(l);const key=["batch","exp","qty","mrp"].filter(k=>cols.some(c=>c.k===k)).length;
   if(cols.length>=4&&key>=2&&(!best||cols.length>best.cols.length))best={i,cols}});
  if(!best)return null;
- const nx=lines[best.i+1];if(nx){const more=invHeaderOf(nx).filter(c=>!best.cols.some(b=>b.k===c.k));const nums=nx.toks.filter(t=>/\d/.test(t.s)&&!/%/.test(t.s)).length;if(more.length>=1&&nums<=1){best.cols.push(...more);best.i++}}
+ // headings split over 2–3 rows (e.g. QUANTITY above BILLED | DISC., or Mfr./Exp. printed a little lower): merge nearby word-only rows
+ const y0=lines[best.i].y;let last=best.i;for(let j=Math.max(0,best.i-2);j<=Math.min(lines.length-1,best.i+3);j++){if(j===best.i)continue;const l=lines[j];if(Math.abs(l.y-y0)>16)continue;
+  const nums=l.toks.filter(t=>/\d/.test(t.s)&&!/%/.test(t.s)).length;if(nums>1)continue;const hc=invHeaderOf(l);if(!hc.length)continue;
+  // under a QUANTITY heading, "DISC." next to BILLED means free quantity (Marg-style bills)
+  const q=hc.find(c=>c.k==="qty"),dc=hc.find(c=>c.k==="disc");if(q&&dc&&dc.x0>q.x0&&dc.x0-q.x1<40&&!hc.some(c=>c.k==="free"))dc.k="free";
+  for(const c of hc){if(c.k==="amount"&&best.cols.some(b=>b.k==="amount"))c.k="taxamt";if(!best.cols.some(b=>b.k===c.k))best.cols.push(c)}if(j>last)last=j}
+ best.i=last;const gp=best.cols.find(c=>c.k==="gst");if(gp)best.cols=best.cols.filter(c=>!(/^[cis]gst$/.test(c.k)&&Math.abs(c.x0-gp.x0)<40));
  best.cols.sort((a,b)=>a.x0-b.x0);if(!best.cols.some(c=>c.k==="name")){const first=best.cols[0];best.cols.unshift({k:"name",x0:-1e4,x1:first.x0-2})}
  return best}
 
 /* which column a piece of text belongs to: columns run from one heading's left edge to the next one's.
    Numbers are usually right-aligned, so they are placed by their right edge; other text by its left edge. */
-function invColFor(t,cols){const isNum=/^[\d.,+\-%]+$/.test(t.s);const pos=isNum?t.x1-2:t.x0+3;let k=cols[0].k;for(const c of cols){if(c.x0<=pos)k=c.k;else break}return k}
+function invColFor(t,cols){const isNum=/^[\d.,+\-%]+$/.test(t.s);const pos=isNum?t.x1-2:t.x0+3;let k=cols[0].k;for(const c of cols){if(c.x0<=pos)k=c.k;else break}
+ if(!isNum){let best=-1;cols.forEach((c,i)=>{const e=i+1<cols.length?cols[i+1].x0:1e9,ov=Math.min(t.x1,e)-Math.max(t.x0,c.x0);if(ov>best+1){best=ov;k=c.k}})} // text: the column it overlaps most (headings are often centred)
+ return k}
 
+/* GSTINs in the text; scanned bills can mix up O/0, I/1, S/5, B/8, Z/2, so positions are corrected and the check digit tested */
+const INV_A="0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+function invGstOk(g){if(!/^\d{2}[A-Z]{5}\d{4}[A-Z][0-9A-Z]Z[0-9A-Z]$/.test(g))return false;let s=0;for(let i=0;i<14;i++){const p=INV_A.indexOf(g[i])*(i%2?2:1);s+=Math.floor(p/36)+p%36}return INV_A[(36-s%36)%36]===g[14]}
+function invGstins(txt){const D={O:"0",Q:"0",D:"0",I:"1",L:"1",S:"5",B:"8",Z:"2",G:"6"},Lt={0:"O",1:"I",5:"S",8:"B",2:"Z",6:"G"},out=[];
+ for(const m of String(txt).toUpperCase().matchAll(/(?<![A-Z0-9])[0-9OQDILSBZG]{2}[A-Z0-9]{5}[0-9OQDILSBZG]{4}[A-Z0-9][A-Z0-9][Z2][A-Z0-9](?![A-Z0-9])/g)){
+  const c=[...m[0]].map((ch,i)=>(i<2||(i>=7&&i<=10))?(D[ch]||ch):(i>=2&&i<=6||i===11)?(Lt[ch]||ch):i===13?"Z":ch).join("");
+  if(/^\d{2}[A-Z]{5}\d{4}[A-Z][0-9A-Z]Z[0-9A-Z]$/.test(c)&&!out.some(o=>o.g===c))out.push({g:c,ok:invGstOk(c)})}
+ return out}
 function invParse(lines,opt={}){const H0=invFindHeader(lines),H=H0||(opt.H?{i:-1,cols:opt.H.cols}:null);const res={rows:[],warn:[],inv:"",date:"",gstins:[],text:lines.map(l=>l.toks.map(t=>t.s).join("  ")).join("\n")};
  const txt=res.text;let m;
- res.gstins=[...new Set(txt.toUpperCase().match(/\b\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]\b/g)||[])];
+ res.gstins=invGstins(txt).map(o=>o.g);
  for(const mm of txt.matchAll(/\b(?:invoice|inv|bill)\s*(?:(?:no|number|#)\.?\s*[:\-]?|[:\-])\s*([A-Z0-9][A-Z0-9\/\-]{2,20})/gi))if(/\d/.test(mm[1])){res.inv=mm[1];break}
  if(!res.inv&&(m=txt.match(/\b(?:invoice|inv|bill)\s+([A-Z]{0,6}[\/\-]?\d[A-Z0-9\/\-]{1,19})/i)))res.inv=m[1];
  if((m=txt.match(/(?:invoice|inv|bill)?\s*date\s*[:\-]?\s*(\d{1,2})[\/\-.](\d{1,2}|[a-z]{3})[\/\-.](\d{2,4})/i))||(m=txt.match(/\b(\d{1,2})[\/\-.](\d{1,2})[\/\-.](20\d{2})\b/))){
   let dd=+m[1],mm=isNaN(+m[2])?MON[m[2].toLowerCase()]:+m[2],yy=+m[3];if(yy<100)yy+=2000;if(mm>=1&&mm<=12&&dd>=1&&dd<=31)res.date=`${yy}-${String(mm).padStart(2,"0")}-${String(dd).padStart(2,"0")}`}
  if(!H){res.warn.push("Couldn't find the medicine table (column names such as Batch, Exp, Qty, MRP).");return res}
- const cols=H.cols,rows=[];
- for(let i=H.i+1;i<lines.length;i++){const l=lines[i];const lineTxt=l.toks.map(t=>t.s).join(" ");if(INV_STOP.test(lineTxt.trim())||/\b(sub\s?total|grand\s?total)\b/i.test(lineTxt))break;
+ const cols=H.cols,rows=[];let lastY=null;
+ for(let i=H.i+1;i<lines.length;i++){const l=lines[i];const lineTxt=l.toks.map(t=>t.s).join(" ");if(INV_STOP.test(lineTxt.trim().replace(/^\d+\W*\s*/,""))||/\b(sub\s?total|grand\s?total)\b|\d\s*%\s*=/i.test(lineTxt))break;
   const cell={};for(const t of l.toks){const k=invColFor(t,cols);if(!k)continue;cell[k]=cell[k]?cell[k]+" "+t.s:t.s}
   const q=String(cell.qty||"");const hasQty=/\d/.test(q);
-  if(!hasQty){if(rows.length&&cell.name&&Object.keys(cell).every(k=>k==="name"||k==="mfr"||k==="pack"))rows[rows.length-1].name+=" "+cell.name;continue}
-  rows.push(cell)}
- for(const c of rows){const r={};r.name=String(c.name||"").replace(/^\d+[.)]?\s+/,"").replace(/\s+/g," ").trim();r.batch=String(c.batch||"").split(/\s+/)[0]||"";
+  if(!hasQty){if(rows.length&&cell.name&&lastY!==null&&lastY-l.y<=13&&String(cell.name).length<=40&&Object.keys(cell).every(k=>k==="name"||k==="mfr"||k==="pack"))rows[rows.length-1].name+=" "+cell.name;continue}
+  rows.push(cell);lastY=l.y}
+ for(const c of rows){const r={};r.name=String(c.name||"").replace(/^\d+[.)]?\s+/,"").replace(/\s+/g," ").trim();r.batch=(String(c.batch||"").split(/\s+/)[0]||"").replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g,"");if(!/[A-Za-z0-9]{2}/.test(r.batch))r.batch="";
   r.exp=invExp(c.exp);let qs=String(c.qty||"");let fm=qs.match(/^\s*([\d.]+)\s*\+\s*([\d.]+)/);r.qty=fm?+fm[1]:invNum(qs);r.free=fm?+fm[2]:(isNaN(invNum(c.free))?0:invNum(c.free));
   r.mrp=invNum(c.mrp);r.rate=invNum(c.ptr);if(isNaN(r.rate))r.rate=invNum(c.pts);r.disc=invNum(c.disc);if(isNaN(r.disc)||r.disc>100)r.disc=0;
   let g=NaN;if(c.cgst||c.sgst){const a=invNum(c.cgst),b=invNum(c.sgst);if(!isNaN(a)&&a<=14)g=a+(isNaN(b)?a:b)}if(isNaN(g)&&c.igst){const a=invNum(c.igst);if(a<=28)g=a}
@@ -3504,6 +3520,7 @@ function invParse(lines,opt={}){const H0=invFindHeader(lines),H=H0||(opt.H?{i:-1
   const amt=invNum(c.amount);if(isNaN(r.rate)&&!isNaN(amt)&&r.qty>0)r.rate=Math.round(amt/r.qty/(1-(r.disc||0)/100)*100)/100;
   r.gst=isNaN(g)?(opt.gst??5):[0,5,12,18,28].reduce((a,b)=>Math.abs(b-g)<Math.abs(a-g)?b:a,0);
   if(!r.name||!(r.qty>0))continue;
+  if(!(r.mrp>0)&&!(r.rate>0)&&!r.batch){res.warn.push(`Left out "${r.name}": no price or batch (looks like a free item or a charge).`);continue}
   const miss=[!r.batch&&"batch",!r.exp&&"expiry",!(r.mrp>0)&&"MRP",isNaN(r.rate)&&"rate"].filter(Boolean);if(miss.length)res.warn.push(`${r.name}: check ${miss.join(", ")}`);
   if(isNaN(r.mrp))r.mrp="";if(isNaN(r.rate))r.rate="";
   res.rows.push(r)}
@@ -3530,9 +3547,9 @@ function invSeller(lines,opt={}){const own=(opt.own||[]).filter(Boolean).map(g=>
  else S=R.map(l=>l.toks);
  const SL=S.map(ts=>ts.filter(t=>!ownTok(t)).map(t=>t.s.trim()).join("  ").trim()).filter(Boolean);
  const all=R.map(l=>l.toks.map(t=>t.s).join("  ")),out={};
- const st=SL.join("\n").toUpperCase(),g1=(st.match(INV_GSTRE)||[]).find(g=>!own.includes(g));
- out.gstin=g1||(all.filter(x=>!/teggi/i.test(x)).join("\n").toUpperCase().match(INV_GSTRE)||[]).find(g=>!own.includes(g))||"";
- const cut=v=>v.split(/\s{2,}(?=[A-Za-z])|\b(?:gst(?:in)?|ph(?:one)?|mob(?:ile)?|tel|e-?mail|fssai|pan|state|cin)\b\s*[.:\-]/i)[0].replace(/^[\s:.\-#]+|[\s,;:.\-]+$/g,"");
+ const g1=invGstins(SL.join("\n")).find(o=>!own.includes(o.g))||invGstins(all.filter(x=>!/teggi/i.test(x)).join("\n")).find(o=>!own.includes(o.g));
+ out.gstin=g1?g1.g:"";out.gstOk=g1?g1.ok:true;
+ const cut=v=>v.split(/\s{2,}(?=[A-Za-z])|\b(?:gst(?:in)?|ph(?:one)?|mob(?:ile)?|tel|e-?mail|fssai|pan|state|cin)\b\s*[.:\-]/i)[0].replace(/^[\s:;.,\-#]+|[\s,;:.\-]+$/g,"");
  const dls=[];SL.forEach((x,i)=>{const m=x.match(/(?:\bd\.?\s*l\.?|\bdrug\s*lic(?:en[cs]e)?|\blic(?:en[cs]e)?)\s*(?:no\.?s?|number|#)?\s*[:.\-]?\s*(.*)/i);
   if(m&&/\d/.test(m[1])){dls.push(cut(m[1]));const nx=SL[i+1]||"";if(/^\s*(?:2[01]\s*-?\s*[bcd]\b|form\s*2)/i.test(nx))dls.push(cut(nx))}});
  if(!dls.length)SL.forEach(x=>{(x.match(/\b(?:20|21)\s*-?\s*[BCD]\s*[:\-]?\s*[A-Z0-9][A-Z0-9\/\-]{3,}/gi)||[]).forEach(v=>dls.push(v.trim()))});
@@ -3543,41 +3560,64 @@ function invSeller(lines,opt={}){const own=(opt.own||[]).filter(Boolean).map(g=>
  out.email=((SL.join(" ").match(/[\w.+-]+@[\w-]+\.[\w.]+/)||[])[0])||"";
  let ni=-1;for(let i=0;i<SL.length;i++){const x=SL[i].split(/\s{2,}/)[0].replace(/^m\s*\/\s*s\.?\s*/i,"").trim();
   if(x.replace(/[^a-z]/gi,"").length>=3&&!INV_TITLE.test(x)&&!INV_LABEL.test(x)&&!/^\d/.test(x)){out.name=x.replace(/\s+/g," ");ni=i;break}}
+ // big fancy titles often OCR badly: fall back to the signature line "For XYZ PVT. LTD." near the bottom
+ const bad=n=>!n||/[=_~"|\\{}<>^*]/.test(n)||n.replace(/[^A-Za-z]/g,"").length<4||n.replace(/[A-Za-z .&,'()\-]/g,"").length>n.length*0.15;
+ if(opt.all){const nz=v=>String(v||"").toLowerCase().replace(/[^a-z0-9]/g,"");for(const l of opt.all){const x=l.toks.map(t=>t.s).join(" ").trim(),m=x.match(/(?:^|\s)for\s+(?:m\s*\/\s*s\.?\s*)?([A-Z][A-Za-z0-9&.,'() \-]{3,60}?)\s*[.:]?$/i);
+  if(m&&!/teggi/i.test(m[1])&&!bad(m[1])&&/[A-Z]{3}/.test(m[1])){const sig=m[1].replace(/\s+/g," ").trim();if(bad(out.name)||(nz(sig).length>nz(out.name).length&&nz(out.name).length>=4&&nz(sig).includes(nz(out.name))))out.name=sig;break}}}
  const ad=[];if(ni>=0)for(let i=ni+1;i<SL.length&&ad.length<3;i++){let x=SL[i];const lm=x.search(INV_LABEL);if(lm===0){if(ad.length)break;continue}
-  if(lm>0)x=x.slice(0,lm);x=x.replace(/\s{2,}/g," ").replace(/[\s,;:\-]+$/,"").trim();if(x&&!INV_TITLE.test(x)&&/[a-z]{3}/i.test(x))ad.push(x);if(lm>0)break}
+  if(lm>0)x=x.slice(0,lm);x=x.replace(/\s{2,}/g," ").replace(/[\s,;:\-]+$/,"").trim();if(x&&!INV_TITLE.test(x)&&/[a-z]{3}/i.test(x)&&!/certified|\biso\b|web\s*site|www\.|compan[a-z]*\)/i.test(x)&&x.replace(/[A-Za-z0-9 ,.\-\/#()&:']/g,"").length===0&&!/^\(/.test(x))ad.push(x);if(lm>0)break}
  out.addr=ad.join(", ");return out}
-if(typeof module!=="undefined")module.exports={invLines,invParse,invExp,invMatch,invFindHeader,invSeller};
+if(typeof module!=="undefined")module.exports={invLines,invParse,invExp,invMatch,invFindHeader,invSeller,invGstins,invGstOk};
 
 /* ---- Upload a distributor's PDF invoice → purchase form filled in (pharmacist checks and saves) ---- */
 let PDFJS=null;
 async function invPdfLib(){if(PDFJS)return PDFJS;await new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";s.onload=ok;s.onerror=()=>no(new Error("pdf reader"));document.head.appendChild(s)});
  PDFJS=window.pdfjsLib;PDFJS.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";return PDFJS}
+/* Scanned / picture PDFs (e.g. Marg bills printed through "Microsoft Print to PDF"): read the page image with OCR (tesseract.js, runs on this computer, no AI service) */
+let TESS=null;
+async function invOcrLib(){if(TESS)return TESS;await new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";s.onload=ok;s.onerror=()=>no(new Error("ocr"));document.head.appendChild(s)});TESS=window.Tesseract;return TESS}
+async function invOcrPages(doc){const T=await invOcrLib(),w=await T.createWorker("eng",1);await w.setParameters({tessedit_pageseg_mode:"4",preserve_interword_spaces:"1"});const out=[];
+ try{for(let p=1;p<=Math.min(doc.numPages,6);p++){toast(`Reading scanned page ${p} of ${Math.min(doc.numPages,6)}… (about 10 seconds a page)`);
+  const pg=await doc.getPage(p),sc=300/72,vp=pg.getViewport({scale:sc}),cv=document.createElement("canvas");cv.width=Math.ceil(vp.width);cv.height=Math.ceil(vp.height);
+  const cx=cv.getContext("2d");cx.fillStyle="#fff";cx.fillRect(0,0,cv.width,cv.height);await pg.render({canvasContext:cx,viewport:vp}).promise;invClean(cx,cv.width,cv.height);
+  const {data}=await w.recognize(cv);const H=cv.height;
+  out.push(invLines((data.words||[]).filter(x=>!/^[|\[\]{}_]+$/.test(x.text)).map(x=>({str:x.text.replace(/^[|\[\]]+|[|\[\]]+$/g,""),x:x.bbox.x0/sc,y:(H-(x.bbox.y0+x.bbox.y1)/2)/sc,w:(x.bbox.x1-x.bbox.x0)/sc})).filter(x=>x.str)))}}
+ finally{await w.terminate()}return out}
+/* black & white, and wipe table grid lines (long straight runs) and coloured header backgrounds: OCR reads boxed bills much better */
+function invClean(cx,W,H){const im=cx.getImageData(0,0,W,H),p=im.data,n=W*H,d=new Uint8Array(n),rm=new Uint8Array(n);
+ for(let i=0;i<n;i++){const j=i*4;d[i]=(p[j]*299+p[j+1]*587+p[j+2]*114)/1000<160?1:0}
+ for(let x=0;x<W;x++){let y=0;while(y<H){if(d[y*W+x]){const s=y;while(y<H&&d[y*W+x])y++;if(y-s>=50)for(let k=s;k<y;k++)rm[k*W+x]=1}else y++}}
+ for(let y=0;y<H;y++){const o=y*W;let x=0;while(x<W){if(d[o+x]){const s=x;while(x<W&&d[o+x])x++;if(x-s>=120)for(let k=s;k<x;k++)rm[o+k]=1}else x++}}
+ for(let i=0;i<n;i++){const v=d[i]&&!rm[i]?0:255,j=i*4;p[j]=p[j+1]=p[j+2]=v;p[j+3]=255}cx.putImageData(im,0,0)}
 function purPdf(){const i=document.createElement("input");i.type="file";i.accept="application/pdf,.pdf";i.onchange=()=>{if(i.files[0])invRead(i.files[0])};i.click()}
 async function invRead(file){if(file.size>15e6){toast("That file is too big for an invoice (over 15 MB).");return}
- toast("Reading "+file.name+"…");let res,pages=[];
- try{const lib=await invPdfLib();const doc=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
+ toast("Reading "+file.name+"…");let res,pages=[],doc,ocr=false;
+ try{const lib=await invPdfLib();doc=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
   for(let p=1;p<=Math.min(doc.numPages,20);p++){const pg=await doc.getPage(p);const tc=await pg.getTextContent();pages.push(invLines(tc.items.map(x=>({str:x.str,x:x.transform[4],y:x.transform[5],w:x.width}))))}}
  catch(e){toast("Couldn't open this PDF. Enter the invoice by hand.");return}
- if(!pages.some(l=>l.length)){toast("This PDF has no text (it's a scan or photo). Enter the invoice by hand.");purForm();return}
- let H=null,rows=[],warn=[],head=null;for(const L of pages){const r=invParse(L,{gst:S.phGst??5,H});if(!head)head=r;if(r.H)H=r.H;rows.push(...r.rows);warn.push(...r.warn.filter(w=>!/couldn't find the medicine table/i.test(w)||!rows.length))}
- if(!rows.length){toast("Couldn't find the medicines in this PDF. Enter it by hand, and send the PDF to Claude to add this layout.");purForm();return}
+ const parseAll=P=>{let H=null,rows=[],warn=[],head=null;for(const L of P){const r=invParse(L,{gst:S.phGst??5,H});if(!head)head=r;if(r.H)H=r.H;rows.push(...r.rows);warn.push(...r.warn.filter(w=>!/couldn't find the medicine table|no medicine lines could be read/i.test(w)))}return {rows,warn,head}};
+ let {rows,warn,head}=parseAll(pages);const chars=pages.flat().reduce((n,l)=>n+l.toks.reduce((m,t)=>m+t.s.length,0),0);
+ if(!rows.length&&chars<400){ocr=true;try{pages=await invOcrPages(doc);({rows,warn,head}=parseAll(pages))}catch(e){toast("Couldn't read this scanned PDF (no internet, or the reader didn't load). Enter it by hand.");return}}
+ if(!rows.length){toast(ocr?"This is a scanned bill and the medicine table couldn't be read. Enter it by hand, and send the PDF to Claude.":"Couldn't find the medicines in this PDF. Enter it by hand, and send the PDF to Claude to add this layout.");
+  const sel=invSeller(pages[0]||[],{own:[S.phGstin,S.gstin],all:pages.flat()});if(!all("dists").length&&(sel.name||sel.gstin))return invDistForm(sel,{inv:head.inv||"",idate:head.date||today(),note:""});purForm();return}
  const ds=all("dists"),gs=head.gstins||[];let dist="";for(const g of gs){const d=ds.find(d=>d.gstin&&String(d.gstin).toUpperCase().replace(/\s/g,"")===g);if(d){dist=d.id;break}}
  if(!dist){const top=pages[0].slice(0,12).map(l=>l.toks.map(t=>t.s).join(" ")).join(" ").toLowerCase();dist=(ds.find(d=>d.name&&top.includes(d.name.toLowerCase()))||{}).id||""}
  const names=[...new Set([...all("stock").map(s=>s.name),...(S.meds||[]).map(m=>[m.type,m.brand,m.strength].filter(Boolean).join(" "))])],fresh=[];
  const items=rows.map(r=>{const m=invMatch(r.name,names);if(!m)fresh.push(r.name);return {name:m||r.name,batch:r.batch,exp:r.exp,qty:r.qty,free:r.free||"",rate:r.rate,disc:r.disc||"",gst:String(r.gst),mrp:r.mrp}});
  const note=`<div class="card" style="margin:0 0 8px"><b>Read from ${esc(file.name)}: ${items.length} line${items.length>1?"s":""}.</b> Check every line against the invoice before saving: batch, expiry, quantity, free, rate and MRP.
+  ${ocr?`<div class="bmsg y" style="margin-top:6px">This PDF is a picture (scanned/printed as image), so it was read letter by letter. Look extra carefully at <b>batch numbers</b> (0/O, 1/I, 5/S, 8/B mix-ups).</div>`:""}
   ${dist?"":`<div class="bmsg y" style="margin-top:6px">Distributor not recognised${gs.length?" (GSTIN on the invoice: "+esc(gs.join(", "))+")":""}. Choose it below, or add it first in the Distributors tab and save its GSTIN, so next time it's picked by itself.</div>`}
   ${fresh.length?`<div class="s" style="margin-top:6px">New medicines (not yet in stock): ${fresh.map(esc).join(", ")}. If one is a medicine you already have under another name, change it to that name so the stock adds up.</div>`:""}
   ${warn.length?`<div class="bmsg y" style="margin-top:6px">${warn.slice(0,8).map(esc).join("<br>")}</div>`:""}</div>`;
  const pre={inv:head.inv||"",idate:head.date||today(),items,note};
- if(!dist){const sel=invSeller(pages[0],{own:[S.phGstin,S.gstin]});if(sel.name||sel.gstin)return invDistForm(sel,pre)}
+ if(!dist){const sel=invSeller(pages[0],{own:[S.phGstin,S.gstin],all:pages.flat()});if(sel.name||sel.gstin)return invDistForm(sel,pre)}
  purForm(dist,pre)}
 /* New distributor filled from the invoice; after saving, the purchase form opens with that distributor */
 function invDistForm(sel,pre){const ds=all("dists").sort((a,b)=>a.name.localeCompare(b.name));
- pre={...pre,note:pre.note.replace(/<div class="bmsg y" style="margin-top:6px">Distributor not recognised[\s\S]*?<\/div>/,"")};
+ pre={...pre,note:(pre.note||"").replace(/<div class="bmsg y" style="margin-top:6px">Distributor not recognised[\s\S]*?<\/div>/,"")};
  const dn=x=>String(x||"").toLowerCase().replace(/m\s*\/\s*s\.?|[^a-z0-9]/g,""),near=sel.name?ds.find(d=>dn(d.name)===dn(sel.name)):null;
  form({t:"New distributor (read from the invoice)",ok:"Save and continue",v:{name:sel.name||"",gstin:sel.gstin||"",dl:sel.dl||"",phone:sel.phone||"",addr:sel.addr||"",days:30},
-  f:[{t:"html",k:"dnote",w:1,h:`<div class="s">This distributor isn't in your list yet. These details were read from the invoice: check them, correct anything wrong, then save. Next time their invoices will be recognised by the GSTIN.</div>${near?`<div class="bmsg y" style="margin-top:6px">You already have <b>${esc(near.name)}</b>. If it's the same one, use the button below instead.</div>`:""}${ds.length?`<div style="margin-top:6px"><button type="button" class="btn" data-f="old">Already in my list: choose it</button></div>`:""}`},
+  f:[{t:"html",k:"dnote",w:1,h:`<div class="s">This distributor isn't in your list yet. These details were read from the invoice: check them, correct anything wrong, then save. Next time their invoices will be recognised by the GSTIN.</div>${sel.gstin&&sel.gstOk===false?`<div class="bmsg y" style="margin-top:6px">The GSTIN may be misread (its check digit doesn't match). Compare it with the bill.</div>`:""}${near?`<div class="bmsg y" style="margin-top:6px">You already have <b>${esc(near.name)}</b>. If it's the same one, use the button below instead.</div>`:""}${ds.length?`<div style="margin-top:6px"><button type="button" class="btn" data-f="old">Already in my list: choose it</button></div>`:""}`},
    {k:"name",l:"Name",req:1,w:1},{k:"gstin",l:"GSTIN"},{k:"dl",l:"Drug licence no."},{k:"phone",l:"Phone",t:"tel"},{k:"rep",l:"Salesman / contact"},{k:"addr",l:"Address",w:1},{k:"days",l:"Credit days",t:"num",hint:"Days allowed to pay this distributor's bills"}],
   act:(f,r,d,shut)=>{if(f==="old"){shut();purForm("",pre)}},
   save:async r=>{const g=String(r.gstin||"").toUpperCase().replace(/\s/g,"");if(g&&!/^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(g))return "The GSTIN doesn't look right (15 characters, like 29ABCDE1234F1Z5). Correct it or leave it empty.";
