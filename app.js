@@ -1101,7 +1101,7 @@ function drugList(){MEDM=medMaster();const mk=(id,L)=>{let x=document.getElement
  mk("dl_drugs",[...MEDM.keys()]);mk("dl_gen",V.map(o=>o.drug).sort());mk("dl_brand",V.map(o=>o.brand).sort());mk("dl_str",V.map(o=>o.strength).sort());mk("dl_dur",DUR0)}
 
 /* ---- views ---- */
-const NAVG=[["Overview",[["owner","My day (phone)"],["home","Dashboard"],["reports","Reports"]]],["Front desk",[["today","OPD & beds"],["wards","Bed board"],["ipdl","IPD list"],["patients","Patients"],["fups","Follow-ups"],["calls","Calls"],["vacc","Vaccines"],["closing","Close my shift"]]],["Services",[["lab","Lab"],["pharmacy","Pharmacy"],["money","Billing"],["tpa","TPA & schemes"],["refer","Referrals"],["replies","Approved replies"],["more","Records & tools"]]],["Administration",[["settings","Settings"],["users","Staff & roles"],["duty","Duty roster"],["whatsapp","WhatsApp reminders"],["pkgs","Packages"],["drs","Doctor details"],["backups","Backups"],["crit","Critical values"],["perms","Permissions"],["activity","Activity log"]]]];
+const NAVG=[["Overview",[["owner","My day (phone)"],["home","Dashboard"],["reports","Reports"]]],["Front desk",[["today","OPD & beds"],["wards","Bed board"],["ipdl","IPD list"],["patients","Patients"],["fups","Follow-ups"],["calls","Calls"],["vacc","Vaccines"],["closing","Close my shift"]]],["Services",[["lab","Lab"],["pharmacy","Pharmacy"],["money","Billing"],["tpa","TPA & schemes"],["refer","Referrals"],["replies","Approved replies"],["more","Records & tools"]]],["Administration",[["settings","Settings"],["users","Staff & roles"],["duty","Duty & attendance"],["whatsapp","WhatsApp reminders"],["pkgs","Packages"],["drs","Doctor details"],["backups","Backups"],["crit","Critical values"],["perms","Permissions"],["activity","Activity log"]]]];
 const VNEED={settings:"admin",dstmt:"pharmacy",closing:"billing",owner:"admin",fups:"frontdesk",calls:"frontdesk",vacc:"vaccines",lab:"lab",pharmacy:"pharmacy",money:"billing",refer:"referrals",users:"admin",perms:"admin",activity:"admin",duty:"admin",whatsapp:"admin",tpa:"billing",pkgs:"admin",drs:"admin",backups:"admin",crit:"admin",reports:"reports"};
 const viewOk=v=>!VNEED[v]||can(VNEED[v]);
 const TITLE=Object.fromEntries(NAVG.flatMap(g=>g[1]));TITLE.pt="Patient";
@@ -2424,12 +2424,12 @@ function doseEdit(g){const D=g?dosesFor(g):null;form({t:g?"Doses · "+g:"Add med
   const nS={...S,doses:nd};await db.doc("settings/main").set(nS);S=nS;DT=null;toast(regs.length?"Doses saved":"Removed from Dose master")}})}
 
 /* ---- Duty roster: Day 9 am-8 pm, Night 8 pm-9 am. Off duty = no access (enforced by the database). ---- */
-const DUTYL={free:"No limit",day:"Always day",roster:"Roster"},SHL={day:"Day",night:"Night",off:"Off"},SHC={day:"D",night:"N",off:"O"};
+const DUTYL={pick:"Chooses shift at sign-in",free:"No limit",day:"Always day",roster:"Roster"},SHL={day:"Day",night:"Night",off:"Off"},SHC={day:"D",night:"N",off:"O"};
 const DUTY={start:null,users:null,rows:null};
 let DUTYEND=null;
 async function dutyEndLoad(){if(!isAdmin())return;try{const {data}=await SB.from("duty").select("d").order("d",{ascending:false}).limit(1);DUTYEND=data&&data[0]?data[0].d:null;if(view==="home")render()}catch(e){}}
 async function dutyLoad(){const s=DUTY.start||(DUTY.start=today()),e=addD(s,14);
- const [u,r]=await Promise.all([SB.from("profiles").select("*").order("created_at"),SB.from("duty").select("*").gte("d",addD(s,-1))]);
+ const [u,r,pk]=await Promise.all([SB.from("profiles").select("*").order("created_at"),SB.from("duty").select("*").gte("d",addD(s,-1)),SB.from("shift_picks").select("*").gte("d",addD(today(),-6)).order("at",{ascending:false})]);DUTY.picks=pk&&!pk.error?pk.data||[]:null;
  if(u.error){toast(u.error.message);return}
  DUTY.users=(u.data||[]).filter(x=>x.role!=="admin"&&x.role!=="pending"&&x.active);
  DUTY.rows={};for(const x of (r.data||[]).filter(x=>x.d<=e))DUTY.rows[x.user_id+"|"+x.d]=x.shift;
@@ -2437,17 +2437,21 @@ async function dutyLoad(){const s=DUTY.start||(DUTY.start=today()),e=addD(s,14);
  if(view==="duty")render()}
 const dutyDays=()=>Array.from({length:15},(_,i)=>addD(DUTY.start,i));
 function dutyNow(u){if(u.duty_mode==="free")return "";if(u.duty_until&&new Date(u.duty_until)>new Date())return `<span class="tag g">Extra duty till ${esc(new Date(u.duty_until).toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"}))}</span>`;return ""}
+function pickSec(){const P=DUTY.picks;if(P==null)return "";const nm=id=>{const u=(DUTY.users||[]).find(x=>x.id===id);return u?(u.name||u.username||""):"Staff"},t=today(),tm=x=>new Date(x).toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"});
+ const by={};for(const x of P)(by[x.d]=by[x.d]||[]).push(x);const days=Object.keys(by).sort().reverse();
+ return `<p class="s" style="max-width:75ch">Staff choose <b>Day</b> (9 am – 8 pm) or <b>Night</b> (8 pm – 9 am) when they sign in. Access: Day 9:00 am – 8:15 pm, Night 8:00 pm – 9:15 am (15 minutes for handover), then it closes. Back-to-back shifts need your <b>Extra duty</b>.</p>
+ <h2 class="sec">Shifts chosen (attendance)</h2>${days.length?days.map(d=>`<div class="card" style="margin:6px 0"><b>${esc(d===t?"Today":fd(d))}</b>${["day","night"].map(sh=>{const L=by[d].filter(x=>x.shift===sh);return L.length?`<div style="margin-top:4px"><span class="tag ${sh==="day"?"y":"g"}">${sh==="day"?"Day":"Night"}</span> ${L.map(x=>esc(nm(x.user_id))+` <span class="s">signed in ${esc(tm(x.at))}</span>`).join(" · ")}</div>`:""}).join("")}</div>`).join(""):`<p class="s">No shifts chosen in the last 7 days.</p>`}`}
 function dutyView(){if(!DUTY.users)return `<h1 class="top">Duty roster</h1><p class="s">Loading…</p>`;
  const D=dutyDays(),t=today(),R=DUTY.users.filter(u=>u.duty_mode==="roster"),O=DUTY.users.filter(u=>u.duty_mode!=="roster");
  const cell=(u,d)=>{const v=DUTY.rows[u.id+"|"+d]||"";return `<td class="${d===t?"dt":""}"><select class="dsel ${v}" data-du="${u.id}" data-dd="${d}" data-o="${v}" aria-label="${esc(u.name)} ${d}"><option value=""${v?"":" selected"}>·</option>${["day","night","off"].map(k=>`<option value="${k}"${v===k?" selected":""}>${SHC[k]}</option>`).join("")}</select></td>`};
  const head=`<tr><th class="dn">Staff</th>${D.map(d=>{const x=parse(d);return `<th class="${d===t?"dt":""}">${x.toLocaleDateString("en-IN",{weekday:"short"}).slice(0,2)}<br>${x.getDate()}</th>`}).join("")}</tr>`;
  const row=u=>`<tr><td class="dn"><b>${esc(u.name||u.username||"")}</b><div class="s">${esc(ROLEL[u.role]||u.role)} ${dutyNow(u)}</div><select class="dfill" data-df="${u.id}" aria-label="Set all 15 days for ${esc(u.name)}"><option value="">Set all…</option><option value="day">All Day</option><option value="night">All Night</option><option value="off">All Off</option></select></td>${D.map(d=>cell(u,d)).join("")}</tr>`;
  const mode=u=>`<div class="row" style="align-items:center;border-bottom:1px solid #e6e6e6;padding:8px 0;flex-wrap:nowrap"><div class="sp"><b>${esc(u.name||u.username||"")}</b> <span class="s">${esc(ROLEL[u.role]||u.role)}</span> ${dutyNow(u)}</div><select class="dmode" style="width:auto;flex:0 0 auto" data-dm="${u.id}" aria-label="Duty type for ${esc(u.name)}">${Object.entries(DUTYL).map(([k,l])=>`<option value="${k}"${u.duty_mode===k?" selected":""}>${l}</option>`).join("")}</select>${btn("dExtra","Extra duty",u.id)}</div>`;
- return `<div class="row top"><h1 class="sp">Duty roster</h1>${btn("dSave","Save roster","","p")}</div>
- <p class="s" style="max-width:75ch"><b>D</b> Day 9 am – 8 pm · <b>N</b> Night 8 pm – 9 am · <b>O</b> Off. Staff can use the system only during their duty, with 30 minutes before and after for handover. Outside it they are fully blocked. A blank day (·) carries on the shift before it. You are never limited.</p>
- <div class="row">${btn("dPrev","◀ Previous 15 days")}<b class="sp" style="text-align:center">${esc(fd(D[0]))} – ${esc(fd(D[14]))}</b>${btn("dNext","Next 15 days ▶")}</div>
- ${R.length?`<div class="tw dgrid"><table>${head}${R.map(row).join("")}</table></div><div class="row" style="margin-top:8px">${btn("dSwap","Make next 15 days (swap Day ↔ Night)")}<span class="s">Copies this roster to the next 15 days with Day and Night swapped. Then change only the people who differ, and save.</span></div>`:`<p class="card">No staff on the roster yet. Set their duty type to <b>Roster</b> below.</p>`}
- <h2 class="sec">Duty type</h2><p class="s">Roster: follows the table above. Always day: 9 am – 8 pm every day. No limit: can sign in anytime. Extra duty lets someone in now for a few hours, for an emergency or a swapped shift.</p>
+ return `<div class="row top"><h1 class="sp">Duty and attendance</h1>${R.length?btn("dSave","Save roster","","p"):""}</div>${pickSec()}
+${R.length?` <p class="s" style="max-width:75ch"><b>D</b> Day 9 am – 8 pm · <b>N</b> Night 8 pm – 9 am · <b>O</b> Off. Staff can use the system only during their duty, with 30 minutes before and after for handover. Outside it they are fully blocked. A blank day (·) carries on the shift before it. You are never limited.</p>
+ <div class="row">${btn("dPrev","◀ Previous 15 days")}<b class="sp" style="text-align:center">${esc(fd(D[0]))} – ${esc(fd(D[14]))}</b>${btn("dNext","Next 15 days ▶")}</div>`:""}
+ ${R.length?`<div class="tw dgrid"><table>${head}${R.map(row).join("")}</table></div><div class="row" style="margin-top:8px">${btn("dSwap","Make next 15 days (swap Day ↔ Night)")}<span class="s">Copies this roster to the next 15 days with Day and Night swapped. Then change only the people who differ, and save.</span></div>`:``}
+ <h2 class="sec">Duty type</h2><p class="s"><b>Chooses shift at sign-in</b>: picks Day or Night when signing in and is blocked outside that shift. Roster: follows a roster table. Always day: 9 am – 8 pm every day. No limit: can sign in anytime. Extra duty lets someone in now for a few hours, for an emergency or a swapped shift.</p>
  ${DUTY.users.map(mode).join("")||`<p class="s">No staff yet.</p>`}`}
 document.addEventListener("change",async e=>{const x=e.target,m=document.querySelector("#main");if(!m||!m.contains(x))return;
   if(x.classList.contains("dsel")){x.className="dsel "+x.value;return}
@@ -3317,7 +3321,7 @@ async function sbSend(pid){const p=P(pid),ph=waNum(p.phone);if(!ph||ph.length<12
    5 minutes and when it comes back into view. When a newer version is out it shows a bar with a
    Refresh button, and refreshes by itself when it is safe: no form or dialog open, nothing being typed, and either the tab
    has just come back into view or no one has touched it for 2 minutes. */
-const APPV="20261224171806";
+const APPV="20261224172954";
 let UPD_NEW=false,UPD_ACT=Date.now();
 ["pointerdown","keydown","wheel","touchstart"].forEach(e=>addEventListener(e,()=>{UPD_ACT=Date.now()},{passive:true,capture:true}));
 async function updCheck(){if(UPD_NEW||APPV.startsWith("__"))return;try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();if(j&&j.v&&j.v!==APPV){UPD_NEW=true;updBar();updTry(false)}}catch(e){}}

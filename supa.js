@@ -232,6 +232,7 @@ window.DL = {
     let d = null;
     try { const r = await SB.rpc("my_duty"); d = r.data; } catch (e) {}
     if (!d || d.ok) return true;
+    if (d.mode === "pick") return pickScreen(d);
     const t = String(d.now || "").slice(0, 10), hm = String(d.now || "").slice(11, 16);
     let next = "";
     if (d.mode === "day") next = hm < "08:30" ? "today at 9 am" : "tomorrow at 9 am";
@@ -251,6 +252,24 @@ window.DL = {
     <p><b>Today:</b> ${d.mode === "day" ? SHT.day : (SHT[d.today] || "Not set")}</p>${next ? `<p><b>Your next duty:</b> ${next}</p>` : ""}
     <p class="s">If you are covering an emergency or a swapped shift, ask the administrator to allow extra duty, then tap Check again.</p>
     <div class="row" style="margin-top:16px"><button class="b p" id="again">Check again</button><button class="b" id="out">Sign out</button></div>`);
+    $("#again").onclick = start; $("#out").onclick = () => window.signOutNow();
+    return false;
+  }
+  // ---- staff who choose their shift at sign-in ----
+  function pickScreen(d) {
+    const hm = String(d.now || "").slice(11, 16), dayOk = hm >= "09:00" && hm <= "20:00", nightOk = hm >= "20:00" || hm <= "09:00";
+    const L = d.last ? (d.last.shift === "day" ? "Day" : "Night") + " shift of " + new Date(d.last.d + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : "";
+    const bt = (id, ok, t, h) => `<button class="b ${ok ? "p" : ""}" id="${id}" ${ok ? "" : "disabled"} style="flex:1;min-height:72px;font-size:19px;line-height:1.3">${t}<br><small style="font-weight:400">${h}</small></button>`;
+    show(`<h1>Which shift are you on?</h1><p>Choose your shift to open the hospital system. It stays open until 15 minutes after your shift ends (Day till 8:15 pm, Night till 9:15 am), then closes.</p>
+    <div class="row" style="gap:12px;margin:16px 0;flex-wrap:nowrap">${bt("pkD", dayOk, "Day", "9 am – 8 pm")}${bt("pkN", nightOk, "Night", "8 pm – 9 am")}</div>
+    ${!dayOk && !nightOk ? `<p>No shift can be chosen right now.</p>` : ""}${L ? `<p class="s">Your last shift: ${L}.</p>` : ""}
+    <p id="pkMsg" style="color:#b3261e;font-weight:600"></p>
+    <div class="row" style="margin-top:8px"><button class="b" id="again">Check again</button><button class="b" id="out">Sign out</button></div>`);
+    const go = async s => { const m = $("#pkMsg"); m.textContent = "Opening…"; let r = null; try { r = await SB.rpc("pick_shift", { p_shift: s }); } catch (e) {}
+      const dt = r && r.data; if (!dt || !dt.ok) { m.textContent = (dt && dt.msg) || (r && r.error && r.error.message) || "Could not open. Check the internet and try again."; return; }
+      start(); };
+    if (dayOk) $("#pkD").onclick = () => go("day");
+    if (nightOk) $("#pkN").onclick = () => go("night");
     $("#again").onclick = start; $("#out").onclick = () => window.signOutNow();
     return false;
   }
