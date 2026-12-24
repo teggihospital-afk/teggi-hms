@@ -3243,7 +3243,8 @@ function flCard(a,p){if(!flOn(a,p))return "";const f=(a.fluids||[]).slice(-1)[0]
  <p class="s">A guide based on Cloherty's Manual of Neonatal Care, 9th ed., Ch. 23. The treating doctor decides.</p></div>`}
 
 /* ---- Pharmacy alerts: dashboard banner, short-expiry warnings, reorder levels from sales ---- */
-function phAlerts(){const st=all("stock").filter(s=>num(s.qty)>0&&exp(s)!==null),ex=st.filter(s=>exp(s)<0),soon=st.filter(s=>exp(s)>=0&&exp(s)<=30),R=reorderRows();
+const PH_SOON=90; // warn about expiry 3 months ahead
+function phAlerts(){const st=all("stock").filter(s=>num(s.qty)>0&&exp(s)!==null),ex=st.filter(s=>exp(s)<0),soon=st.filter(s=>exp(s)>=0&&exp(s)<=PH_SOON),R=reorderRows();
  return {ex,exV:r2(ex.reduce((t,s)=>t+num(s.qty)*num(s.cost),0)),soon,out:R.filter(x=>x.o.q<=0),low:R.filter(x=>x.o.q>0)}}
 function phBanner(){const ph=isAdmin()||can("pharmacy"),dr=can("clinical");if(!ph&&!dr)return "";const a=phAlerts();
  const soon=[...a.soon].sort((x,y)=>exp(x)-exp(y)),n=a.ex.length+soon.length+a.out.length+a.low.length;if(!n&&!phDistLine(ph))return "";
@@ -3252,7 +3253,7 @@ function phBanner(){const ph=isAdmin()||can("pharmacy"),dr=can("clinical");if(!p
  return `<div class="card phst"><div class="row" style="align-items:center"><h2 class="sp" style="margin:0">Pharmacy stock today</h2>${ph?btn("phGo","Expiry list","Expiry")+btn("phGo","Reorder list","Re-order & purchase plan"):""}</div>
  <div class="cols3">${col("Out of stock: prescribe another brand","r",a.out,x=>li(`<b>${esc(x.o.n)}</b>`,x.per?r2(x.per)+" sold a day":""))}
  ${col("Low stock","y",a.low,x=>li(`<b>${esc(x.o.n)}</b> · ${x.o.q} left`,x.mn&&x.o.q<x.mn?"reorder level "+x.mn:x.per?"about "+Math.max(1,Math.floor(x.o.q/x.per))+" days' stock":""))}
- ${col("Expiring within 30 days: prescribe these first","g",soon,s=>li(`<b>${esc(s.name)}</b> · ${num(s.qty)} left`,"expires in "+exp(s)+" days · batch "+esc(s.batch||"–")))}
+ ${col("Expiring within 3 months: use or return these first","g",soon,s=>li(`<b>${esc(s.name)}</b> · ${typeof fmtQ==="function"?fmtQ(s):num(s.qty)} left`,"expires "+esc(String(s.exp||"").slice(5,7)+"/"+String(s.exp||"").slice(2,4))+" (in "+exp(s)+" days) · batch "+esc(s.batch||"–")+(exp(s)<=30?" · <b style=\"color:var(--bad)\">under 1 month</b>":"")))}
  ${ph?col("Expired: take off the shelf","r",a.ex,s=>li(`<b>${esc(s.name)}</b> · ${num(s.qty)}`,"batch "+esc(s.batch||"–")+" · "+inr(r2(num(s.qty)*num(s.cost)))+" at cost")):""}</div>${phDistLine(ph)}</div>`}
 function phDistLine(ph){if(!ph||typeof distOverSum!=="function")return "";const o=distOverSum();if(!o.over&&!o.soon)return "";
  return `<div class="row" style="margin-top:8px;align-items:center"><div class="sp">${o.over?`<b style="color:var(--bad)">${inr(o.over)} overdue</b> to ${o.overN} distributor${o.overN>1?"s":""}`:""}${o.over&&o.soon?" · ":""}${o.soon?`${inr(o.soon)} due to distributors this week`:""}</div>${btn("phTabGo","Payments due","Distributors")}</div>`}
@@ -3260,7 +3261,7 @@ function phDistLine(ph){if(!ph||typeof distOverSum!=="function")return "";const 
 let MSTK=new Map();
 function medStkBuild(){const m=new Map(),R=new Map(reorderRows().map(x=>[x.o.n.toLowerCase(),x]));
  for(const s of all("stock")){const o=stockMed(s);if(!o)continue;const k=medLabel(o),c=m.get(k)||{q:0,soon:null,names:new Set()};const e=exp(s);c.names.add(s.name.toLowerCase());
-  if(num(s.qty)>0&&(e??1)>=0){c.q+=num(s.qty);if(e!==null&&e<=30)c.soon=c.soon==null?e:Math.min(c.soon,e)}m.set(k,c)}
+  if(num(s.qty)>0&&(e??1)>=0){c.q+=num(s.qty);if(e!==null&&e<=PH_SOON)c.soon=c.soon==null?e:Math.min(c.soon,e)}m.set(k,c)}
  for(const c of m.values())c.low=[...c.names].some(n=>{const r=R.get(n);return r&&r.o.q>0});MSTK=m}
 function medStk(label){const c=MSTK.get(label);if(!c)return null;
  if(c.q<=0)return {c:"r",t:"Out of stock"};if(c.soon!=null)return {c:"g",t:"Expires in "+c.soon+" d · "+c.q+" left · use first"};if(c.low)return {c:"y",t:"Low: "+c.q+" left"};return {c:"",t:c.q+" in stock"}}
@@ -3292,7 +3293,7 @@ function ownView(){const t=today(),ad=inAdm(),tb=WARDS.reduce((s,x)=>s+beds(x).l
  <div class="og">${tile(inr(c.h.tot+c.p.tot),"collected today","nav","money","g")}${tile(inr(du),"dues outstanding","nav","money",du?"y":"")}${tile(V.length,"OPD today"+(wait?" · "+wait+" waiting":""),"nav","today")}${tile(ad.length+" / "+tb,"beds in use","nav","wards")}${tile(admT,"admitted today","nav","ipdl")}${tile(disT,"discharged today","nav","ipdl")}</div>
  <details class="sec"><summary><b>Collections by mode</b> · hospital ${inr(c.h.tot)} · pharmacy ${inr(c.p.tot)}${(()=>{const x=r2(clExpAll().filter(e=>e.d===t).reduce((a,e)=>a+e.amt,0));return x?` · <span style="color:var(--bad)">cash expenses ${inr(x)}</span>`:""})()}</summary><table><tr><th></th>${["Cash","UPI","Cashless","Scheme"].map(x=>`<th class="r">${x}</th>`).join("")}</tr>${[["Hospital",c.h],["Pharmacy",c.p]].map(([l,o])=>`<tr><td>${l}</td>${["Cash","UPI","Cashless","Scheme"].map(x=>`<td class="r">${inr(o[x]||0)}</td>`).join("")}</tr>`).join("")}</table></details>
  ${al?`<h2>Needs attention</h2>${al}`:""}
- ${pa.ex.length+pa.soon.length+pa.out.length+pa.low.length+distOverSum().over?`<button class="ol" data-a="nav" data-id="home"><b>Pharmacy</b><div class="s">${[pa.out.length&&pa.out.length+" out of stock",pa.low.length&&pa.low.length+" low",pa.soon.length&&pa.soon.length+" expiring in 30 days",pa.ex.length&&pa.ex.length+" expired on shelf",(()=>{const o=distOverSum();return o.over?inr(o.over)+" overdue to distributors":""})()].filter(Boolean).join(" · ")}</div></button>`:""}
+ ${pa.ex.length+pa.soon.length+pa.out.length+pa.low.length+distOverSum().over?`<button class="ol" data-a="nav" data-id="home"><b>Pharmacy</b><div class="s">${[pa.out.length&&pa.out.length+" out of stock",pa.low.length&&pa.low.length+" low",pa.soon.length&&pa.soon.length+" expiring in 3 months",pa.ex.length&&pa.ex.length+" expired on shelf",(()=>{const o=distOverSum();return o.over?inr(o.over)+" overdue to distributors":""})()].filter(Boolean).join(" · ")}</div></button>`:""}
  ${clOwnerLine()}<h2>In-patients, ${ad.length}</h2>${ipl||"<p class='s'>No one admitted.</p>"}
  <h2>Last 7 days</h2><div class="o7">${D7.map(x=>`<div><i style="height:${Math.round(x.amt/mx*70)+2}px"></i><b>${x.amt>=1000?Math.round(x.amt/100)/10+"k":Math.round(x.amt)}</b><span>${esc(parse(x.d).toLocaleDateString("en-IN",{weekday:"short"}))}</span><small>${x.opd} OPD</small></div>`).join("")}</div>
  <p class="s">Collections in ₹ (hospital + pharmacy) and OPD visits per day.</p></div>`}
@@ -3316,7 +3317,7 @@ async function sbSend(pid){const p=P(pid),ph=waNum(p.phone);if(!ph||ph.length<12
    5 minutes and when it comes back into view. When a newer version is out it shows a bar with a
    Refresh button, and refreshes by itself when it is safe: no form or dialog open, nothing being typed, and either the tab
    has just come back into view or no one has touched it for 2 minutes. */
-const APPV="20261224170633";
+const APPV="20261224171806";
 let UPD_NEW=false,UPD_ACT=Date.now();
 ["pointerdown","keydown","wheel","touchstart"].forEach(e=>addEventListener(e,()=>{UPD_ACT=Date.now()},{passive:true,capture:true}));
 async function updCheck(){if(UPD_NEW||APPV.startsWith("__"))return;try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();if(j&&j.v&&j.v!==APPV){UPD_NEW=true;updBar();updTry(false)}}catch(e){}}
