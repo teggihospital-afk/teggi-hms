@@ -933,7 +933,7 @@ function bill(id,a,part){const p=P(id),items=[],ip=!!a&&part!=="ls",ls=!ip;
     const b={no:nextNo(),kind:"hospital",final:false,pid:id,aid:a?a.id:"",...(a&&!ip?{part:"ls"}:{}),...(ip&&a.out?{nodue:"Lab, services and pharmacy: no dues ("+fd(today())+")"}:{}),date:today(),time:nowT(),items:r.items.map(i=>({...i,qty:num(i.qty),rate:num(i.rate)})),disc:num(r.disc),pays};b.due=r2(t-paid(b));const bid=await put("bills",b);if(ls)await pkgUse(id,b.items);
     for(const l of lb)if(r.items.some(i=>i.name===l.test))await mut("labs",l.id,d=>{d.billed=bid});for(const x of vx)if(r.items.some(i=>i.name==="Vaccine: "+x.n))await mut("vax",x.id,d=>{d.billed=bid});for(const x of sv)if(r.items.some(i=>i.name===x.name))await mut("svcs",x.id,d=>{d.billed=bid});view="pt";pid=id;tab="bills";toast("Bill "+b.no+" saved as draft. Check it, then Finalise & print.")}})}
 function pay(b){form({t:"Receive payment, bill "+b.no,ok:"Receive",f:[{k:"amt",l:"Amount ₹",t:"num",d:b.due,req:1},{k:"mode",l:"Paid by",t:"select",o:payM}],save:async r=>{if(!num(r.amt))return "Enter an amount.";let bad="";await mut("bills",b.id,d=>{const due=r2(net(d)-paid(d));if(num(r.amt)>due){bad="Only "+inr(due)+" is due.";return false}d.pays.push({amt:num(r.amt),mode:r.mode,date:today()});d.due=r2(due-num(r.amt))});if(bad)return bad;toast("Payment saved")}})}
-function voidB(b){form({t:"Cancel bill "+b.no,ok:"Cancel this bill",f:[{t:"html",k:"i",h:"The bill stays on record as cancelled and leaves the collection totals."+(b.kind==="pharmacy"?" Its medicines go back to stock.":" Return any money paid separately.")},{k:"why",l:"Reason",w:1,req:1}],save:async r=>{let done=false;await mut("bills",b.id,d=>{if(d.void)return false;d.void=r.why;d.voidOn=today();d.due=0;done=true});if(done){if(b.kind==="pharmacy"){for(const i of b.items)if(D.stock[i.sid])await mut("stock",i.sid,s=>{s.qty=r2(num(s.qty)+num(i.qty)-num(i.rq))});for(const x of b.ind||[])if(D.indents[x])await mut("indents",x,d=>{d.billed="cancelled"})}for(const c of ["labs","vax","svcs"])for(const l of all(c))if(l.billed===b.id)await mut(c,l.id,d=>{d.billed=""})}toast("Bill cancelled")}})}
+function voidB(b){form({t:"Cancel bill "+b.no,ok:"Cancel this bill",f:[{t:"html",k:"i",h:"The bill stays on record as cancelled and leaves the collection totals."+(b.kind==="pharmacy"?" Its medicines go back to stock.":" Return any money paid separately.")},{k:"why",l:"Reason",w:1,req:1}],save:async r=>{let done=false;await mut("bills",b.id,d=>{if(d.void)return false;d.void=r.why;d.voidOn=today();d.due=0;done=true});if(done){if(b.kind==="pharmacy"){for(const i of b.items)if(D.stock[i.sid])await mut("stock",i.sid,s=>{s.qty=r4(num(s.qty)+pkq(i,num(i.qty)-num(i.rq)))});for(const x of b.ind||[])if(D.indents[x])await mut("indents",x,d=>{d.billed="cancelled"})}for(const c of ["labs","vax","svcs"])for(const l of all(c))if(l.billed===b.id)await mut(c,l.id,d=>{d.billed=""})}toast("Bill cancelled")}})}
 function result(l){form({t:l.test+", "+P(l.pid).name,v:l,ok:"Save report",f:[{k:"res",t:"rows",l:"Results",add:"Add line",d:[{name:l.test}],c:[{k:"name",l:"Test",w:2,m:6},{k:"val",l:"Result",m:2},{k:"unit",l:"Unit",m:2},{k:"ref",l:"Normal range",m:2,w:1.3},{k:"flag",l:"Mark",m:3,o:["","Low","High","Critical"]}]},{k:"rem",l:"Remarks",t:"area",w:1}],save:async r=>{if(!r.res.some(x=>x.val)&&!r.rem)return "Enter a result or a remark.";await mut("labs",l.id,d=>{Object.assign(d,r,{st:"reported",repAt:today()+" "+nowT()})});toast("Report saved")}})}
 function calc(w){form({t:"Dose calculator",f:[{t:"html",k:"i",h:"<small>This only does the arithmetic. You enter the dose from your own protocol.</small>"},{k:"w",l:"Weight (kg)",t:"num",d:w||""},{k:"mg",l:"Dose (mg per kg)",t:"num"},{k:"per",l:"That dose is",t:"select",o:["per dose","per day"]},{k:"n",l:"Doses per day",t:"num",d:3},{k:"max",l:"Maximum single dose (mg)",t:"num"},{k:"c",l:"Strength: mg",t:"num"},{k:"v",l:"in mL",t:"num",d:5},{t:"html",k:"out",h:""}],
   ch:(r,d)=>{let m=num(r.w)*num(r.mg)/(r.per==="per day"?num(r.n)||1:1),cap=num(r.max)&&m>num(r.max);if(cap)m=num(r.max);const f=x=>+x.toPrecision(3);d.querySelector("#f_out").innerHTML=m?`<h2>${f(m)} mg each dose${num(r.c)&&num(r.v)?" = "+f(m/num(r.c)*num(r.v))+" mL":""}</h2><div>${f(m*num(r.n))} mg in 24 hours${cap?". Limited to the maximum you entered.":""}</div>`:"<small>Enter weight and dose.</small>"}})}
@@ -1637,7 +1637,7 @@ const PH_TABS=["Counter","Ward (IPD)","Stock","Purchases","Distributors","Accoun
 const PHM=["Cash","UPI","Card","Due"];
 const gstP=s=>{const g=s?.gst;return g===undefined||g===null||g===""?num(S.phGst??5):num(g)};
 const okStk=s=>num(s.qty)>0&&(exp(s)??1)>=0;
-const stLab=s=>`${s.name} · ${s.batch||"no batch"} · exp ${s.exp||"?"} · ${num(s.qty)} left · ₹${num(s.mrp)}${(exp(s)??1)<0?" · EXPIRED":""}`;
+const stLab=s=>`${s.name} · ${s.batch||"no batch"} · exp ${s.exp||"?"} · ${fmtQ(s)} left · ₹${num(s.mrp)}${num(s.upp)>1?" ("+num(s.upp)+"/strip)":""}${(exp(s)??1)<0?" · EXPIRED":""}`;
 function mkDL(id,opts){let e=document.getElementById(id);if(!e){e=document.createElement("datalist");e.id=id;document.body.append(e)}e.innerHTML=opts.map(o=>`<option value="${esc(o)}"></option>`).join("")}
 let STK=new Map();
 function stkDL(withAll){const st=all("stock").filter(s=>withAll?num(s.qty)>0:okStk(s)).sort((a,b)=>a.name.localeCompare(b.name)||((a.exp||"")<(b.exp||"")?-1:1));STK=new Map(st.map(s=>[stLab(s),s.id]));mkDL("dl_stk",[...STK.keys()]);return st}
@@ -1658,27 +1658,27 @@ function gstSplit(b){const L=lines(b),fac=L?net(b)/L:0,G={};for(const i of b.ite
 /* ---- counter sale (walk-in, OPD prescription, ward patient) ---- */
 function phSale(o={}){const st=stkDL();if(!st.length){toast("No stock to sell. Add stock first.");return}
  const p=o.pid?P(o.pid):null,aid=o.aid||(o.pid&&admOf(o.pid)?.id)||"";let al="";
- const get=r=>(r.items||[]).filter(i=>String(i.s||"").trim()).map(i=>({sid:STK.get(i.s),qty:num(i.qty),s:i.s}));
- const f2=r=>{const it=get(r).filter(i=>i.sid);return {items:it.map(i=>({qty:i.qty,rate:num(D.stock[i.sid]?.mrp)})),disc:r.disc}};
+ const get=r=>(r.items||[]).filter(i=>String(i.s||"").trim()).map(i=>({sid:STK.get(i.s),qty:num(i.qty),s:i.s,u:i.u==="tab"?"tab":""}));
+ const f2=r=>{const it=get(r).filter(i=>i.sid);return {items:it.map(i=>({qty:i.qty,rate:lrate(i)})),disc:r.disc}};
  form({t:o.title||("Pharmacy sale"+(p?", "+p.name:"")),ok:"Save sale",cls:"phs",v:{doc:o.doc||"",mode:aid?"Due":"Cash",prt:true},f:[
   ...(p?[{t:"html",k:"i",h:allergy(p)+`<div class="s">${esc(p.uhid||"")} · ${esc(meta(p))}${aid?` · <b>Admitted ${esc(D.admissions[aid]?.ip||"")}</b>`:""}</div>`}]:[{k:"who",l:"Customer name",w:1},{k:"phone",l:"Phone",t:"tel"},{k:"addr",l:"Address (needed for Schedule H1 medicines)",w:1}]),
   {k:"doc",l:"Prescribed by",list:[...S.doctors,"Outside prescription","Over the counter"]},
   ...(o.miss?.length?[{t:"html",k:"m",h:`<div class="warn">Not found in stock, give a substitute or tell the parent: ${o.miss.map(esc).join(", ")}</div>`}]:[]),
-  {k:"items",t:"rows",l:"Medicines",hint:"Type a few letters and pick from the list. Earliest expiry comes first; expired batches are hidden.",add:"Add medicine",d:o.items?.length?o.items:[{}],c:[{k:"s",l:"Medicine · batch · expiry · stock · MRP",w:6,m:6,dl:"dl_stk"},{k:"qty",l:"Qty",n:1,d:1,m:2}]},
+  {k:"items",t:"rows",l:"Medicines",hint:"Type a few letters and pick from the list. Earliest expiry comes first; expired batches are hidden.",add:"Add medicine",d:o.items?.length?o.items:[{}],c:[{k:"s",l:"Medicine · batch · expiry · stock · MRP",w:6,m:6,dl:"dl_stk"},{k:"qty",l:"Qty",n:1,d:1,m:2},L_UNIT]},
   ...(can("bill_cancel")?[{k:"disc",l:"Discount ₹",t:"num"}]:[]),
   {k:"mode",l:"Paid by",t:"select",o:aid?PHM.map(x=>x==="Due"?["Due","Pay at discharge / later"]:x):PHM},
   {k:"prt",l:"Print the bill now",t:"chk"},{t:"html",k:"tot",h:""}],
   ch:(r,d)=>{const it=get(r),bad=it.filter(i=>!i.sid).length;d.querySelector("#f_tot").innerHTML=`<h2>${inr(net(f2(r)))}</h2>${bad?`<small style="color:var(--bad)">${bad} line${bad>1?"s are":" is"} not picked from the list yet</small>`:""}`},
-  save:async r=>{const it=get(r);if(!it.length)return "Add a medicine.";const nb=it.find(i=>!i.sid);if(nb)return "Pick “"+nb.s+"” from the list, so the batch is known.";{const w=phShortSale(it);if(w)return w}
-   const need={};for(const i of it){if(!(i.qty>0))return "Enter a quantity for every line.";need[i.sid]=(need[i.sid]||0)+i.qty}
-   for(const s in need){const x=await db.doc("stock/"+s).get();if(!x.exists||num(x.data().qty)<need[s])return "Only "+(x.exists?num(x.data().qty):0)+" of "+D.stock[s].name+" left in that batch."}
+  save:async r=>{const it=get(r);if(!it.length)return "Add a medicine.";{const w=looseBad(it);if(w)return w}const nb=it.find(i=>!i.sid);if(nb)return "Pick “"+nb.s+"” from the list, so the batch is known.";{const w=phShortSale(it);if(w)return w}
+   const need={};for(const i of it){if(!(i.qty>0))return "Enter a quantity for every line.";need[i.sid]=r4((need[i.sid]||0)+pk(i))}
+   for(const s in need){const x=await db.doc("stock/"+s).get();if(!x.exists||num(x.data().qty)<need[s]-1e-6)return "Only "+(x.exists?fmtQ(D.stock[s],num(x.data().qty)):0)+" of "+D.stock[s].name+" left in that batch."}
    const h1=it.map(i=>D.stock[i.sid]).filter(x=>/^(H1|X)/.test(x.sch||""));if(h1.length){if(!r.doc||/Over the counter/i.test(r.doc))return h1[0].name+" is Schedule "+h1[0].sch.split(" ")[0]+": enter the prescribing doctor.";if(!p&&(!String(r.who||"").trim()||!String(r.addr||"").trim()))return "Schedule H1 sale: enter the customer's name and address."}
    const nrx=it.map(i=>D.stock[i.sid]).find(x=>/^NRx/.test(x.sch||""));if(nrx&&(!r.doc||/Over the counter/i.test(r.doc)))return nrx.name+" cannot be sold over the counter: enter the prescribing doctor.";
    if(p){const c=clash(p,it.map(i=>({drug:D.stock[i.sid].name})));if(c.length&&al!==c.join()){al=c.join();return "Allergy recorded: "+p.allergy+". Check "+c.join(", ")+" with the doctor, then tap again."}}
    const b={id:nid(),no:phNextNo(),kind:"pharmacy",pid:o.pid||"",who:r.who||"",phone:r.phone||"",addr:r.addr||"",doc:r.doc||"",aid,vid:o.vid||"",date:today(),time:nowT(),
-    items:it.map(i=>{const s=D.stock[i.sid];return {sid:i.sid,name:s.name,batch:s.batch||"",exp:s.exp||"",hsn:s.hsn||"3004",gst:gstP(s),cost:num(s.cost),sch:s.sch||"",head:"Pharmacy",qty:i.qty,rate:num(s.mrp)}}),disc:num(r.disc),by:ME.name||op};
-   if(num(r.disc)>lines(b))return "Discount is more than the total.";const t=net(b);b.pays=r.mode==="Due"?[]:[{amt:t,mode:r.mode,date:today()}];b.due=r.mode==="Due"?t:0;
-   await put("bills",b);for(const s in need)await mut("stock",s,x=>{x.qty=r2(num(x.qty)-need[s])});
+    items:it.map(i=>{const s=D.stock[i.sid];return lx(i,{sid:i.sid,name:s.name,batch:s.batch||"",exp:s.exp||"",hsn:s.hsn||"3004",gst:gstP(s),cost:num(s.cost),sch:s.sch||"",head:"Pharmacy",qty:i.qty,rate:num(s.mrp)})}),disc:num(r.disc),by:ME.name||op};
+   if(num(r.disc)>lines(b))return "Discount is more than the total.";{const w=belowCost(b);if(w)return w}const t=net(b);b.pays=r.mode==="Due"?[]:[{amt:t,mode:r.mode,date:today()}];b.due=r.mode==="Due"?t:0;
+   await put("bills",b);for(const s in need)await mut("stock",s,x=>{x.qty=r4(num(x.qty)-need[s])});
    if(o.vid)await put("disp",{vid:o.vid,pid:o.pid,st:"sold",bill:b.id,date:today()});
    toast("Sale "+b.no+" saved, "+inr(t));if(r.prt)setTimeout(()=>phPrint(D.bills[b.id]||b),400)}})}
 
@@ -1695,18 +1695,18 @@ function rxFill(v){stkDL();const items=[],miss=[];for(const r of v.rx||[]){const
 function issueForm(i){const a=D.admissions[i.aid]||{},p=P(i.pid);stkDL();const last=all("indents").filter(x=>x.aid===i.aid&&x.mode).sort((x,y)=>x.at<y.at?1:-1)[0];
  const rows=(i.items||[]).map(x=>{const s=findStock(x.name,typeOf(x.name));return {s:s?stLab(s):"",qty:parseFloat(x.qty)||1}});
  form({t:"Issue to "+p.name,ok:"Issue medicines",cls:"phs",v:{mode:last?.mode==="each"?"Bill now":"One bill at discharge"},f:[{t:"html",k:"i",h:allergy(p)+`<div class="s">${esc(a.ward||i.ward||"")}, bed ${esc(a.bed||i.bed||"")} · ${esc(a.ip||i.ip||"")} · sent by ${esc(i.by||"")}</div><div style="margin-top:6px"><b>Asked for:</b> ${(i.items||[]).map(x=>esc(x.name)+" × <b>"+esc(x.qty)+"</b>").join(", ")}${i.note?` · <i>${esc(i.note)}</i>`:""}</div>`},
-  {k:"items",t:"rows",l:"Medicines issued",hint:"Check each batch and quantity. Lines not found in stock are left blank: pick a substitute or remove them.",add:"Add medicine",d:rows.length?rows:[{}],c:[{k:"s",l:"Medicine · batch · expiry · stock · MRP",w:6,m:6,dl:"dl_stk"},{k:"qty",l:"Qty",n:1,d:1,m:2}]},
+  {k:"items",t:"rows",l:"Medicines issued",hint:"Check each batch and quantity. Lines not found in stock are left blank: pick a substitute or remove them.",add:"Add medicine",d:rows.length?rows:[{}],c:[{k:"s",l:"Medicine · batch · expiry · stock · MRP",w:6,m:6,dl:"dl_stk"},{k:"qty",l:"Qty",n:1,d:1,m:2},L_UNIT]},
   {k:"mode",l:"Billing for this patient",t:"select",o:["One bill at discharge","Bill now"]},
   {t:"html",k:"h",h:"<small><b>Bill now</b>: a pharmacy bill is made for this indent and stays due until the family pays. <b>One bill at discharge</b>: medicines are listed against the stay and billed together at discharge.</small>"}],
-  save:async r=>{const it=(r.items||[]).filter(x=>String(x.s||"").trim()).map(x=>({sid:STK.get(x.s),qty:num(x.qty),s:x.s}));if(!it.length)return "Pick at least one medicine, or use Cannot supply.";
-   const nb=it.find(x=>!x.sid);if(nb)return "Pick “"+nb.s+"” from the list.";const need={};for(const x of it){if(!(x.qty>0))return "Enter a quantity for every line.";need[x.sid]=(need[x.sid]||0)+x.qty}
-   for(const s in need){const x=await db.doc("stock/"+s).get();if(!x.exists||num(x.data().qty)<need[s])return "Only "+(x.exists?num(x.data().qty):0)+" of "+D.stock[s].name+" left in that batch."}
-   const iss=it.map(x=>{const s=D.stock[x.sid];return {sid:x.sid,name:s.name,batch:s.batch||"",exp:s.exp||"",hsn:s.hsn||"3004",gst:gstP(s),cost:num(s.cost),head:"Pharmacy",qty:x.qty,rate:num(s.mrp),dt:today()}});
+  save:async r=>{const it=(r.items||[]).filter(x=>String(x.s||"").trim()).map(x=>({sid:STK.get(x.s),qty:num(x.qty),s:x.s,u:x.u==="tab"?"tab":""}));if(!it.length)return "Pick at least one medicine, or use Cannot supply.";{const w=looseBad(it);if(w)return w}
+   const nb=it.find(x=>!x.sid);if(nb)return "Pick “"+nb.s+"” from the list.";const need={};for(const x of it){if(!(x.qty>0))return "Enter a quantity for every line.";need[x.sid]=r4((need[x.sid]||0)+pk(x))}
+   for(const s in need){const x=await db.doc("stock/"+s).get();if(!x.exists||num(x.data().qty)<need[s]-1e-6)return "Only "+(x.exists?fmtQ(D.stock[s],num(x.data().qty)):0)+" of "+D.stock[s].name+" left in that batch."}
+   const iss=it.map(x=>{const s=D.stock[x.sid];return lx(x,{sid:x.sid,name:s.name,batch:s.batch||"",exp:s.exp||"",hsn:s.hsn||"3004",gst:gstP(s),cost:num(s.cost),head:"Pharmacy",qty:x.qty,rate:num(s.mrp),dt:today()})});
    const each=r.mode==="Bill now";let bid="";
    if(each){const b={id:nid(),no:phNextNo(),kind:"pharmacy",pid:i.pid,aid:i.aid,ind:[i.id],doc:a.doctor||"",date:today(),time:nowT(),items:iss,disc:0,pays:[],by:ME.name||op};b.due=net(b);await put("bills",b);bid=b.id}
    let gone=false;await mut("indents",i.id,d=>{if(d.st!=="pending"){gone=true;return false}d.st="issued";d.iss=iss;d.mode=each?"each":"end";d.billed=bid;d.doneAt=nowS();d.doneBy=ME.name||op});
    if(gone){if(bid)await mut("bills",bid,d=>{d.void="Indent already handled";d.due=0});return "Someone already handled this indent."}
-   for(const s in need)await mut("stock",s,x=>{x.qty=r2(num(x.qty)-need[s])});
+   for(const s in need)await mut("stock",s,x=>{x.qty=r4(num(x.qty)-need[s])});
    toast(each?"Issued and billed to the patient's pharmacy account":"Issued; it will go on the discharge pharmacy bill")}})}
 function phAcc(a){const ind=all("indents").filter(x=>x.aid===a.id&&x.st==="issued"&&(x.iss||[]).length),ub=ind.filter(x=>!x.billed),bl=all("bills").filter(b=>b.aid===a.id&&b.kind==="pharmacy"&&!b.void);
  return {ind,ub,uT:r2(ub.reduce((s,x)=>s+x.iss.reduce((t,y)=>t+num(y.qty)*num(y.rate),0),0)),bl,due:r2(bl.reduce((s,b)=>s+num(b.due),0)),tot:r2(bl.reduce((s,b)=>s+net(b),0))}}
@@ -1725,7 +1725,7 @@ function phLine(a){const c=phAcc(a);if(!c.ub.length&&!c.bl.length)return "";retu
 function phRet(b){const it=(b.items||[]).map((i,k)=>({...i,k,left:r2(num(i.qty)-num(i.rq))})).filter(i=>i.left>0);if(!it.length){toast("Everything on this bill is already returned.");return}
  const fac=()=>{const L=lines(b);return L?net(b)/L:0};
  form({t:"Return medicines · bill "+b.no,ok:"Take back",f:[{t:"html",k:"i",h:"<small>Enter how many come back. They go back into stock in the same batch. Only take back sealed, undamaged packs.</small>"},
-  ...it.map(i=>({k:"q"+i.k,l:`${i.name} · ${i.batch} (sold ${i.qty}${num(i.rq)?", "+i.rq+" returned":""})`,t:"num",w:1})),
+  ...it.map(i=>({k:"q"+i.k,l:`${i.name} · ${i.batch} (sold ${i.qty}${i.u==="tab"?" tab":""}${num(i.rq)?", "+i.rq+" returned":""})`,t:"num",w:1})),
   {k:"why",l:"Reason",list:["Not needed","Doctor changed the medicine","Patient discharged","Wrong medicine given"],w:1},
   {k:"mode",l:"Refund by",t:"select",o:b.due>0?["Reduce what is due","Cash","UPI"]:["Cash","UPI"]},{t:"html",k:"tot",h:""}],
   ch:(r,d)=>{const v=r2(it.reduce((s,i)=>s+Math.min(i.left,num(r["q"+i.k]))*num(i.rate),0)*fac());d.querySelector("#f_tot").innerHTML=v?`<h2>Refund value ${inr(v)}</h2>`:""},
@@ -1734,7 +1734,7 @@ function phRet(b){const it=(b.items||[]).map((i,k)=>({...i,k,left:r2(num(i.qty)-
    let amt=0,bad="";await mut("bills",b.id,d=>{if(d.void){bad="This bill is cancelled.";return false}const L0=lines(d),f=L0?net(d)/L0:0;let g=0;for(const x of back){const i=d.items[x.k];if(num(i.qty)-num(i.rq)<x.q){bad="Already returned by someone else.";return false}i.rq=r2(num(i.rq)+x.q);g+=x.q*num(i.rate)}
     amt=r2(g*f);const L1=lines(d);d.disc=L0?r2(num(d.disc)*L1/L0):0;const adj=Math.min(num(d.due),amt);d.due=r2(num(d.due)-adj);const ref=r2(amt-adj);
     if(ref>0)d.pays.push({amt:-ref,mode:r.mode==="Reduce what is due"?"Cash":r.mode,date:today(),note:"Refund"});(d.rets=d.rets||[]).push({date:today(),items:back.map(x=>({name:x.name,qty:x.q})),amt,why:r.why||"",by:ME.name||op})});
-   if(bad)return bad;for(const x of back)if(D.stock[x.sid])await mut("stock",x.sid,s=>{s.qty=r2(num(s.qty)+x.q)});toast("Returned, "+inr(amt)+" credited")}})}
+   if(bad)return bad;for(const x of back)if(D.stock[x.sid])await mut("stock",x.sid,s=>{s.qty=r4(num(s.qty)+pkq(b.items[x.k],x.q))});toast("Returned, "+inr(amt)+" credited")}})}
 
 /* ---- pharmacy GST bill ---- */
 function phHDR(){return `<div class="phhd"><div class="phn">${esc(S.phName||"Pharmacy")}</div>${S.phAddr?`<div>${esc(S.phAddr)}</div>`:""}<div>${[S.phPhone&&"Phone "+S.phPhone,S.phGstin&&"GSTIN "+S.phGstin].filter(Boolean).map(esc).join(" · ")}</div>${S.phDl?`<div>D.L. ${esc(S.phDl)}</div>`:""}${S.phPharm?`<div>Registered pharmacist: <b>${esc(S.phPharm)}</b></div>`:""}</div>`}
@@ -1743,7 +1743,7 @@ function phPrint(b){const p=b.pid?P(b.pid):{name:b.who||"Walk-in customer"},a=D.
  printHtml("Pharmacy bill "+b.no,`<div class="pg ph">${phHDR()}
  <h2>${b.void?"CANCELLED · ":""}Tax invoice <span style="font-weight:400;font-size:9pt;color:#555">· No. ${esc(b.no)} · ${esc(fd(b.date))} ${esc(b.time||"")}</span></h2>
  <table class="phm"><tr><td>Patient: <b>${esc(p.name)}</b>${p.uhid?" · "+esc(p.uhid):""}${a?" · IP "+esc(a.ip)+" · "+esc(a.ward||""):""}${b.phone?" · "+esc(b.phone):""}</td><td>Doctor: ${esc(b.doc||a?.doctor||"")}</td></tr></table>
- <table class="bt pht"><tr><th>#</th><th>Medicine</th><th>Batch</th><th>Exp</th><th class="r">Qty</th><th class="r">MRP</th><th class="r">GST%</th><th class="r">Amount</th></tr>${b.items.map((i,k)=>{const q=r2(num(i.qty)-num(i.rq));return `<tr><td>${k+1}</td><td>${esc(i.name)}${i.dt?` <span class="s">${esc(i.dt)}</span>`:""}${num(i.rq)?` <span class="s">(${i.qty} sold, ${i.rq} returned)</span>`:""}</td><td>${esc(i.batch||"")}</td><td>${esc(String(i.exp||"").slice(5,7)+"/"+String(i.exp||"").slice(2,4))}</td><td class="r">${q}</td><td class="r">${num(i.rate).toFixed(2)}</td><td class="r">${num(i.gst)}</td><td class="r">${r2(q*num(i.rate)).toFixed(2)}</td></tr>`}).join("")}
+ <table class="bt pht"><tr><th>#</th><th>Medicine</th><th>Batch</th><th>Exp</th><th class="r">Qty</th><th class="r">MRP</th><th class="r">GST%</th><th class="r">Amount</th></tr>${b.items.map((i,k)=>{const q=r2(num(i.qty)-num(i.rq));return `<tr><td>${k+1}</td><td>${esc(i.name)}${i.dt?` <span class="s">${esc(i.dt)}</span>`:""}${num(i.rq)?` <span class="s">(${i.qty} sold, ${i.rq} returned)</span>`:""}</td><td>${esc(i.batch||"")}</td><td>${esc(String(i.exp||"").slice(5,7)+"/"+String(i.exp||"").slice(2,4))}</td><td class="r">${q}${i.u==="tab"?" tab":""}</td><td class="r">${num(i.rate).toFixed(2)}</td><td class="r">${num(i.gst)}</td><td class="r">${r2(q*num(i.rate)).toFixed(2)}</td></tr>`}).join("")}
  <tr><td colspan="7" class="r">Total</td><td class="r">${lines(b).toFixed(2)}</td></tr>${num(b.disc)?`<tr><td colspan="7" class="r">Discount</td><td class="r">– ${num(b.disc).toFixed(2)}</td></tr>`:""}<tr class="gt"><td colspan="7" class="r"><b>Net amount</b></td><td class="r"><b>${tot.toFixed(2)}</b></td></tr></table>
  <div class="s">Rupees ${esc(words(tot))} only. Prices include GST.</div>
  <table class="bt phg"><tr><th>GST %</th><th class="r">Taxable ₹</th><th class="r">CGST ₹</th><th class="r">SGST ₹</th></tr>${Object.entries(G).sort((x,y)=>+x[0]-+y[0]).map(([g,o])=>`<tr><td>${g}</td><td class="r">${o.t.toFixed(2)}</td><td class="r">${(o.g/2).toFixed(2)}</td><td class="r">${(o.g/2).toFixed(2)}</td></tr>`).join("")}</table>
@@ -1770,17 +1770,18 @@ function purForm(dist,pre){const ds=all("dists").sort((a,b)=>a.name.localeCompar
  form({t:"Purchase invoice",ok:"Save and add to stock",cls:"phs wide",v:{dist:dist||"",idate:today(),...(pre||{})},f:[...(pre&&pre.note?[{t:"html",k:"pnote",w:1,h:pre.note}]:[]),{k:"dist",l:"Distributor",t:"select",o:[["","— choose distributor —"],...ds.map(d=>[d.id,d.name])],req:1},{k:"inv",l:"Invoice number",req:1},{k:"idate",l:"Invoice date",t:"date"},
   {k:"items",t:"rows",l:"Medicines on the invoice",hint:"One line per batch. Qty, Free and Rate are per unit you sell (bottle, strip or tablet). Rate is before GST. Free goods are added to stock at no cost.",add:"Add line",d:[{gst:String(S.phGst??5)}],c:[{k:"name",l:"Medicine",w:3,m:6,dl:"dl_stn"},{k:"batch",l:"Batch",w:1.2,m:3},{k:"exp",l:"Exp MM/YY",w:1,m:3},{k:"qty",l:"Qty",n:1,w:.8,m:2},{k:"free",l:"Free",n:1,w:.8,m:2},{k:"rate",l:"Rate ₹",n:1,w:1,m:2},{k:"disc",l:"Disc %",n:1,w:.8,m:2},{k:"gst",l:"GST %",w:.8,m:2,o:["0","5","12","18"]},{k:"mrp",l:"MRP ₹",n:1,w:1,m:2}]},
   {k:"pmode",l:"Payment",t:"select",o:["Credit (pay later)","Cash","UPI","Bank transfer","Cheque"]},{k:"pref",l:"Payment reference / cheque no."},{t:"html",k:"tot",h:""}],
-  ch:(r,d)=>{const c=purCalc(r);d.querySelector("#f_tot").innerHTML=`<div class="kp"><div><b>${inr(c.tx)}</b><span>Taxable</span></div><div><b>${inr(c.g)}</b><span>GST</span></div><div><b>${inr(c.net)}</b><span>Invoice total${c.ro?" (round off "+c.ro+")":""}</span></div></div>`},
+  ch:(r,d)=>{const c=purCalc(r);d.querySelector("#f_tot").innerHTML=`<div class="kp"><div><b>${inr(c.tx)}</b><span>Taxable</span></div><div><b>${inr(c.g)}</b><span>GST</span></div><div><b>${inr(c.net)}</b><span>Invoice total${c.ro?" (round off "+c.ro+")":""}</span></div></div>${priceBox(r.items)}`},
   save:async r=>{const it=(r.items||[]).filter(i=>String(i.name||"").trim());if(!it.length)return "Add the medicines on the invoice.";
    const inv=String(r.inv).trim();if(all("purchases").some(x=>x.kind!=="ret"&&!x.void&&x.dist===r.dist&&String(x.inv).trim().toLowerCase()===inv.toLowerCase()))return "Invoice "+inv+" from this distributor is already entered.";
    for(const i of it){const n=i.name.trim();if(!String(i.batch||"").trim())return "Enter the batch for "+n+".";if(!expOk(i.exp))return "Write the expiry of "+n+" as MM/YY, for example 08/27.";if(!(num(i.qty)+num(i.free)>0))return "Enter the quantity for "+n+".";if(!(num(i.mrp)>0))return "Enter the MRP for "+n+".";
     if(num(i.rate)*(1+num(i.gst)/100)>num(i.mrp))return "The rate with GST for "+n+" is more than its MRP. Check the numbers.";if(expOk(i.exp)<today().slice(0,7))return n+" batch "+i.batch+" is already expired."}
+   {const w=priceConfirm(it);if(w)return w}
    {const w=phShortBuy(it);if(w)return w}
    const c=purCalc({items:it}),dn=D.dists[r.dist]?.name||"",items=[];
    for(const i of it){const q=num(i.qty),fr=num(i.free),g=num(i.gst),cost=r2(num(i.rate)*(1-num(i.disc)/100)*(1+g/100)*q/(q+fr)),name=i.name.trim(),batch=String(i.batch).trim(),e=expOk(i.exp);
     const old=all("stock").find(s=>s.name.toLowerCase()===name.toLowerCase()&&String(s.batch||"").toLowerCase()===batch.toLowerCase());let sid;
     if(old){sid=old.id;await mut("stock",sid,s=>{s.qty=r2(num(s.qty)+q+fr);s.mrp=num(i.mrp);s.cost=cost;s.gst=g;s.exp=e;s.dist=r.dist;s.sup=dn})}
-    else{sid=nid();const same=all("stock").find(s=>s.name.toLowerCase()===name.toLowerCase());const sg=same?null:schGuess(name,"");await put("stock",{id:sid,name,batch,exp:e,qty:q+fr,mrp:num(i.mrp),cost,gst:g,hsn:same?.hsn||"3004",gen:same?.gen||"",min:num(same?.min),max:num(same?.max)||"",pack:same?.pack||"",mfr:same?.mfr||"",sch:same?.sch||(sg?"H1":""),schOk:!!same?.schOk,rack:same?.rack||"",dist:r.dist,sup:dn})}
+    else{sid=nid();const same=all("stock").find(s=>s.name.toLowerCase()===name.toLowerCase());const sg=same?null:schGuess(name,"");await put("stock",{id:sid,name,batch,exp:e,qty:q+fr,mrp:num(i.mrp),cost,gst:g,hsn:same?.hsn||"3004",gen:same?.gen||"",min:num(same?.min),max:num(same?.max)||"",pack:same?.pack||"",upp:num(same?.upp)||uppGuess(name,same?.pack)||"",mfr:same?.mfr||"",sch:same?.sch||(sg?"H1":""),schOk:!!same?.schOk,rack:same?.rack||"",dist:r.dist,sup:dn})}
     items.push({sid,name,batch,exp:e,qty:q,free:fr,rate:num(i.rate),disc:num(i.disc),gst:g,mrp:num(i.mrp),cost})}
    const cr=r.pmode.startsWith("Credit");await put("purchases",{kind:"pur",dist:r.dist,dname:dn,inv,idate:r.idate||today(),date:today(),items,tx:c.tx,g:c.g,ro:c.ro,net:c.net,pays:cr?[]:[{amt:c.net,mode:r.pmode,ref:r.pref||"",date:today()}],due:cr?c.net:0,by:ME.name||op});
    toast("Invoice saved, "+items.length+" line"+(items.length>1?"s":"")+" added to stock")}})}
@@ -1883,12 +1884,12 @@ let CSVNOW=null;
 /* ---- item master (by medicine name, applies to every batch) ---- */
 function itemRows(){const by={};for(const s of all("stock")){const k=s.name.toLowerCase(),o=by[k]||(by[k]={n:s.name,b:[],q:0});o.b.push(s);if((exp(s)??1)>=0)o.q+=num(s.qty)}return Object.values(by).sort((a,b)=>a.n.localeCompare(b.n))}
 function itemForm(name){const b=all("stock").filter(s=>s.name===name),f=b[0]||{};
- form({t:"Item · "+name,ok:"Save for all batches",v:{name,gen:f.gen||"",hsn:f.hsn||"3004",gst:String(gstP(f)),sch:f.sch||"",rack:f.rack||"",min:f.min||"",max:f.max||"",pack:f.pack||"",mfr:f.mfr||""},f:[
-  {k:"name",l:"Medicine name",req:1,w:1},{k:"gen",l:"Generic name",list:GEN.map(g=>g.drug)},{k:"mfr",l:"Company / manufacturer"},{k:"pack",l:"Pack (e.g. 60 mL, strip of 10)"},
+ form({t:"Item · "+name,ok:"Save for all batches",v:{name,gen:f.gen||"",hsn:f.hsn||"3004",gst:String(gstP(f)),sch:f.sch||"",rack:f.rack||"",min:f.min||"",max:f.max||"",pack:f.pack||"",mfr:f.mfr||"",upp:f.upp||uppGuess(name,f.pack)},f:[
+  {k:"name",l:"Medicine name",req:1,w:1},{k:"gen",l:"Generic name",list:GEN.map(g=>g.drug)},{k:"mfr",l:"Company / manufacturer"},{k:"pack",l:"Pack (e.g. 60 mL, strip of 10)"},{k:"upp",l:"Tablets per strip (for loose sale)",t:"num",hint:"Fill for tablets / capsules sold loose, e.g. 10. Leave empty for syrups, injections, etc."},
   {k:"sch",l:"Schedule",t:"select",o:SCH,hint:"H1 and X sales go into the Schedule H1 register and need a doctor's name."},{k:"hsn",l:"HSN code"},{k:"gst",l:"GST %",t:"select",o:["0","5","12","18"]},{k:"rack",l:"Rack / shelf"},
   {k:"min",l:"Reorder level (minimum stock)",t:"num"},{k:"max",l:"Order up to (maximum stock)",t:"num"},{t:"html",k:"i",h:`<small>${b.length} batch${b.length>1?"es":""}: ${b.map(x=>esc((x.batch||"–")+" ("+num(x.qty)+")")).join(", ")}</small>`}],
   save:async r=>{const nm=r.name.trim();if(nm!==name&&all("stock").some(s=>s.name.toLowerCase()===nm.toLowerCase()&&s.name!==name))return "Another item already has this name. Use the same spelling to merge on purpose only.";
-   for(const x of b)await mut("stock",x.id,d=>{Object.assign(d,{name:nm,gen:r.gen||"",mfr:r.mfr||"",pack:r.pack||"",sch:r.sch||"",schOk:true,hsn:r.hsn||"3004",gst:num(r.gst),rack:r.rack||"",min:num(r.min),max:num(r.max)})});toast("Item saved")}})}
+   for(const x of b)await mut("stock",x.id,d=>{Object.assign(d,{name:nm,gen:r.gen||"",mfr:r.mfr||"",pack:r.pack||"",sch:r.sch||"",schOk:true,upp:num(r.upp)>1?num(r.upp):"",hsn:r.hsn||"3004",gst:num(r.gst),rack:r.rack||"",min:num(r.min),max:num(r.max)})});toast("Item saved")}})}
 const schTag=s=>s?.sch?` <span class="tag ${/H1|X/.test(s.sch)?"r":"y"}">Sch ${esc(s.sch.split(" ")[0])}</span>`:"";
 
 /* ---- purchase challan (goods received before the bill) ---- */
@@ -3315,7 +3316,7 @@ async function sbSend(pid){const p=P(pid),ph=waNum(p.phone);if(!ph||ph.length<12
    5 minutes and when it comes back into view. When a newer version is out it shows a bar with a
    Refresh button, and refreshes by itself when it is safe: no form or dialog open, nothing being typed, and either the tab
    has just come back into view or no one has touched it for 2 minutes. */
-const APPV="20261224163010";
+const APPV="20261224170633";
 let UPD_NEW=false,UPD_ACT=Date.now();
 ["pointerdown","keydown","wheel","touchstart"].forEach(e=>addEventListener(e,()=>{UPD_ACT=Date.now()},{passive:true,capture:true}));
 async function updCheck(){if(UPD_NEW||APPV.startsWith("__"))return;try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();if(j&&j.v&&j.v!==APPV){UPD_NEW=true;updBar();updTry(false)}}catch(e){}}
@@ -3807,6 +3808,33 @@ function schView(){const I=schItems(),M=I.filter(x=>/^(H1|X)/.test(x.sch)),G=I.f
  <p class="s">Official list: Drugs Rules 1945, Schedule H1 (46 drugs from 2013, plus oxytocin, tapentadol, oseltamivir, zanamivir and pregabalin). Oral liquids with more than 12% alcohol in packs over 30 mL join in January 2027. Check any new notification with your drug inspector.</p>`}
 async function schSet(id){const k=id.lastIndexOf("|"),name=id.slice(0,k),sch=id.slice(k+1);const B=all("stock").filter(s=>s.name===name);for(const s of B)await mut("stock",s.id,d=>{d.sch=sch;d.schOk=true});toast(sch?name+" marked Schedule "+sch:name+": not Schedule H1 / X")}
 const schBadge=()=>{try{const I=schItems();return I.filter(x=>!x.sch&&x.g&&!x.ok).length}catch(e){return 0}};
+
+/* ---- Loose tablets: an item can have "units per strip/pack" (Item master). Stock stays counted in strips/packs;
+   a sale or ward issue line can be in "Tablet (loose)": qty = tablets, rate = MRP ÷ units, stock goes down by
+   tablets ÷ units. Stock shows e.g. "2 + 6 tab" (2 strips and 6 loose tablets). ---- */
+const r4=x=>Math.round(x*1e4)/1e4;
+const uppOf=sid=>Math.max(1,num(D.stock[sid]?.upp));
+const pk=i=>i.u==="tab"?r4(num(i.qty)/uppOf(i.sid)):num(i.qty);
+const pkq=(i,n)=>i&&i.u==="tab"?r4(n/Math.max(1,num(i.upp)||uppOf(i.sid))):n;
+function lx(i,o){if(i.u!=="tab")return o;const u=uppOf(i.sid);return {...o,u:"tab",upp:u,rate:r2(num(o.rate)/u),cost:r4(num(o.cost)/u)}}
+const lrate=i=>i.u==="tab"?r2(num(D.stock[i.sid]?.mrp)/uppOf(i.sid)):num(D.stock[i.sid]?.mrp);
+function fmtQ(s,q){const u=num(s?.upp);q=q??num(s?.qty);if(u>1&&Math.abs(q-Math.round(q))>1e-6){const w=Math.floor(q+1e-9),t=Math.round((q-w)*u);return (w?w+" + ":"")+t+" tab"}return String(r2(q))}
+function looseBad(it){const b=it.find(i=>i.u==="tab"&&i.sid&&uppOf(i.sid)<=1);return b?D.stock[b.sid].name+" isn't set up for loose sale. Open Stock → Item master → Edit and fill \"Tablets per strip\", or sell it as a whole strip/pack.":""}
+function uppGuess(name,pack){const t=(String(pack||"")+" "+String(name||"")).toLowerCase();let m=t.match(/strip of\s*(\d+)|(\d+)\s*(?:tab|tablet|cap|capsule)s?\b|(\d+)\s*'?s\b|\b1\s*x\s*(\d+)/);if(!m)return "";const n=+(m[1]||m[2]||m[3]||m[4]);return n>1&&n<=100?n:""}
+const L_UNIT={k:"u",l:"Unit",w:1.4,m:2,o:[["","Strip / pack"],["tab","Tablet (loose)"]]};
+
+/* ---- Price checks: purchase rate higher than last time / MRP changed (purchase invoice), and sale below cost (counter) ---- */
+function lastBuy(name){const n=String(name).trim().toLowerCase();let best=null;for(const x of all("purchases"))if(x.kind==="pur"&&!x.void)for(const i of x.items||[])if(String(i.name||"").trim().toLowerCase()===n){const d=x.idate||x.date||"";if(!best||d>best.d)best={d,rate:num(i.rate)*(1-num(i.disc)/100),mrp:num(i.mrp),dist:x.dname||""}}return best}
+function priceNotes(items){const out=[];for(const i of items||[]){const n=String(i.name||"").trim();if(!n||!(num(i.rate)>0))continue;const lb=lastBuy(n),r=num(i.rate)*(1-num(i.disc)/100);
+  if(lb&&lb.rate>0&&r>lb.rate*1.02)out.push({up:1,t:`<b>${esc(n)}</b>: rate ₹${r2(r)}, last time ₹${r2(lb.rate)} from ${esc(lb.dist)} on ${esc(fd(lb.d))} (<b>+${Math.round((r/lb.rate-1)*100)}%</b>)`});
+  else if(lb&&lb.rate>0&&r<lb.rate*0.98)out.push({t:`${esc(n)}: rate ₹${r2(r)}, cheaper than last time (₹${r2(lb.rate)})`});
+  const st=all("stock").filter(s=>s.name.toLowerCase()===n.toLowerCase()&&num(s.mrp)>0).sort((a,b)=>(a.exp||"")<(b.exp||"")?1:-1)[0],m=num(i.mrp),old=lb?.mrp||num(st?.mrp);
+  if(m>0&&old>0&&Math.abs(m-old)>0.005)out.push({up:1,t:`<b>${esc(n)}</b>: MRP ₹${m}, was ₹${old}${m>old?" (higher)":" (lower)"}`})}return out}
+const priceBox=items=>{const P=priceNotes(items);return P.length?`<div class="${P.some(x=>x.up)?"warn":"devh"}" style="margin-top:8px"><b>Price check</b><br>${P.map(x=>x.t).join("<br>")}</div>`:""};
+let PCHK="";
+function priceConfirm(items){const P=priceNotes(items).filter(x=>x.up);if(!P.length)return "";const sig=P.map(x=>x.t).join("|");if(PCHK===sig)return "";PCHK=sig;return "Price check: "+P.length+" line"+(P.length>1?"s have":" has")+" a higher rate or a changed MRP (see Price check below). Compare with the invoice, then press Save again to go ahead."}
+let BCHK="";
+function belowCost(b){const cost=r2((b.items||[]).reduce((s,i)=>s+(num(i.qty)-num(i.rq))*num(i.cost),0)),t=net(b);if(!(cost>0)||t>=cost-0.5)return "";const sig=b.items.map(i=>i.sid+":"+i.qty).join()+"|"+t;if(BCHK===sig)return "";BCHK=sig;return "This bill ("+inr(t)+") is below cost ("+inr(cost)+"): a loss of "+inr(r2(cost-t))+". Check the discount, then press Save again to go ahead."}
 
 window.startApp=()=>{boot();setTimeout(dutyEndLoad,1200)};
 window.iregF=()=>{const q=($("#iregq")?.value||"").toLowerCase().trim(),m=$("#iregm")?.value||"";let n=0;document.querySelectorAll("#ireg [data-t]").forEach(e=>{const on=(!q||q.split(/\s+/).every(w=>e.dataset.t.includes(w)))&&(!m||e.dataset.m===m);e.hidden=!on;n+=on});const c=$("#iregn");if(c)c.textContent=n+" record"+(n===1?"":"s")};document.addEventListener("input",e=>{if(e.target.id==="iregq")iregF()});document.addEventListener("change",e=>{if(e.target.id==="iregm")iregF()});
