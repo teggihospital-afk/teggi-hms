@@ -1343,10 +1343,10 @@ const A={nav:id=>go(id),pt:id=>open(id,admOf(id)?"ward":"visits"),wardpt:id=>ope
   save:async r=>{if(r.p1.length<8)return "Use at least 8 characters.";if(r.p1!==r.p2)return "The two passwords don't match.";if(ME.phone&&r.p1===ME.phone)return "Choose something other than your phone number.";const {error}=await SB.auth.updateUser({password:r.p1});if(error)return /different|same/i.test(error.message)?"That is your current password. Choose a new one.":error.message;toast("Password changed. Use the new one next time you sign in.")}}),
  uRole:async id=>{const [u,r]=id.split("|");const {error}=await SB.from("profiles").update({role:r}).eq("id",u);if(error)throw {msg:error.message};toast(r==="pending"?"Access removed":"Role saved");await ADM_LOAD.users()},
  uNew:()=>{const mk=n=>n.toLowerCase().replace(/[^a-z\s]/g,"").trim().split(/\s+/).filter(Boolean).join(".");let own=false;
-  form({t:"Add staff",ok:"Create login",f:[{k:"name",l:"Full name (first and last)",req:1,w:1},{k:"un",l:"Username",req:1},{k:"ph",l:"Phone number (this is the password)",req:1},{k:"role",l:"Role",t:"select",o:Object.values(ROLEL),req:1},{k:"dm",l:"Duty",t:"select",o:["Roster","Always day","No limit"]}],
+  form({t:"Add staff",ok:"Create login",f:[{k:"name",l:"Full name (first and last)",req:1,w:1},{k:"un",l:"Username",req:1},{k:"ph",l:"Phone number (this is the password)",req:1},{k:"role",l:"Role",t:"select",o:Object.values(ROLEL),req:1},{t:"html",k:"dmi",w:1,h:"<small>Staff choose Day or Night when they sign in, and are blocked outside that shift.</small>"}],
    ch:(r,d)=>{const u=d.querySelector("[name=un]");if(document.activeElement===u)own=true;if(!own)u.value=mk(r.name||"")},
    save:async r=>{const ph=r.ph.replace(/\D/g,"");if(ph.length!==10)return "Phone number must be 10 digits.";if(!/^[a-z][a-z0-9]*(\.[a-z0-9]+)*$/.test(r.un.toLowerCase()))return "Username can only have letters, numbers and dots, like ravi.patil";
-    const role=Object.keys(ROLEL).find(k=>ROLEL[k]===r.role);const {data:nid,error}=await SB.rpc("admin_create_staff",{p_name:r.name,p_username:r.un.toLowerCase(),p_phone:ph,p_role:role});if(error)return error.message;const dm={"Roster":"roster","Always day":"day","No limit":"free"}[r.dm||"Roster"];if(nid)await SB.from("profiles").update({duty_mode:dm}).eq("id",nid);
+    const role=Object.keys(ROLEL).find(k=>ROLEL[k]===r.role);const {data:nid,error}=await SB.rpc("admin_create_staff",{p_name:r.name,p_username:r.un.toLowerCase(),p_phone:ph,p_role:role});if(error)return error.message;if(nid)await SB.from("profiles").update({duty_mode:"pick"}).eq("id",nid);
     toast("Login created: "+r.un.toLowerCase()+" / "+ph);await ADM_LOAD.users()}})},
  uPhone:id=>{const u=(ADM.users||[]).find(x=>x.id===id)||{};form({t:"Change phone · "+(u.name||""),ok:"Save",v:{ph:u.phone||""},f:[{k:"ph",l:"Phone number (the password is reset to this number)",req:1}],
    save:async r=>{const ph=r.ph.replace(/\D/g,"");if(ph.length!==10)return "Phone number must be 10 digits.";const {error}=await SB.rpc("admin_set_staff_phone",{p_id:id,p_phone:ph});if(error)return error.message;toast("Phone and password updated");await ADM_LOAD.users()}})},
@@ -2441,7 +2441,10 @@ function pickSec(){const P=DUTY.picks;if(P==null)return "";const nm=id=>{const u
  const by={};for(const x of P)(by[x.d]=by[x.d]||[]).push(x);const days=Object.keys(by).sort().reverse();
  return `<p class="s" style="max-width:75ch">Staff choose <b>Day</b> (9 am – 8 pm) or <b>Night</b> (8 pm – 9 am) when they sign in. Access: Day 9:00 am – 8:15 pm, Night 8:00 pm – 9:15 am (15 minutes for handover), then it closes. Back-to-back shifts need your <b>Extra duty</b>.</p>
  <h2 class="sec">Shifts chosen (attendance)</h2>${days.length?days.map(d=>`<div class="card" style="margin:6px 0"><b>${esc(d===t?"Today":fd(d))}</b>${["day","night"].map(sh=>{const L=by[d].filter(x=>x.shift===sh);return L.length?`<div style="margin-top:4px"><span class="tag ${sh==="day"?"y":"g"}">${sh==="day"?"Day":"Night"}</span> ${L.map(x=>esc(nm(x.user_id))+` <span class="s">signed in ${esc(tm(x.at))}</span>`).join(" · ")}</div>`:""}).join("")}</div>`).join(""):`<p class="s">No shifts chosen in the last 7 days.</p>`}`}
-function dutyView(){if(!DUTY.users)return `<h1 class="top">Duty roster</h1><p class="s">Loading…</p>`;
+function dutyView(){if(!DUTY.users)return `<h1 class="top">Duty and attendance</h1><p class="s">Loading…</p>`;
+ const row=u=>`<div class="li"><div class="sp"><b>${esc(u.name||u.username||"")}</b> <span class="s">${esc(ROLEL[u.role]||u.role)}</span> ${dutyNow(u)}</div>${btn("dExtra","Extra duty",u.id)}</div>`;
+ return `<h1 class="top">Duty and attendance</h1>${pickSec()}<h2 class="sec">Extra duty</h2><p class="s">For an emergency or a swapped shift: lets a staff member in now for a few hours, even outside their shift or straight after another shift.</p>${DUTY.users.map(row).join("")}`}
+function dutyViewOld(){if(!DUTY.users)return `<h1 class="top">Duty roster</h1><p class="s">Loading…</p>`;
  const D=dutyDays(),t=today(),R=DUTY.users.filter(u=>u.duty_mode==="roster"),O=DUTY.users.filter(u=>u.duty_mode!=="roster");
  const cell=(u,d)=>{const v=DUTY.rows[u.id+"|"+d]||"";return `<td class="${d===t?"dt":""}"><select class="dsel ${v}" data-du="${u.id}" data-dd="${d}" data-o="${v}" aria-label="${esc(u.name)} ${d}"><option value=""${v?"":" selected"}>·</option>${["day","night","off"].map(k=>`<option value="${k}"${v===k?" selected":""}>${SHC[k]}</option>`).join("")}</select></td>`};
  const head=`<tr><th class="dn">Staff</th>${D.map(d=>{const x=parse(d);return `<th class="${d===t?"dt":""}">${x.toLocaleDateString("en-IN",{weekday:"short"}).slice(0,2)}<br>${x.getDate()}</th>`}).join("")}</tr>`;
@@ -3321,7 +3324,7 @@ async function sbSend(pid){const p=P(pid),ph=waNum(p.phone);if(!ph||ph.length<12
    5 minutes and when it comes back into view. When a newer version is out it shows a bar with a
    Refresh button, and refreshes by itself when it is safe: no form or dialog open, nothing being typed, and either the tab
    has just come back into view or no one has touched it for 2 minutes. */
-const APPV="20261224172954";
+const APPV="20261224173657";
 let UPD_NEW=false,UPD_ACT=Date.now();
 ["pointerdown","keydown","wheel","touchstart"].forEach(e=>addEventListener(e,()=>{UPD_ACT=Date.now()},{passive:true,capture:true}));
 async function updCheck(){if(UPD_NEW||APPV.startsWith("__"))return;try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();if(j&&j.v&&j.v!==APPV){UPD_NEW=true;updBar();updTry(false)}}catch(e){}}
