@@ -21,7 +21,7 @@ const DEF={beds:{},bedn:{"NICU":"N1, N2, N3","PICU":"P1, P2, P3","General ward":
   ["18 months",548,"Hep A-2"],["18 months",548,"Varicella-2"],["4–6 years",1461,"DTP booster-2"],["4–6 years",1461,"MMR-3"],["10 years",3652,"Tdap"],["9–14 years",3287,"HPV-1"]].map(([a,d,n])=>({a,d,n,p:0})),
  services:[["Nebulisation",0],["Injection charge",0],["Dressing",0],["Phototherapy (per day)",0],["Oxygen (per day)",0],["Monitor (per day)",0],["Procedure",0]].map(([n,p])=>({n,p})),set:false};
 const VT={newfile:"New file",newopd:"New OPD",visiting:"Visiting doctor OPD",review:"Review (free)",night:"Night"};
-const COLS=["patients","visits","admissions","labs","bills","stock","fu","calls","refs","referrals","replies","vax","svcs","indents","dists","purchases","disp","bedst","claims"];
+const COLS=["patients","visits","admissions","labs","bills","stock","fu","calls","refs","referrals","replies","vax","svcs","indents","dists","purchases","disp","bedst","claims","closings","expenses"];
 let D=Object.fromEntries([...COLS,"settings"].map(c=>[c,{}])),S={...DEF},db=null,dl=null,ready=false,view=(innerWidth<720?"owner":"home"),pid=null,tab="visits",qs="",rng=1,op="",ftab="Today",rtab="Register",rmon="",canEdit=false;
 
 const all=c=>Object.values(D[c]),P=id=>D.patients[id]||{name:"Unknown patient"};
@@ -46,7 +46,7 @@ async function boot(){
   const sub=(key,q,c,full)=>q.onSnapshot(s=>{
     const ch=s.docChanges();for(const x of ch){if(x.type==="removed"){if(full)delete D[c][x.doc.id]}else D[c][x.doc.id]={...x.doc.data(),id:x.doc.id}}
     if(!s.metadata.fromCache){got.add(key);if(got.size>=NEED){clearTimeout(tm);ready=true;$("#note").hidden=true}}redraw()},err);
-  const FULL=["patients","admissions","stock","fu","refs","referrals","replies","vax","dists","bedst","claims"],RECENT=["visits","labs","bills","calls","svcs","indents","purchases","disp"],NEED=FULL.length+RECENT.length+3;
+  const FULL=["patients","admissions","stock","fu","refs","referrals","replies","vax","dists","bedst","claims","closings"],RECENT=["visits","labs","bills","calls","svcs","indents","purchases","disp","expenses"],NEED=FULL.length+RECENT.length+3;
   for(const c of FULL)sub(c,db.collection(c),c,true);
   for(const c of RECENT)sub(c,db.collection(c).where("upd",">=",from),c,false);
   sub("due",db.collection("bills").where("due",">",0),"bills",false);
@@ -73,7 +73,7 @@ const exp=s=>{if(!s.exp)return null;const [y,m]=s.exp.split("-").map(Number);ret
 const nextNo=()=>{const k=today().slice(2,7).replace("-","")+"-";return k+pad(Math.max(0,...all("bills").filter(b=>String(b.no).startsWith(k)).map(b=>+b.no.slice(5)||0))+1).padStart(4,"0")};
 const nextU=()=>"T"+(Math.max(0,...all("patients").map(p=>/^T\d+$/.test(p.uhid)?+p.uhid.slice(1):0))+1);
 const nextIp=()=>"T"+String(Math.max(0,...all("admissions").map(a=>+String(a.ip).replace(/\D/g,"")||0))+1).padStart(3,"0");
-const GUARD={token:"opd",tok1:"opd",vit:"opd",vcan:"opd",con:"consult",calc:"consult",newadm:"ipd",adm1:"ipd",bedadm:"ipd",move:"ipd",adv:"ipd",adPlan:"ipd",chart:"nursing|clinical",ched:"nursing|clinical",inote:"clinical",iproc:"clinical",iind:"nursing|clinical",isvc:"nursing|clinical|ipd",ilab:"nursing|clinical|lab",indOk:"pharmacy",indNo:"pharmacy",icons:"ipd",iass:"clinical",ifp:"clinical",imon:"nursing|clinical",innote:"nursing|clinical",ieq:"nursing|clinical",ieqs:"nursing|clinical",advr:"ipd",imed:"clinical",istop:"clinical",igive:"nursing|clinical",refl:"clinical",dis:"clinical",adSum:"clinical",ord:"lab",ordnew:"lab",col:"lab",res:"lab",lcan:"lab",lver:"lab_verify",lprt:"lab",lwa:"lab",llbl:"lab",lattach:"lab",tmEdit:"admin",dmNew:"admin",dSave:"admin",waRun:"admin",sbSend:"frontdesk|vaccines|clinical",sbOn:"admin",phGo:"pharmacy",phLevels:"pharmacy",flNew:"clinical",critAck:"clinical",critEd:"admin",biliAdd:"ipd|nursing|clinical|lab",biliSet:"ipd|clinical",bkNow:"admin",bkDl:"admin",ptMerge:"admin",refMerge:"admin",drEd:"admin",wardEd:"admin",bedSet:"ipd|nursing",tpaNew:"billing",tpaUp:"billing",tpa1:"billing",pkgNew:"admin",pkgEd:"admin",ipkg:"ipd",pkgSell:"billing",waAuto:"admin",waTest:"admin",dPrev:"admin",dNext:"admin",dSwap:"admin",dExtra:"admin",audShow:"admin",uNew:"admin",uPhone:"admin",dmEd:"admin",sale:"pharmacy",sale1:"pharmacy",stk:"pharmacy",rxFill:"pharmacy",rxOut:"pharmacy",indIss:"pharmacy",phEnd:"pharmacy",phSaleA:"pharmacy",phRet:"pharmacy",phAdj:"pharmacy",purNew:"pharmacy",purNewD:"pharmacy",purV:"pharmacy",distNew:"pharmacy",distEd:"pharmacy",payD:"pharmacy",retD:"pharmacy",phCsv:"pharmacy",phStkCsv:"pharmacy",phCsvNow:"pharmacy",phCsvItc:"pharmacy",chNew:"pharmacy",chInv:"pharmacy",recv:"pharmacy",expNew:"pharmacy",phOpen:"admin",poPrint:"pharmacy",poWa:"pharmacy",itemEd:"pharmacy",h1Print:"pharmacy",bill1:"billing",billnew:"billing",bill2:"billing",lsBill:"billing",pay:"billing|pharmacy",svc1:"billing",svcDel:"billing",void:"bill_cancel",bEdit:"billing",csv:"reports",vaxGive:"vaccines",fuVax:"vaccines",vaxRem:"vaccines",fuNew:"frontdesk",fuNew1:"frontdesk",fuEd:"frontdesk",fuSt:"frontdesk",fuNr:"frontdesk",fuRem:"frontdesk",callNew:"frontdesk",callEd:"frontdesk",callDone:"frontdesk",refOk:"consult",refSent:"referrals",refCsv:"referrals",refDoc:"referrals",set:"admin",backup:"admin",seed:"admin",unseed:"admin",replyNew:"admin",replyEd:"admin",actRe:"admin",actTab:"admin",uRole:"admin",uAct:"admin",perm:"admin"};
+const GUARD={token:"opd",tok1:"opd",vit:"opd",vcan:"opd",con:"consult",calc:"consult",newadm:"ipd",adm1:"ipd",bedadm:"ipd",move:"ipd",adv:"ipd",adPlan:"ipd",chart:"nursing|clinical",ched:"nursing|clinical",inote:"clinical",iproc:"clinical",iind:"nursing|clinical",isvc:"nursing|clinical|ipd",ilab:"nursing|clinical|lab",indOk:"pharmacy",indNo:"pharmacy",icons:"ipd",iass:"clinical",ifp:"clinical",imon:"nursing|clinical",innote:"nursing|clinical",ieq:"nursing|clinical",ieqs:"nursing|clinical",advr:"ipd",imed:"clinical",istop:"clinical",igive:"nursing|clinical",refl:"clinical",dis:"clinical",adSum:"clinical",ord:"lab",ordnew:"lab",col:"lab",res:"lab",lcan:"lab",lver:"lab_verify",lprt:"lab",lwa:"lab",llbl:"lab",lattach:"lab",tmEdit:"admin",dmNew:"admin",dSave:"admin",waRun:"admin",distStmt:"pharmacy",dstPrint:"pharmacy",dstWa:"pharmacy",retExp:"pharmacy",purPdf:"pharmacy",clSubmit:"billing",clCheck:"admin",expAdd:"billing",expVoid:"billing",waSbTpl:"admin",sbSend:"frontdesk|vaccines|clinical",sbOn:"admin",phGo:"pharmacy",phLevels:"pharmacy",flNew:"clinical",critAck:"clinical",critEd:"admin",biliAdd:"ipd|nursing|clinical|lab",biliSet:"ipd|clinical",bkNow:"admin",bkDl:"admin",ptMerge:"admin",refMerge:"admin",drEd:"admin",wardEd:"admin",bedSet:"ipd|nursing",tpaNew:"billing",tpaUp:"billing",tpa1:"billing",pkgNew:"admin",pkgEd:"admin",ipkg:"ipd",pkgSell:"billing",waAuto:"admin",waTest:"admin",dPrev:"admin",dNext:"admin",dSwap:"admin",dExtra:"admin",audShow:"admin",uNew:"admin",uPhone:"admin",dmEd:"admin",sale:"pharmacy",sale1:"pharmacy",stk:"pharmacy",rxFill:"pharmacy",rxOut:"pharmacy",indIss:"pharmacy",phEnd:"pharmacy",phSaleA:"pharmacy",phRet:"pharmacy",phAdj:"pharmacy",purNew:"pharmacy",purNewD:"pharmacy",purV:"pharmacy",distNew:"pharmacy",distEd:"pharmacy",payD:"pharmacy",retD:"pharmacy",phCsv:"pharmacy",phStkCsv:"pharmacy",phCsvNow:"pharmacy",phCsvItc:"pharmacy",chNew:"pharmacy",chInv:"pharmacy",recv:"pharmacy",expNew:"pharmacy",phOpen:"admin",poPrint:"pharmacy",poWa:"pharmacy",itemEd:"pharmacy",h1Print:"pharmacy",bill1:"billing",billnew:"billing",bill2:"billing",lsBill:"billing",pay:"billing|pharmacy",svc1:"billing",svcDel:"billing",void:"bill_cancel",bEdit:"billing",csv:"reports",vaxGive:"vaccines",fuVax:"vaccines",vaxRem:"vaccines",fuNew:"frontdesk",fuNew1:"frontdesk",fuEd:"frontdesk",fuSt:"frontdesk",fuNr:"frontdesk",fuRem:"frontdesk",callNew:"frontdesk",callEd:"frontdesk",callDone:"frontdesk",refOk:"consult",refSent:"referrals",refCsv:"referrals",refDoc:"referrals",set:"admin",backup:"admin",seed:"admin",unseed:"admin",replyNew:"admin",replyEd:"admin",actRe:"admin",actTab:"admin",uRole:"admin",uAct:"admin",perm:"admin"};
 const ok=a=>!GUARD[a]||String(GUARD[a]).split("|").some(can);
 const btn=(a,t,id="",c="")=>ok(a)?`<button class="b ${c}" data-a="${a}" data-id="${esc(id)}">${t}</button>`:"";
 const ptBtn=id=>{const p=P(id);return `<button class="nm" data-a="pt" data-id="${esc(id)}">${esc(p.name)}</button>${p.vip?` <span class="tag y">VIP</span>`:""}${p.care?` <span class="tag r">Handle with care</span>`:""}`};
@@ -1098,8 +1098,8 @@ function drugList(){MEDM=medMaster();const mk=(id,L)=>{let x=document.getElement
  mk("dl_drugs",[...MEDM.keys()]);mk("dl_gen",V.map(o=>o.drug).sort());mk("dl_brand",V.map(o=>o.brand).sort());mk("dl_str",V.map(o=>o.strength).sort());mk("dl_dur",DUR0)}
 
 /* ---- views ---- */
-const NAVG=[["Overview",[["owner","My day (phone)"],["home","Dashboard"],["reports","Reports"]]],["Front desk",[["today","OPD & beds"],["wards","Bed board"],["ipdl","IPD list"],["patients","Patients"],["fups","Follow-ups"],["calls","Calls"],["vacc","Vaccines"]]],["Services",[["lab","Lab"],["pharmacy","Pharmacy"],["money","Billing"],["tpa","TPA & schemes"],["refer","Referrals"],["replies","Approved replies"],["more","Records & tools"]]],["Administration",[["users","Staff & roles"],["duty","Duty roster"],["whatsapp","WhatsApp reminders"],["pkgs","Packages"],["drs","Doctor details"],["backups","Backups"],["crit","Critical values"],["perms","Permissions"],["activity","Activity log"]]]];
-const VNEED={owner:"admin",fups:"frontdesk",calls:"frontdesk",vacc:"vaccines",lab:"lab",pharmacy:"pharmacy",money:"billing",refer:"referrals",users:"admin",perms:"admin",activity:"admin",duty:"admin",whatsapp:"admin",tpa:"billing",pkgs:"admin",drs:"admin",backups:"admin",crit:"admin",reports:"reports"};
+const NAVG=[["Overview",[["owner","My day (phone)"],["home","Dashboard"],["reports","Reports"]]],["Front desk",[["today","OPD & beds"],["wards","Bed board"],["ipdl","IPD list"],["patients","Patients"],["fups","Follow-ups"],["calls","Calls"],["vacc","Vaccines"],["closing","Close my shift"]]],["Services",[["lab","Lab"],["pharmacy","Pharmacy"],["money","Billing"],["tpa","TPA & schemes"],["refer","Referrals"],["replies","Approved replies"],["more","Records & tools"]]],["Administration",[["users","Staff & roles"],["duty","Duty roster"],["whatsapp","WhatsApp reminders"],["pkgs","Packages"],["drs","Doctor details"],["backups","Backups"],["crit","Critical values"],["perms","Permissions"],["activity","Activity log"]]]];
+const VNEED={dstmt:"pharmacy",closing:"billing",owner:"admin",fups:"frontdesk",calls:"frontdesk",vacc:"vaccines",lab:"lab",pharmacy:"pharmacy",money:"billing",refer:"referrals",users:"admin",perms:"admin",activity:"admin",duty:"admin",whatsapp:"admin",tpa:"billing",pkgs:"admin",drs:"admin",backups:"admin",crit:"admin",reports:"reports"};
 const viewOk=v=>!VNEED[v]||can(VNEED[v]);
 const TITLE=Object.fromEntries(NAVG.flatMap(g=>g[1]));TITLE.pt="Patient";
 const V={
@@ -1117,7 +1117,7 @@ const V={
   ${tab==="visits"?vs.map(vcard).join("")||"<small>No OPD visits yet.</small>":tab==="ward"?last.map(stay).join("")||"<small>Never admitted.</small>":tab==="labs"?lb.map(lcard).join("")||"<small>No tests yet.</small>":tab==="bills"?svcPending(pid)+(bl.map(bcard).join("")||"<small>No bills yet.</small>"):tab==="vax"?vaxTab(pid):tab==="fu"?(all("fu").filter(f=>f.pid===pid).sort((a,b)=>a.due<b.due?1:-1).map(fuRow).join("")||"<small>No follow-ups.</small>"):growth(W,p)}`},
  lab(){return labView()},
  pharmacy(){return phView()},
- wards(){return bbView()},owner(){return ownView()},
+ wards(){return bbView()},dstmt(){return distStmtView()},closing(){return clView()},owner(){return ownView()},
  crit(){return isAdmin()?critView():"<p>Only the administrator can open this.</p>"},
  backups(){return isAdmin()?bkView():"<p>Only the administrator can open this.</p>"},
  drs(){return isAdmin()?drsView():"<p>Only the administrator can open this.</p>"},
@@ -1307,7 +1307,7 @@ async function save(filename,data){try{await dl.save({filename,data})}catch(e){i
 /* ---- actions ---- */
 const A={nav:id=>go(id),pt:id=>open(id,admOf(id)?"ward":"visits"),wardpt:id=>open(id,"ward"),back:()=>go("patients"),tab:id=>{tab=id;render()},rng:id=>{rng=+id;render()},
  token:()=>pick("OPD token",visitForm),newadm:()=>pick("Admit patient",admit),bedadm:id=>{const [ward,bed]=id.split("|");pick("Admit to bed "+bed,x=>admit(x,{ward,bed}))},newpt:()=>ptForm(),edit:id=>ptForm(P(id)),tok1:visitForm,adm1:id=>admit(id),ord:orderF,ordnew:()=>pick("Order test",orderF),
- bill1:id=>bill(id,admOf(id)),billnew:()=>pick("New bill",id=>bill(id,admOf(id))),bill2:id=>ipFinal(D.admissions[id]),lsBill:id=>{document.querySelectorAll("dialog").forEach(d=>{if(/No-due check/.test(d.textContent))d.remove()});bill(D.admissions[id].pid,D.admissions[id],"ls")},bedSet:i=>BB.bedSet(i),bbW:i=>BB.bbW(i),bbF:i=>BB.bbF(i),bbTv:i=>BB.bbTv(i),bbHide:i=>BB.bbHide(i),tpaNew:i=>TPAACT.tpaNew(i),tpaUp:i=>TPAACT.tpaUp(i),tpa1:i=>TPAACT.tpa1(i),ctab:i=>TPAACT.ctab(i),pkgNew:i=>PKGACT.pkgNew(i),pkgEd:i=>PKGACT.pkgEd(i),ipkg:i=>PKGACT.ipkg(i),pkgSell:i=>PKGACT.pkgSell(i),opdDoc:i=>{opdDoc=i;render()},sbSend:i=>sbSend(i),sbCopy:()=>{navigator.clipboard.writeText(SBTXT).then(()=>toast("Message copied"))},sbOn:async()=>{await mut("settings","main",d=>{d.sbOn=true});toast("Shishu Balya link switched on")},phGo:i=>{view="pharmacy";phTab="Stock";phSub.Stock=i;qs="";render()},phLevels:()=>phLevels(),flNew:i=>flNew(i),gcInd:i=>{gcInd=i;document.querySelectorAll("dialog .gcw").forEach(el=>{el.outerHTML=gcView(P(el.dataset.pid))});render()},critAck:i=>critAckForm(i),critEd:()=>critEdit(),biliAdd:i=>biliAdd(i),biliSet:i=>biliSet(i),bkNow:i=>BKACT.bkNow(i),bkDl:i=>BKACT.bkDl(i),ptMerge:i=>ptMerge(i),refMerge:i=>refMerge(i),drEd:i=>drEdit(i),repTab:i=>REPACT.repTab(i),repQuick:i=>REPACT.repQuick(i),repCsv:i=>REPACT.repCsv(i),repRefCsv:i=>REPACT.repRefCsv(i),repLeakCsv:i=>REPACT.repLeakCsv(i),repLk:i=>REPACT.repLk(i),repCashPrint:i=>REPACT.repCashPrint(i),repMisPrint:i=>REPACT.repMisPrint(i),wardEd:()=>wardEdit(),iplTab:i=>IPLACT.iplTab(i),iplClr:i=>IPLACT.iplClr(i),iplCsv:i=>IPLACT.iplCsv(i),waRun:i=>WAACT.waRun(i),waAuto:i=>WAACT.waAuto(i),waTest:i=>WAACT.waTest(i),dSave:i=>DUTYACT.dSave(i),dPrev:i=>DUTYACT.dPrev(i),dNext:i=>DUTYACT.dNext(i),dSwap:i=>DUTYACT.dSwap(i),dExtra:i=>DUTYACT.dExtra(i),audShow:id=>audShow(id),dmNew:()=>doseEdit(""),dmEd:id=>doseEdit(id),sale:()=>phSale(),sale1:id=>phSale({pid:id}),phTab:id=>{phTab=id;qs="";render()},rxFill:id=>rxFill(D.visits[id]),rxOut:id=>{const v=D.visits[id];return put("disp",{vid:id,pid:v.pid,st:"outside",date:today()}).then(()=>toast("Marked as buying outside"))},indIss:id=>issueForm(D.indents[id]),phEnd:id=>phEndBill(D.admissions[id]),phSaleA:id=>{const a=D.admissions[id];phSale({pid:a.pid,aid:a.id})},phRet:id=>phRet(D.bills[id]),phAdj:id=>phAdj(D.stock[id]),purNew:()=>purForm(),purNewD:id=>purForm(id),purV:id=>purView(D.purchases[id]),distNew:()=>distForm(),distEd:id=>distForm(D.dists[id]),payD:id=>payDist(D.dists[id]),retD:id=>retDist(D.dists[id]),phCsv:()=>phCsv(),phStkCsv:()=>phStkCsv(),phSub:id=>{const [t,k]=id.split("|");phSub[t]=k;qs="";render()},phStk:id=>{phStk=id;render()},phCsvNow:()=>CSVNOW&&CSVNOW(),phCsvItc:()=>itcCsv(),chNew:()=>challanForm(),chInv:id=>challanToInv(D.purchases[id]),recv:id=>recvForm(id),expNew:()=>expForm(),phOpen:()=>openBal(),poPrint:id=>poPrint(id),poWa:id=>poWa(id),itemEd:id=>itemForm(id),h1Print:()=>h1Print(),calc:id=>calc(id?wtNow(id):0),set:settings,stk:id=>stockF(id?D.stock[id]:{}),
+ bill1:id=>bill(id,admOf(id)),billnew:()=>pick("New bill",id=>bill(id,admOf(id))),bill2:id=>ipFinal(D.admissions[id]),lsBill:id=>{document.querySelectorAll("dialog").forEach(d=>{if(/No-due check/.test(d.textContent))d.remove()});bill(D.admissions[id].pid,D.admissions[id],"ls")},bedSet:i=>BB.bedSet(i),bbW:i=>BB.bbW(i),bbF:i=>BB.bbF(i),bbTv:i=>BB.bbTv(i),bbHide:i=>BB.bbHide(i),tpaNew:i=>TPAACT.tpaNew(i),tpaUp:i=>TPAACT.tpaUp(i),tpa1:i=>TPAACT.tpa1(i),ctab:i=>TPAACT.ctab(i),pkgNew:i=>PKGACT.pkgNew(i),pkgEd:i=>PKGACT.pkgEd(i),ipkg:i=>PKGACT.ipkg(i),pkgSell:i=>PKGACT.pkgSell(i),opdDoc:i=>{opdDoc=i;render()},distStmt:i=>{DST={id:i,from:"",to:""};view="dstmt";render()},phTabGo:i=>{view="pharmacy";phTab=i;render()},dstPrint:i=>distStmtPrint(i),dstWa:i=>distStmtWa(i),retExp:i=>distRetExp(i),purPdf:()=>purPdf(),clSubmit:()=>clSubmit(),expAdd:()=>expAdd(),expVoid:i=>expVoid(i),clCheck:i=>clCheck(i),clPrint:i=>clPrint(i),waSbTpl:()=>waSbTpl(),sbSend:i=>sbSend(i),sbCopy:()=>{navigator.clipboard.writeText(SBTXT).then(()=>toast("Message copied"))},sbOn:async()=>{await mut("settings","main",d=>{d.sbOn=true});toast("Shishu Balya link switched on")},phGo:i=>{view="pharmacy";phTab="Stock";phSub.Stock=i;qs="";render()},phLevels:()=>phLevels(),flNew:i=>flNew(i),gcInd:i=>{gcInd=i;document.querySelectorAll("dialog .gcw").forEach(el=>{el.outerHTML=gcView(P(el.dataset.pid))});render()},critAck:i=>critAckForm(i),critEd:()=>critEdit(),biliAdd:i=>biliAdd(i),biliSet:i=>biliSet(i),bkNow:i=>BKACT.bkNow(i),bkDl:i=>BKACT.bkDl(i),ptMerge:i=>ptMerge(i),refMerge:i=>refMerge(i),drEd:i=>drEdit(i),repTab:i=>REPACT.repTab(i),repQuick:i=>REPACT.repQuick(i),repCsv:i=>REPACT.repCsv(i),repRefCsv:i=>REPACT.repRefCsv(i),repLeakCsv:i=>REPACT.repLeakCsv(i),repLk:i=>REPACT.repLk(i),repCashPrint:i=>REPACT.repCashPrint(i),repMisPrint:i=>REPACT.repMisPrint(i),wardEd:()=>wardEdit(),iplTab:i=>IPLACT.iplTab(i),iplClr:i=>IPLACT.iplClr(i),iplCsv:i=>IPLACT.iplCsv(i),waRun:i=>WAACT.waRun(i),waAuto:i=>WAACT.waAuto(i),waTest:i=>WAACT.waTest(i),dSave:i=>DUTYACT.dSave(i),dPrev:i=>DUTYACT.dPrev(i),dNext:i=>DUTYACT.dNext(i),dSwap:i=>DUTYACT.dSwap(i),dExtra:i=>DUTYACT.dExtra(i),audShow:id=>audShow(id),dmNew:()=>doseEdit(""),dmEd:id=>doseEdit(id),sale:()=>phSale(),sale1:id=>phSale({pid:id}),phTab:id=>{phTab=id;qs="";render()},rxFill:id=>rxFill(D.visits[id]),rxOut:id=>{const v=D.visits[id];return put("disp",{vid:id,pid:v.pid,st:"outside",date:today()}).then(()=>toast("Marked as buying outside"))},indIss:id=>issueForm(D.indents[id]),phEnd:id=>phEndBill(D.admissions[id]),phSaleA:id=>{const a=D.admissions[id];phSale({pid:a.pid,aid:a.id})},phRet:id=>phRet(D.bills[id]),phAdj:id=>phAdj(D.stock[id]),purNew:()=>purForm(),purNewD:id=>purForm(id),purV:id=>purView(D.purchases[id]),distNew:()=>distForm(),distEd:id=>distForm(D.dists[id]),payD:id=>payDist(D.dists[id]),retD:id=>retDist(D.dists[id]),phCsv:()=>phCsv(),phStkCsv:()=>phStkCsv(),phSub:id=>{const [t,k]=id.split("|");phSub[t]=k;qs="";render()},phStk:id=>{phStk=id;render()},phCsvNow:()=>CSVNOW&&CSVNOW(),phCsvItc:()=>itcCsv(),chNew:()=>challanForm(),chInv:id=>challanToInv(D.purchases[id]),recv:id=>recvForm(id),expNew:()=>expForm(),phOpen:()=>openBal(),poPrint:id=>poPrint(id),poWa:id=>poWa(id),itemEd:id=>itemForm(id),h1Print:()=>h1Print(),calc:id=>calc(id?wtNow(id):0),set:settings,stk:id=>stockF(id?D.stock[id]:{}),
  baby:id=>{const m=P(id);ptForm({title:"B/o",first:m.first||m.name,last:m.last||"",motherId:id,phone:m.phone,cc:m.cc,house:m.house,society:m.society,area:m.area,place:m.place,taluk:m.taluk,district:m.district,pin:m.pin,state:m.state,gtitle:"Mother",guard:m.name,dob:today(),cWA:m.cWA,cRef:m.cRef,payer:m.payer,tpa:m.tpa})},label:id=>printLabel(id),
  vit:id=>vitals(D.visits[id]),con:id=>consult(D.visits[id]),vcan:async id=>{if(arm("v"+id,"Tap Cancel again to cancel this token. Its fee leaves the collection.")){await mut("visits",id,d=>{d.st="cancelled"});render()}},
  col:id=>collectForm(D.labs[id]),res:id=>resultForm(D.labs[id]),lver:id=>verifyForm(D.labs[id]),lprt:id=>labPrint(D.labs[id]),lwa:id=>shareDoc("lab",{pid:D.labs[id].pid,ip:""},D.labs[id]),llbl:id=>sampleLabels([D.labs[id]]),lattach:id=>attachForm(D.labs[id]),lfile:id=>{const [l,i]=id.split("|");return openFile(D.labs[l],+i)},ltab:id=>{labTab=id;qs="";render()},tmEdit:id=>tmForm(id),lcan:async id=>{if(arm("l"+id,"Tap Cancel again to cancel this test.")){await mut("labs",id,d=>{d.st="cancelled"});render()}},
@@ -1761,9 +1761,9 @@ const purOf=id=>all("purchases").filter(x=>x.dist===id&&!x.void);
 const distDue=id=>r2(purOf(id).filter(x=>x.kind!=="ret").reduce((s,x)=>s+num(x.due),0)-purOf(id).filter(x=>x.kind==="ret").reduce((s,x)=>s+num(x.left),0));
 function purCalc(r){let tx=0,g=0;const G={};for(const i of r.items||[]){const tv=num(i.qty)*num(i.rate)*(1-num(i.disc)/100),gp=num(i.gst),gv=tv*gp/100;tx+=tv;g+=gv;const o=G[gp]||(G[gp]={t:0,g:0});o.t+=tv;o.g+=gv}
  for(const k in G){G[k].t=r2(G[k].t);G[k].g=r2(G[k].g)}const tot=r2(tx+g),nt=Math.round(tot);return {tx:r2(tx),g:r2(g),tot,ro:r2(nt-tot),net:nt,G}}
-function purForm(dist){const ds=all("dists").sort((a,b)=>a.name.localeCompare(b.name));if(!ds.length){toast("Add the distributor first.");return distForm()}
+function purForm(dist,pre){const ds=all("dists").sort((a,b)=>a.name.localeCompare(b.name));if(!ds.length){toast("Add the distributor first.");return distForm()}
  mkDL("dl_stn",[...new Set([...all("stock").map(s=>s.name),...(S.meds||[]).map(m=>[m.type,m.brand,m.strength].filter(Boolean).join(" "))])].sort());
- form({t:"Purchase invoice",ok:"Save and add to stock",cls:"phs wide",v:{dist:dist||"",idate:today()},f:[{k:"dist",l:"Distributor",t:"select",o:ds.map(d=>[d.id,d.name]),req:1},{k:"inv",l:"Invoice number",req:1},{k:"idate",l:"Invoice date",t:"date"},
+ form({t:"Purchase invoice",ok:"Save and add to stock",cls:"phs wide",v:{dist:dist||"",idate:today(),...(pre||{})},f:[...(pre&&pre.note?[{t:"html",k:"pnote",w:1,h:pre.note}]:[]),{k:"dist",l:"Distributor",t:"select",o:ds.map(d=>[d.id,d.name]),req:1},{k:"inv",l:"Invoice number",req:1},{k:"idate",l:"Invoice date",t:"date"},
   {k:"items",t:"rows",l:"Medicines on the invoice",hint:"One line per batch. Qty, Free and Rate are per unit you sell (bottle, strip or tablet). Rate is before GST. Free goods are added to stock at no cost.",add:"Add line",d:[{gst:String(S.phGst??5)}],c:[{k:"name",l:"Medicine",w:3,m:6,dl:"dl_stn"},{k:"batch",l:"Batch",w:1.2,m:3},{k:"exp",l:"Exp MM/YY",w:1,m:3},{k:"qty",l:"Qty",n:1,w:.8,m:2},{k:"free",l:"Free",n:1,w:.8,m:2},{k:"rate",l:"Rate ₹",n:1,w:1,m:2},{k:"disc",l:"Disc %",n:1,w:.8,m:2},{k:"gst",l:"GST %",w:.8,m:2,o:["0","5","12","18"]},{k:"mrp",l:"MRP ₹",n:1,w:1,m:2}]},
   {k:"pmode",l:"Payment",t:"select",o:["Credit (pay later)","Cash","UPI","Bank transfer","Cheque"]},{k:"pref",l:"Payment reference / cheque no."},{t:"html",k:"tot",h:""}],
   ch:(r,d)=>{const c=purCalc(r);d.querySelector("#f_tot").innerHTML=`<div class="kp"><div><b>${inr(c.tx)}</b><span>Taxable</span></div><div><b>${inr(c.g)}</b><span>GST</span></div><div><b>${inr(c.net)}</b><span>Invoice total${c.ro?" (round off "+c.ro+")":""}</span></div></div>`},
@@ -1784,10 +1784,10 @@ async function allocDist(dist,amt,mode,ref,note){let left=amt;for(const x of pur
 function payDist(d){const due=distDue(d.id);if(due<=0){toast("Nothing due to "+d.name+".");return}
  form({t:"Pay "+d.name,ok:"Save payment",v:{amt:due},f:[{t:"html",k:"i",h:`<small>${inr(due)} due. Payments are set against the oldest invoices first.</small>`},{k:"amt",l:"Amount ₹",t:"num",req:1},{k:"mode",l:"Paid by",t:"select",o:["Bank transfer","UPI","Cheque","Cash"]},{k:"ref",l:"Reference / cheque no."}],
  save:async r=>{const a=num(r.amt);if(!(a>0))return "Enter an amount.";if(a>due+0.5)return "Only "+inr(due)+" is due.";await allocDist(d.id,Math.min(a,due),r.mode,r.ref||"");toast("Payment to "+d.name+" saved")}})}
-function retDist(d){const st=all("stock").filter(s=>num(s.qty)>0&&(s.dist===d.id||s.sup===d.name)),oth=all("stock").filter(s=>num(s.qty)>0&&!st.includes(s));
+function retDist(d,pre){const st=all("stock").filter(s=>num(s.qty)>0&&(s.dist===d.id||s.sup===d.name)),oth=all("stock").filter(s=>num(s.qty)>0&&!st.includes(s));
  STK=new Map([...st,...oth].map(s=>[stLab(s),s.id]));mkDL("dl_rst",[...STK.keys()]);
  const val=r=>r2((r.items||[]).reduce((s,i)=>{const x=D.stock[STK.get(i.s)];return s+(x?num(x.cost)*num(i.qty):0)},0));
- form({t:"Return goods to "+d.name,ok:"Save return",cls:"phs",f:[{t:"html",k:"i",h:"<small>Batches bought from this distributor are listed first. Stock goes down now; the credit is set against what you owe.</small>"},{k:"items",t:"rows",l:"Goods going back",add:"Add line",d:[{}],c:[{k:"s",l:"Medicine · batch",w:6,m:6,dl:"dl_rst"},{k:"qty",l:"Qty",n:1,m:2}]},{k:"why",l:"Reason",t:"select",o:["Expired","Near expiry","Damaged","Wrong supply","Excess stock"]},{k:"cn",l:"Credit note no. (if given)"},{k:"amt",l:"Credit amount ₹",t:"num",hint:"Filled from cost price. Change it to the amount on the credit note."},{t:"html",k:"tot",h:""}],
+ form({t:"Return goods to "+d.name,ok:"Save return",cls:"phs",v:pre||{},f:[{t:"html",k:"i",h:"<small>Batches bought from this distributor are listed first. Stock goes down now; the credit is set against what you owe.</small>"},{k:"items",t:"rows",l:"Goods going back",add:"Add line",d:[{}],c:[{k:"s",l:"Medicine · batch",w:6,m:6,dl:"dl_rst"},{k:"qty",l:"Qty",n:1,m:2}]},{k:"why",l:"Reason",t:"select",o:["Expired","Near expiry","Damaged","Wrong supply","Excess stock"]},{k:"cn",l:"Credit note no. (if given)"},{k:"amt",l:"Credit amount ₹",t:"num",hint:"Filled from cost price. Change it to the amount on the credit note."},{t:"html",k:"tot",h:""}],
  ch:(r,dl)=>{const i=dl.querySelector("#f_amt");if(!i)return;if(i.value===""||i.value===String(dl._auto??""))i.value=dl._auto=val(r)||""},
  save:async r=>{const it=(r.items||[]).filter(i=>String(i.s||"").trim()).map(i=>({sid:STK.get(i.s),qty:num(i.qty),s:i.s}));if(!it.length)return "Add the goods going back.";const nb=it.find(x=>!x.sid);if(nb)return "Pick “"+nb.s+"” from the list.";
   for(const x of it){if(!(x.qty>0))return "Enter a quantity for every line.";if(x.qty>num(D.stock[x.sid].qty))return "Only "+num(D.stock[x.sid].qty)+" of "+D.stock[x.sid].name+" in stock."}
@@ -1852,9 +1852,9 @@ function phView(){const rq=rxQueue(),ip=all("indents").filter(i=>i.st==="pending
  else if(phTab==="Accounts")body=subBar("Accounts")+({"Receipts":()=>{const C=custDues();return `<p class="s">Customers and ward patients with pharmacy dues. Receive part or all; it is set against the oldest bill first.</p>${C.map(c=>`<div class="li"><span class="tok">${ageB(c.old)?"!":""}</span><div><b>${esc(c.name)}</b> · ${c.bills.length} bill${c.bills.length>1?"s":""} · oldest ${esc(fd(c.old))}</div><div class="row"><b>${inr(c.due)}</b>${btn("recv","Receive",c.k,"p")}</div></div>`).join("")||"<p>Nothing to receive.</p>"}`},"Payments & expenses":payExpView,"Cash & bank book":cashBook,"Ledger":ledgerView,"Outstanding":outstanding}[phSub.Accounts]||(()=>""))();
  else if(phTab==="Purchases"){const P2=all("purchases").filter(x=>!x.void&&(x.date>=addD(t,-60)||num(x.due)>0)).sort((a,b)=>(a.date+(a.upd||""))<(b.date+(b.upd||""))?1:-1);
   const CH=all("purchases").filter(x=>x.kind==="challan"&&!x.void);body=`<div class="row" style="margin:8px 0">${btn("purNew","New purchase invoice","","p")}${btn("chNew","Purchase challan")}${btn("expNew","Add expense")}</div>${CH.length?`<section class="sec"><h2>Challans waiting for the bill, ${CH.length}</h2>${CH.map(x=>`<div class="li"><span class="tok">CH</span><div><b>${esc(x.dname)}</b> · challan ${esc(x.inv)} · ${esc(fd(x.idate))} · about ${inr(x.net)}</div><div class="row">${btn("purV","View",x.id)}${btn("chInv","Convert to invoice",x.id,"p")}</div></div>`).join("")}</section>`:""}${P2.filter(x=>x.kind!=="challan"&&x.kind!=="exp").map(purRow).join("")||"<small>No purchases entered yet.</small>"}`}
- else if(phTab==="Distributors")body=`<div class="row" style="margin:8px 0">${btn("distNew","Add distributor","","p")}</div>${D2.map(({d,due})=>`<div class="li"><span class="tok">${purOf(d.id).filter(x=>x.kind!=="ret").length}</span><div><b>${esc(d.name)}</b> ${due>0?`<span class="tag r">${inr(due)} due</span>`:due<0?`<span class="tag">${inr(-due)} credit</span>`:`<span class="tag">Nothing due</span>`}<div class="s">${[d.phone,d.rep,d.gstin&&"GSTIN "+d.gstin,d.days&&d.days+" days credit"].filter(Boolean).map(esc).join(" · ")}</div></div><div class="row">${btn("purNewD","Invoice",d.id)}${due>0?btn("payD","Pay",d.id,"p"):""}${btn("retD","Return goods",d.id)}${btn("distEd","Edit",d.id)}</div></div>`).join("")||"<small>No distributors yet. Add the companies you buy from.</small>"}`;
+ else if(phTab==="Distributors")body=`<div class="row" style="margin:8px 0">${btn("distNew","Add distributor","","p")}</div>${distTop()}${D2.map(({d,due})=>`<div class="li"><span class="tok">${purOf(d.id).filter(x=>x.kind!=="ret").length}</span><div><b>${esc(d.name)}</b> ${distRowExtra(d)}${due>0?`<span class="tag r">${inr(due)} due</span>`:due<0?`<span class="tag">${inr(-due)} credit</span>`:`<span class="tag">Nothing due</span>`}<div class="s">${[d.phone,d.rep,d.gstin&&"GSTIN "+d.gstin,d.days&&d.days+" days credit"].filter(Boolean).map(esc).join(" · ")}</div></div><div class="row">${btn("distStmt","Statement",d.id)}${btn("purNewD","Invoice",d.id)}${due>0?btn("payD","Pay",d.id,"p"):""}${btn("retD","Return goods",d.id)}${btn("distEd","Edit",d.id)}</div></div>`).join("")||"<small>No distributors yet. Add the companies you buy from.</small>"}`;
  else body=subBar("Reports")+(phSub.Reports==="Expiry & dead stock"?phReports():({"Daily MIS":dailyMis,"Gross profit":grossProfit,"Sales book":salesBook,"Purchase book":purchaseBook,"Stock & sales":stockSales,"ABC analysis":abcView,"GST returns":gstReturns,"Schedule H1 register":h1Register,"Sales by doctor":byDoctor,"Ward issue summary":wardIssue}[phSub.Reports]||dailyMis)());
- return `<div class="row top"><h1 class="sp">Pharmacy</h1>${btn("sale","New sale","","p")}${btn("purNew","Purchase invoice","","o")}</div>
+ return `<div class="row top"><h1 class="sp">Pharmacy</h1>${btn("sale","New sale","","p")}${btn("purNew","Purchase invoice","","o")}${btn("purPdf","Upload invoice PDF","","o")}</div>
  <div class="tabs">${PH_TABS.map(k=>`<button class="b" aria-pressed="${phTab===k}" data-a="phTab" data-id="${k}">${k}${cnt[k]?" · "+cnt[k]:""}</button>`).join("")}</div>${body}`}
 
 /* ---- Pharmacy, part 2: item master, challans, expiry, accounts, ledgers, outstanding, purchase planning and reports ---- */
@@ -2473,7 +2473,7 @@ function dutyBanner(){if(!isAdmin()||!DUTYEND)return "";const left=diff(today(),
  return `<div class="card warn" style="margin-bottom:12px"><b>${left<0?"Duty roster ended on "+esc(fd(DUTYEND)):"Duty roster ends "+(left===0?"today":left===1?"tomorrow":"on "+esc(fd(DUTYEND)))}.</b> <span class="s">The last shifts carry on until you set the next 15 days.</span> ${btn("nav","Set next roster","duty","p")}</div>`}
 
 /* ---- Activity log: before and after, and restore ---- */
-const AUDTBL=["patients","visits","admissions","labs","bills","stock","fu","calls","refs","referrals","replies","vax","svcs","settings","indents","dists","purchases","disp","bedst","claims"];
+const AUDTBL=["patients","visits","admissions","labs","bills","stock","fu","calls","refs","referrals","replies","vax","svcs","settings","indents","dists","purchases","disp","bedst","claims","closings","expenses"];
 function audVal(v){if(v==null||v==="")return "—";const s=typeof v==="object"?JSON.stringify(v):String(v);return s.length>160?s.slice(0,160)+"…":s}
 function audShow(id){const a=(ADM.audit||[]).find(x=>String(x.id)===String(id));if(!a)return;const o=a.old_doc||{},n=a.new_doc||{};
  const keys=[...new Set([...Object.keys(o),...Object.keys(n)])].filter(k=>k!=="upd"&&JSON.stringify(o[k])!==JSON.stringify(n[k]));
@@ -2498,6 +2498,7 @@ function waView(){const s=WA.st;if(!s)return `<h1 class="top">WhatsApp reminders
   <div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap">${btn("waAuto",s.auto?"Turn automatic sending off":"Turn automatic sending on","",s.auto?"":"p")}<label class="s">Language for parents <select id="walang" aria-label="Language for parents"><option value="en"${s.lang==="en"?" selected":""}>English</option><option value="kn"${s.lang==="kn"?" selected":""}>Kannada</option></select></label></div>
   ${ok?"":`<p class="s" style="margin-top:8px">The token and phone number ID are kept in your Supabase Vault, never in the app. Follow the setup guide, then come back here.</p>`}</div>
  <div class="card"><h3>What goes out</h3><ul class="s" style="margin:4px 0 0 18px;line-height:1.7"><li><b>10:00 AM daily:</b> follow-up visits due tomorrow, and vaccines due in 3 days (one message per child).</li><li><b>At once:</b> the referring doctor, the moment their patient's admission is saved, and again at discharge. Two messages per patient, no more. Between 10 PM and 8 AM they wait and go at 8 AM.</li><li>Only to families who said <b>Yes</b> to WhatsApp reminders, and doctors only when the family said <b>Yes</b> to sharing. Change it in the patient's registration.</li><li>No diagnosis or medicines are ever written in these messages. Nobody gets the same reminder twice, and old reminders are never sent late.</li></ul></div>
+ ${waSbCard()}
  <h2 class="sec">Today: ${tdy.length} message${tdy.length===1?"":"s"} · ${cnt("sent")} sent · ${cnt("failed")} failed${cnt("not connected")?" · "+cnt("not connected")+" waiting for connection":""}</h2>
  ${L.length?`<div class="tw"><table><tr><th>When</th><th>Type</th><th>To</th><th>Patient</th><th>Status</th></tr>${L.map(x=>`<tr><td>${esc(when(x.created_at))}</td><td>${esc(WAK[x.kind]||x.kind)}</td><td>${esc(x.to_phone)}</td><td>${x.pid?esc(P(x.pid).name||""):""}${x.params&&x.kind!=="test"?`<div class="s">${esc((x.params||[]).slice(1).join(" · "))}</div>`:""}</td><td><span class="tag ${WAC[x.status]||""}">${esc(x.status)}</span>${x.error?`<div class="s" style="color:var(--bad)">${esc(x.error)}</div>`:""}</td></tr>`).join("")}</table></div>`:`<p class="s">No messages yet.</p>`}`}
 document.addEventListener("change",async e=>{if(e.target.id!=="walang")return;await mut("settings","main",d=>{d.waLang=e.target.value});toast("Parents will get "+(e.target.value==="kn"?"Kannada":"English")+" messages");waLoad()});
@@ -2780,9 +2781,9 @@ function repCashView(){const t=today(),day=REP.day||t,sh=REP.shift,nx=addD(day,1
  const inS=p=>sh==="All day"?p.d===day:sh==="Day (9 AM–8 PM)"?p.d===day&&p.t&&p.t>="09:00"&&p.t<"20:00":((p.d===day&&p.t&&p.t>="20:00")||(p.d===nx&&p.t&&p.t<"09:00"));
  const A0=repPays(),L=A0.filter(inS).sort((a,b)=>(a.d+a.t)<(b.d+b.t)?-1:1),notime=sh==="All day"?0:A0.filter(p=>(p.d===day||p.d===nx)&&!p.t).length;
  const sum=f=>r2(L.filter(f).reduce((s,p)=>s+p.amt,0)),modes=payM,staff=[...new Set(L.map(p=>p.by||"Not recorded"))],kinds=[...new Set(L.map(p=>p.kind))];
- const cashIn=sum(p=>p.mode==="Cash"&&p.amt>0),cashOut=Math.abs(sum(p=>p.mode==="Cash"&&p.amt<0));
+ const cashIn=sum(p=>p.mode==="Cash"&&p.amt>0),cashOut=Math.abs(sum(p=>p.mode==="Cash"&&p.amt<0)),cashExp=clExpSum(inS);
  return `<div class="ipfs"><label class="f ipf">Date<input type="date" id="rep_day" value="${esc(day)}"></label>${repSel("shift","Shift",["All day","Day (9 AM–8 PM)","Night (8 PM–9 AM)"])}<div class="row" style="align-self:end">${btn("repCashPrint","Print closing slip")}</div></div>
- ${kpis([[inr(r2(cashIn-cashOut)),"Cash to hand over","g"],...modes.filter(m=>m!=="Cash").map(m=>[inr(sum(p=>p.mode===m)),m]),[inr(cashOut),"Cash refunds","r"],[L.length,"Payments"]])}
+ ${kpis([[inr(r2(cashIn-cashOut-cashExp)),"Cash to hand over","g"],[inr(cashExp),"Cash expenses","r"],...modes.filter(m=>m!=="Cash").map(m=>[inr(sum(p=>p.mode===m)),m]),[inr(cashOut),"Cash refunds","r"],[L.length,"Payments"]])}
  ${notime?`<p class="s" style="margin-top:6px">${notime} payment(s) that day have no time recorded (made before this report existed) and are left out of shift totals. They appear under All day.</p>`:""}
  <div class="rgrid"><div class="card"><h3>By staff member</h3><table><tr><th>Staff</th>${modes.map(m=>`<th style="text-align:right">${m}</th>`).join("")}<th style="text-align:right">Total</th></tr>${staff.map(s=>`<tr><td>${esc(s)}</td>${modes.map(m=>`<td style="text-align:right">${inr(sum(p=>(p.by||"Not recorded")===s&&p.mode===m))}</td>`).join("")}<td style="text-align:right"><b>${inr(sum(p=>(p.by||"Not recorded")===s))}</b></td></tr>`).join("")||`<tr><td colspan="6" class="s">No payments.</td></tr>`}</table></div>
  <div class="card"><h3>By type</h3><table><tr><th>Type</th><th style="text-align:right">Count</th><th style="text-align:right">Amount</th></tr>${kinds.map(k=>`<tr><td>${esc(k)}</td><td style="text-align:right">${L.filter(p=>p.kind===k).length}</td><td style="text-align:right">${inr(sum(p=>p.kind===k))}</td></tr>`).join("")||`<tr><td colspan="3" class="s">No payments.</td></tr>`}</table></div></div>
@@ -2838,7 +2839,7 @@ function repMisPrint(){const mon=REP.mon||today().slice(0,7),m=document.createEl
 function repView(){const T=[["Bills","Bill register"],["Cash","Cash closing"],["Ref","Referrals"],["Leak","Discounts & changes"],["MIS","Monthly MIS"]];
  const [f]=repRange();if(REP.tab!=="Cash"&&REP.tab!=="MIS")repEnsure(f);if(REP.tab==="MIS")repEnsure(addD((REP.mon||today().slice(0,7))+"-01",-31));
  return `<div class="row top"><div class="sp"><h1>Reports</h1></div></div><div class="tabs">${T.map(([k,l])=>`<button class="b" aria-pressed="${REP.tab===k}" data-a="repTab" data-id="${k}">${l}</button>`).join("")}</div>
- ${REP.tab==="Bills"?repBillsView():REP.tab==="Cash"?repCashView():REP.tab==="Ref"?repRefView():REP.tab==="Leak"?repLeakView():repMisView()}`}
+ ${REP.tab==="Bills"?repBillsView():REP.tab==="Cash"?repCashView()+clAdminList():REP.tab==="Ref"?repRefView():REP.tab==="Leak"?repLeakView():repMisView()}`}
 document.addEventListener("change",e=>{const id=e.target.id||"";if(!id.startsWith("rep_"))return;REP[id.slice(4)]=e.target.value;if(id==="rep_day")repEnsure(addD(e.target.value,-1));render()});
 const REPACT={
  repTab:id=>{REP.tab=id;REP.type="";render()},
@@ -3240,14 +3241,16 @@ function flCard(a,p){if(!flOn(a,p))return "";const f=(a.fluids||[]).slice(-1)[0]
 function phAlerts(){const st=all("stock").filter(s=>num(s.qty)>0&&exp(s)!==null),ex=st.filter(s=>exp(s)<0),soon=st.filter(s=>exp(s)>=0&&exp(s)<=30),R=reorderRows();
  return {ex,exV:r2(ex.reduce((t,s)=>t+num(s.qty)*num(s.cost),0)),soon,out:R.filter(x=>x.o.q<=0),low:R.filter(x=>x.o.q>0)}}
 function phBanner(){const ph=isAdmin()||can("pharmacy"),dr=can("clinical");if(!ph&&!dr)return "";const a=phAlerts();
- const soon=[...a.soon].sort((x,y)=>exp(x)-exp(y)),n=a.ex.length+soon.length+a.out.length+a.low.length;if(!n)return "";
+ const soon=[...a.soon].sort((x,y)=>exp(x)-exp(y)),n=a.ex.length+soon.length+a.out.length+a.low.length;if(!n&&!phDistLine(ph))return "";
  const col=(h,c,L,f)=>L.length?`<div><h3 style="margin:0 0 4px"><span class="tag ${c}">${L.length}</span> ${h}</h3>${L.slice(0,15).map(f).join("")}${L.length>15?`<div class="s">and ${L.length-15} more</div>`:""}</div>`:"";
  const li=(t,s)=>`<div class="li" style="padding:3px 0"><div>${t}${s?`<div class="s">${s}</div>`:""}</div></div>`;
  return `<div class="card phst"><div class="row" style="align-items:center"><h2 class="sp" style="margin:0">Pharmacy stock today</h2>${ph?btn("phGo","Expiry list","Expiry")+btn("phGo","Reorder list","Re-order & purchase plan"):""}</div>
  <div class="cols3">${col("Out of stock: prescribe another brand","r",a.out,x=>li(`<b>${esc(x.o.n)}</b>`,x.per?r2(x.per)+" sold a day":""))}
  ${col("Low stock","y",a.low,x=>li(`<b>${esc(x.o.n)}</b> · ${x.o.q} left`,x.mn&&x.o.q<x.mn?"reorder level "+x.mn:x.per?"about "+Math.max(1,Math.floor(x.o.q/x.per))+" days' stock":""))}
  ${col("Expiring within 30 days: prescribe these first","g",soon,s=>li(`<b>${esc(s.name)}</b> · ${num(s.qty)} left`,"expires in "+exp(s)+" days · batch "+esc(s.batch||"–")))}
- ${ph?col("Expired: take off the shelf","r",a.ex,s=>li(`<b>${esc(s.name)}</b> · ${num(s.qty)}`,"batch "+esc(s.batch||"–")+" · "+inr(r2(num(s.qty)*num(s.cost)))+" at cost")):""}</div></div>`}
+ ${ph?col("Expired: take off the shelf","r",a.ex,s=>li(`<b>${esc(s.name)}</b> · ${num(s.qty)}`,"batch "+esc(s.batch||"–")+" · "+inr(r2(num(s.qty)*num(s.cost)))+" at cost")):""}</div>${phDistLine(ph)}</div>`}
+function phDistLine(ph){if(!ph||typeof distOverSum!=="function")return "";const o=distOverSum();if(!o.over&&!o.soon)return "";
+ return `<div class="row" style="margin-top:8px;align-items:center"><div class="sp">${o.over?`<b style="color:var(--bad)">${inr(o.over)} overdue</b> to ${o.overN} distributor${o.overN>1?"s":""}`:""}${o.over&&o.soon?" · ":""}${o.soon?`${inr(o.soon)} due to distributors this week`:""}</div>${btn("phTabGo","Payments due","Distributors")}</div>`}
 /* stock status for the prescription medicine lists */
 let MSTK=new Map();
 function medStkBuild(){const m=new Map(),R=new Map(reorderRows().map(x=>[x.o.n.toLowerCase(),x]));
@@ -3282,10 +3285,10 @@ function ownView(){const t=today(),ad=inAdm(),tb=WARDS.reduce((s,x)=>s+beds(x).l
   return `<button class="ol" data-a="ipd" data-id="${esc(a.id)}"><div class="row"><b class="sp">${esc(p.name)}</b><small>${esc(a.ward)} ${esc(a.bed)} · day ${diff(a.date,t)+1}</small></div><div class="s">${p.dob?esc(age(p)):""}${a.dx?" · "+esc(a.dx):""}</div>${tags?`<div>${tags}</div>`:""}</button>`}).join("");
  return `<div class="own"><div class="row" style="align-items:center"><div class="sp"><h1 style="margin:0">Good ${new Date().getHours()<12?"morning":new Date().getHours()<17?"afternoon":"evening"}</h1><small>${esc(parse(t).toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long"}))} · updated ${nowT()}</small></div>${btn("nav","Full dashboard","home")}</div>
  <div class="og">${tile(inr(c.h.tot+c.p.tot),"collected today","nav","money","g")}${tile(inr(du),"dues outstanding","nav","money",du?"y":"")}${tile(V.length,"OPD today"+(wait?" · "+wait+" waiting":""),"nav","today")}${tile(ad.length+" / "+tb,"beds in use","nav","wards")}${tile(admT,"admitted today","nav","ipdl")}${tile(disT,"discharged today","nav","ipdl")}</div>
- <details class="sec"><summary><b>Collections by mode</b> · hospital ${inr(c.h.tot)} · pharmacy ${inr(c.p.tot)}</summary><table><tr><th></th>${["Cash","UPI","Cashless","Scheme"].map(x=>`<th class="r">${x}</th>`).join("")}</tr>${[["Hospital",c.h],["Pharmacy",c.p]].map(([l,o])=>`<tr><td>${l}</td>${["Cash","UPI","Cashless","Scheme"].map(x=>`<td class="r">${inr(o[x]||0)}</td>`).join("")}</tr>`).join("")}</table></details>
+ <details class="sec"><summary><b>Collections by mode</b> · hospital ${inr(c.h.tot)} · pharmacy ${inr(c.p.tot)}${(()=>{const x=r2(clExpAll().filter(e=>e.d===t).reduce((a,e)=>a+e.amt,0));return x?` · <span style="color:var(--bad)">cash expenses ${inr(x)}</span>`:""})()}</summary><table><tr><th></th>${["Cash","UPI","Cashless","Scheme"].map(x=>`<th class="r">${x}</th>`).join("")}</tr>${[["Hospital",c.h],["Pharmacy",c.p]].map(([l,o])=>`<tr><td>${l}</td>${["Cash","UPI","Cashless","Scheme"].map(x=>`<td class="r">${inr(o[x]||0)}</td>`).join("")}</tr>`).join("")}</table></details>
  ${al?`<h2>Needs attention</h2>${al}`:""}
- ${pa.ex.length+pa.soon.length+pa.out.length+pa.low.length?`<button class="ol" data-a="nav" data-id="home"><b>Pharmacy</b><div class="s">${[pa.out.length&&pa.out.length+" out of stock",pa.low.length&&pa.low.length+" low",pa.soon.length&&pa.soon.length+" expiring in 30 days",pa.ex.length&&pa.ex.length+" expired on shelf"].filter(Boolean).join(" · ")}</div></button>`:""}
- <h2>In-patients, ${ad.length}</h2>${ipl||"<p class='s'>No one admitted.</p>"}
+ ${pa.ex.length+pa.soon.length+pa.out.length+pa.low.length+distOverSum().over?`<button class="ol" data-a="nav" data-id="home"><b>Pharmacy</b><div class="s">${[pa.out.length&&pa.out.length+" out of stock",pa.low.length&&pa.low.length+" low",pa.soon.length&&pa.soon.length+" expiring in 30 days",pa.ex.length&&pa.ex.length+" expired on shelf",(()=>{const o=distOverSum();return o.over?inr(o.over)+" overdue to distributors":""})()].filter(Boolean).join(" · ")}</div></button>`:""}
+ ${clOwnerLine()}<h2>In-patients, ${ad.length}</h2>${ipl||"<p class='s'>No one admitted.</p>"}
  <h2>Last 7 days</h2><div class="o7">${D7.map(x=>`<div><i style="height:${Math.round(x.amt/mx*70)+2}px"></i><b>${x.amt>=1000?Math.round(x.amt/100)/10+"k":Math.round(x.amt)}</b><span>${esc(parse(x.d).toLocaleDateString("en-IN",{weekday:"short"}))}</span><small>${x.opd} OPD</small></div>`).join("")}</div>
  <p class="s">Collections in ₹ (hospital + pharmacy) and OPD visits per day.</p></div>`}
 
@@ -3302,6 +3305,296 @@ async function sbSend(pid){const p=P(pid),ph=waNum(p.phone);if(!ph||ph.length<12
  const txt=`Teggi Hospital: add ${nm} vaccine and growth records to the Shishu Balya app. Tap the link and agree in the app. The link works once and for 7 days.\n${link}\n\nತೆಗ್ಗಿ ಆಸ್ಪತ್ರೆ: ನಿಮ್ಮ ಮಗುವಿನ ಲಸಿಕೆ ಮತ್ತು ಬೆಳವಣಿಗೆಯ ದಾಖಲೆಗಳನ್ನು ಶಿಶು ಬಾಲ್ಯ ಆ್ಯಪ್‌ಗೆ ಸೇರಿಸಲು ಮೇಲಿನ ಲಿಂಕ್ ಒತ್ತಿ, ಆ್ಯಪ್‌ನಲ್ಲಿ ಒಪ್ಪಿಗೆ ನೀಡಿ. ಲಿಂಕ್ 7 ದಿನ, ಒಂದು ಬಾರಿ ಮಾತ್ರ ಕೆಲಸ ಮಾಡುತ್ತದೆ.`;
  SBTXT=txt;SBST[pid]=undefined;
  form({t:"Shishu Balya link · "+p.name,ok:"Done",f:[{t:"html",k:"i",w:1,h:`<p class="s">Nothing is shared until the parent taps the link and agrees in the app. Then only these go across: birth details (date and time of birth, gestation, birth weight), vaccines given, and weight / length / head size. No phone number, diagnosis or bills.</p><div class="pv" style="white-space:pre-wrap;margin:8px 0">${esc(txt)}</div><div class="row"><a class="b p" target="_blank" rel="noopener" href="https://wa.me/${ph}?text=${encodeURIComponent(txt)}">Open WhatsApp to ${esc(p.phone)}</a>${btn("sbCopy","Copy message","")}</div>`}],save:async()=>{redraw()}})}
+
+/* ---- Self-update: after a publish, an open HMS tab notices and refreshes itself ----
+   Each build stamps APPV into this file and into version.json. The tab checks version.json every
+   5 minutes and when it comes back into view. When a newer version is out it shows a bar with a
+   Refresh button, and refreshes by itself when it is safe: no form or dialog open, nothing being typed, and either the tab
+   has just come back into view or no one has touched it for 2 minutes. */
+const APPV="20261224092826";
+let UPD_NEW=false,UPD_ACT=Date.now();
+["pointerdown","keydown","wheel","touchstart"].forEach(e=>addEventListener(e,()=>{UPD_ACT=Date.now()},{passive:true,capture:true}));
+async function updCheck(){if(UPD_NEW||APPV.startsWith("__"))return;try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();if(j&&j.v&&j.v!==APPV){UPD_NEW=true;updBar();updTry(false)}}catch(e){}}
+function updBar(){if(document.getElementById("updbar"))return;const b=document.createElement("div");b.id="updbar";b.setAttribute("role","status");
+ b.innerHTML='<span>The HMS has been updated.</span><button type="button" class="b p">Refresh now</button>';b.querySelector("button").onclick=()=>location.reload();document.body.appendChild(b)}
+function updSafe(){const open=[...document.querySelectorAll("dialog")].some(d=>d.open);const ae=document.activeElement;const typing=ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName);return !open&&!typing}
+/* refresh by itself only when the tab comes back into view, or after 2 minutes with no tapping or typing */
+function updTry(back){if(UPD_NEW&&updSafe()&&(back||Date.now()-UPD_ACT>120000))location.reload()}
+setInterval(()=>updTry(false),30000);
+setInterval(updCheck,5*60*1000);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){updCheck();setTimeout(()=>updTry(true),1500)}});
+setTimeout(updCheck,20000);
+
+/* ---- WhatsApp page: Shishu Balya button on vaccine reminders ----
+   Off until the admin enters the name of the approved Meta template (button "Open in Shishu Balya").
+   Each reminder then carries its own one-time link; the parent still agrees in the app. */
+function waSbCard(){const on=!!(S.waTplVaxLink||"").trim();
+ return `<div class="card"><div class="row" style="align-items:center"><div class="sp"><h3 style="margin:0">Shishu Balya button on vaccine reminders</h3>
+ <div class="s">${on?`On: vaccine reminders use the template <b>${esc(S.waTplVaxLink)}</b>, with a one-time app link button (7 days, works once).`:"Off: vaccine reminders go without the app link. Switch on after Meta approves the new template."}</div></div>
+ ${btn("waSbTpl",on?"Change":"Set up","",on?"":"p")}</div></div>`}
+function waSbTpl(){form({t:"Shishu Balya button on vaccine reminders",ok:"Save",v:{n:S.waTplVaxLink||""},
+ f:[{t:"html",k:"i",w:1,h:`<p class="s">1. In Meta WhatsApp Manager, create a new template exactly as below (category <b>Utility</b>), in English and Kannada with the same name.<br>2. When Meta approves it, type its name here and save. Leave the box empty to switch the button off.</p>
+ <div class="pv" style="white-space:pre-wrap;margin:6px 0"><b>Name:</b> vaccine_reminder_app
+
+<b>Body (English):</b>
+Teggi Hospital: {{1}}'s vaccine is due on {{2}}: {{3}}. Please come on that day. To keep {{1}}'s vaccines and growth in the Shishu Balya app, tap the button below (the link works once, for 7 days).
+
+<b>Body (Kannada):</b>
+ತೆಗ್ಗಿ ಆಸ್ಪತ್ರೆ: {{1}} ಅವರ ಲಸಿಕೆ {{2}} ರಂದು ಇದೆ: {{3}}. ದಯವಿಟ್ಟು ಆ ದಿನ ಬನ್ನಿ. {{1}} ಅವರ ಲಸಿಕೆ ಮತ್ತು ಬೆಳವಣಿಗೆಯ ದಾಖಲೆಗಳನ್ನು ಶಿಶು ಬಾಲ್ಯ ಆ್ಯಪ್‌ನಲ್ಲಿ ಇಡಲು ಕೆಳಗಿನ ಬಟನ್ ಒತ್ತಿ (ಲಿಂಕ್ 7 ದಿನ, ಒಂದು ಬಾರಿ ಮಾತ್ರ).
+
+<b>Button:</b> Visit website · Dynamic URL
+Text: Open in Shishu Balya  (Kannada: ಶಿಶು ಬಾಲ್ಯದಲ್ಲಿ ತೆರೆಯಿರಿ)
+URL: https://www.shishubalya.in/link?t={{1}}</div>`},
+  {k:"n",l:"Approved template name",w:1,ph:"vaccine_reminder_app"}],
+ save:async r=>{const n=(r.n||"").trim();if(n&&!/^[a-z0-9_]+$/.test(n))return "Template names use small letters, numbers and _ only.";
+  await mut("settings","main",d=>{d.waTplVaxLink=n});toast(n?"Vaccine reminders will carry the Shishu Balya button":"Shishu Balya button switched off")}})}
+
+/* ---- Shift cash closing by the receptionist ----
+   The receptionist counts the cash at the end of her shift, the HMS works out what it should be,
+   she notes any difference and hands over. Once submitted it can't be changed by her; the admin checks it.
+   Shifts: Day 9 AM–8 PM, Night 8 PM–9 AM (a night shift belongs to the date it started). */
+const CL_DEN=[500,200,100,50,20,10];
+let CLST={day:"",shift:""};
+function clNowShift(){const d=new Date(),h=d.getHours(),t=today();return h>=9&&h<20?{day:t,shift:"Day"}:{day:h<9?addD(t,-1):t,shift:"Night"}}
+function clPays(day,shift){return repPays().filter(clInS(day,shift)).sort((a,b)=>(a.d+a.t)<(b.d+b.t)?-1:1)}
+function clSys(L,E=[]){const s=f=>r2(L.filter(f).reduce((a,p)=>a+p.amt,0)),o={};payM.forEach(m=>o[m]=s(p=>p.mode===m&&p.amt>0));
+ o.refunds=Math.abs(s(p=>p.amt<0));o.cashRefunds=Math.abs(s(p=>p.mode==="Cash"&&p.amt<0));o.expenses=r2(E.reduce((a,e)=>a+e.amt,0));o.expected=r2(o.Cash-o.cashRefunds-o.expenses);o.count=L.length;
+ o.staff=[...new Set(L.map(p=>p.by||"Not recorded"))].map(n=>[n,s(p=>(p.by||"Not recorded")===n&&p.mode==="Cash")]);return o}
+const clKey=(day,shift)=>"CL-"+day+"-"+shift;
+/* expenses paid out of the cash drawer */
+const EXP_CAT=["Tea / snacks","Cleaning & housekeeping","Stationery & printing","Transport / courier","Repairs & maintenance","Local purchase (medicines / consumables)","Staff advance","Other"];
+function clInS(day,shift){const nx=addD(day,1);return p=>shift==="Day"?p.d===day&&p.t&&p.t>="09:00"&&p.t<"20:00":((p.d===day&&p.t&&p.t>="20:00")||(p.d===nx&&p.t&&p.t<"09:00"))}
+const clExpAll=()=>all("expenses").filter(e=>!e.void).map(e=>({...e,d:e.date,amt:num(e.amt)}));
+function clExp(day,shift){return clExpAll().filter(clInS(day,shift)).sort((a,b)=>(a.d+a.t)<(b.d+b.t)?-1:1)}
+function clExpSum(inS){return r2(clExpAll().filter(inS).reduce((a,e)=>a+e.amt,0))}
+function clDone(day,shift){return all("closings").filter(c=>c.day===day&&c.shift===shift).sort((a,b)=>a.at<b.at?1:-1)}
+function clLabel(c){return fd(c.day)+" · "+(c.shift==="Day"?"Day shift (9 AM–8 PM)":"Night shift (8 PM–9 AM)")}
+
+function clView(){if(!CLST.day)CLST=clNowShift();const {day,shift}=CLST,L=clPays(day,shift),E=clExp(day,shift),sy=clSys(L,E),done=clDone(day,shift),mine=all("closings").filter(c=>c.byName===(ME.name||op)).sort((a,b)=>a.at<b.at?1:-1).slice(0,10);
+ const sel=`<div class="ipfs"><label class="f ipf">Shift date<input type="date" id="cl_day" value="${esc(day)}" max="${today()}"></label><label class="f ipf">Shift<select id="cl_shift">${["Day","Night"].map(s=>`<option ${s===shift?"selected":""}>${s}</option>`).join("")}</select></label></div>`;
+ const head=`<div class="row top"><h1 class="sp">Close my shift</h1></div>${sel}`;
+ const sysT=`<div class="kp">${[[inr(sy.expected),"cash that should be in the drawer","g"],...payM.filter(m=>m!=="Cash").map(m=>[inr(sy[m]),m]),[inr(sy.cashRefunds),"cash refunds given","r"],[inr(sy.expenses),"expenses paid from cash","r"],[sy.count,"payments"]].map(([v,l,c])=>`<div class="${c||""}"><b>${v}</b><span>${esc(l)}</span></div>`).join("")}</div>
+ ${sy.staff.length>1?`<p class="s" style="margin-top:4px">Cash taken by: ${sy.staff.map(([n,a])=>esc(n)+" "+inr(a)).join(" · ")}</p>`:""}`;
+ const list=L.length?`<details class="sec"><summary><b>All ${L.length} payments this shift</b></summary><div class="tw"><table><tr><th>Time</th><th>Type</th><th>Patient</th><th>Paid by</th><th class="r">Amount</th><th>Staff</th></tr>${L.map(p=>`<tr><td>${esc(p.t)}</td><td>${esc(p.kind)}</td><td>${esc((P(p.pid)||{}).name||"")}</td><td>${esc(p.mode)}</td><td class="r">${inr(p.amt)}</td><td>${esc(p.by||"–")}</td></tr>`).join("")}</table></div></details>`:`<p class="s">No payments in this shift yet.</p>`;
+ const cur=clNowShift(),isCur=cur.day===day&&cur.shift===shift;
+ const expH=`<div class="card"><div class="row" style="align-items:center"><h3 class="sp" style="margin:0">Expenses paid from cash · ${inr(sy.expenses)}</h3>${isCur&&!done.length&&ok("expAdd")?btn("expAdd","+ Add expense","","p"):""}</div>
+ ${E.length?E.map(e=>`<div class="li"><div class="sp"><b>${inr(e.amt)}</b> · ${esc(e.cat)}${e.item?" · "+esc(e.item):""}<div class="s">${esc(e.t)}${e.to?" · paid to "+esc(e.to):""} · ${esc(e.by||"")}</div></div>${!done.length&&ok("expVoid")?btn("expVoid","Remove",e.id):""}</div>`).join(""):`<p class="s">No expenses this shift.${isCur?" Add each payment from the cash drawer (tea, courier, cleaning, small purchases) so the cash count matches.":""}</p>`}</div>`;
+ const doneH=done.length?done.map(c=>clCard(c)).join(""):"";
+ const canClose=ok("clSubmit")&&!done.length;
+ return `${head}${doneH}<div class="card"><h3>${esc(clLabel({day,shift}))}</h3>${sysT}${list}
+ ${canClose?`<div class="row" style="margin-top:10px">${btn("clSubmit","Count cash and close this shift","","p")}</div>`:done.length?`<p class="s" style="margin-top:8px">This shift is already closed.</p>`:""}</div>${expH}
+ ${mine.length?`<h2 class="sec">My last closings</h2>${mine.map(c=>`<div class="li"><div class="sp"><b>${esc(clLabel(c))}</b><div class="s">counted ${inr(c.counted)} · ${c.diff?`<span style="color:var(--bad)">${c.diff>0?"extra":"short"} ${inr(Math.abs(c.diff))}</span>`:"matched"}</div></div><span class="tag ${c.st==="checked"?"g":"y"}" style="flex:none;align-self:center">${c.st==="checked"?"Checked":"Waiting for check"}</span></div>`).join("")}`:""}`}
+
+function clCard(c){const d=num(c.diff);return `<div class="card ${d?"warn":""}"><div class="row" style="align-items:center"><h3 class="sp" style="margin:0">Closed by ${esc(c.byName)} <small>${esc(c.at)}</small></h3><span class="tag ${c.st==="checked"?"g":"y"}">${c.st==="checked"?"Checked by "+esc(c.chkBy||""):"Waiting for check"}</span></div>
+ <div class="kp" style="margin-top:6px"><div><b>${inr(c.sys.expected)}</b><span>should be</span></div><div><b>${inr(c.counted)}</b><span>counted</span></div><div class="${d?"r":"g"}"><b>${d?(d>0?"+":"−")+inr(Math.abs(d)):"✓"}</b><span>${d?(d>0?"extra cash":"cash short"):"matched"}</span></div><div><b>${inr(c.sys.expenses||0)}</b><span>expenses from cash</span></div><div><b>${inr(c.sys.UPI||0)}</b><span>UPI</span></div></div>
+ ${c.note?`<p style="margin-top:4px"><b>Note:</b> ${esc(c.note)}</p>`:""}${c.to?`<p class="s">Handed over to ${esc(c.to)}</p>`:""}${c.chkNote?`<p class="s">Admin: ${esc(c.chkNote)}</p>`:""}
+ <div class="row" style="margin-top:6px">${btn("clPrint","Print slip",c.id)}${isAdmin()&&c.st!=="checked"?btn("clCheck","Mark checked",c.id,"p"):""}</div></div>`}
+
+function clSubmit(){const {day,shift}=CLST,L=clPays(day,shift),E=clExp(day,shift),sy=clSys(L,E);
+ if(clDone(day,shift).length){toast("This shift is already closed.");return}
+ if(new Date(day+"T"+(shift==="Day"?"09:00":"20:00"))>new Date()){toast("This shift hasn't started yet. Choose the right date and shift.");return}
+ const den=CL_DEN.map(v=>({k:"n"+v,l:"₹"+v+" notes",t:"num"}));
+ const calc=r=>r2(CL_DEN.reduce((s,v)=>s+num(r["n"+v])*v,0)+num(r.coins));
+ const out=r=>{const c=calc(r),d=r2(c-sy.expected);return `<div class="kp"><div><b>${inr(sy.expected)}</b><span>should be</span></div><div><b>${inr(c)}</b><span>counted</span></div><div class="${d?"r":"g"}"><b>${d?(d>0?"+":"−")+inr(Math.abs(d)):"✓"}</b><span>${d?(d>0?"extra cash":"cash short"):"matched"}</span></div></div>${d?`<p class="s" style="color:var(--bad)">Please count again. If it is still different, write the reason below.</p>`:""}`};
+ form({t:"Close shift · "+clLabel({day,shift}),ok:"Submit closing",v:{},
+  ch:(r,dl)=>{const e=dl.querySelector("#f_clout");if(e)e.innerHTML=out(r)},
+  f:[{t:"html",k:"i",w:1,h:`<p class="s">Count the cash in the drawer and enter how many of each note. UPI, cashless and scheme payments don't need counting.${sy.expenses?` Expenses of ${inr(sy.expenses)} paid from cash are already taken off.`:""}</p>`},...den,{k:"coins",l:"Coins and ₹1–5 notes (total ₹)",t:"num"},
+   {t:"html",k:"clout",w:1,h:out({})},{k:"note",l:"Reason for any difference",w:1},{k:"to",l:"Cash handed over to",ph:"e.g. Dr. Prashanth Teggi / night receptionist"}],
+  save:async r=>{const c=calc(r),d=r2(c-sy.expected);if(!c&&sy.expected)return "Enter the cash you counted.";if(d&&!(r.note||"").trim())return "Write the reason for the difference.";
+   if(clDone(day,shift).length)return "This shift was just closed by someone else.";
+   const id=clKey(day,shift);const doc={day,shift,byName:ME.name||op,at:nowS(),sys:{...sy,staff:undefined},staff:sy.staff,exps:E.map(e=>({amt:e.amt,cat:e.cat,item:e.item||"",to:e.to||"",t:e.t,by:e.by||""})),den:Object.fromEntries(CL_DEN.map(v=>[v,num(r["n"+v])])),coins:num(r.coins),counted:c,diff:d,note:(r.note||"").trim(),to:(r.to||"").trim(),st:"submitted",upd:today()};
+   await put("closings",{id,...doc});toast(d?"Shift closed with a difference of "+inr(Math.abs(d)):"Shift closed. Cash matched.")}})}
+
+function clCheck(id){const c=D.closings[id];if(!c)return;form({t:"Check closing · "+clLabel(c),ok:"Mark checked",v:{},f:[{t:"html",k:"i",w:1,h:`<p>${esc(c.byName)} counted <b>${inr(c.counted)}</b>; it should be <b>${inr(c.sys.expected)}</b>${c.diff?` (<b style="color:var(--bad)">${c.diff>0?"extra":"short"} ${inr(Math.abs(c.diff))}</b>)`:" (matched)"}.</p>${c.note?`<p class="s">Reason given: ${esc(c.note)}</p>`:""}`},{k:"n",l:"Your note (optional)",w:1}],
+ save:async r=>{await mut("closings",id,d=>{d.st="checked";d.chkBy=ME.name||op;d.chkAt=nowS();d.chkNote=(r.n||"").trim();d.upd=today()});toast("Closing marked as checked")}})}
+
+function clPrint(id){const c=D.closings[id];if(!c)return;
+ printHtml("Shift closing",`<div class="hd"><b>Teggi Hospital · Shift cash closing</b><div>${esc(clLabel(c))} · closed ${esc(c.at)} by ${esc(c.byName)}</div></div>
+ <table><tr><td>Cash that should be in the drawer</td><td style="text-align:right">${inr(c.sys.expected)}</td></tr><tr><td>Cash counted</td><td style="text-align:right">${inr(c.counted)}</td></tr><tr><td><b>Difference</b></td><td style="text-align:right"><b>${c.diff?(c.diff>0?"+":"−")+inr(Math.abs(c.diff)):"Nil"}</b></td></tr>
+ ${payM.filter(m=>m!=="Cash").map(m=>`<tr><td>${m}</td><td style="text-align:right">${inr(c.sys[m]||0)}</td></tr>`).join("")}<tr><td>Cash refunds given</td><td style="text-align:right">${inr(c.sys.cashRefunds||0)}</td></tr><tr><td>Expenses paid from cash</td><td style="text-align:right">${inr(c.sys.expenses||0)}</td></tr><tr><td>Payments</td><td style="text-align:right">${c.sys.count}</td></tr></table>
+ ${(c.exps||[]).length?`<p><b>Expenses:</b> ${c.exps.map(e=>esc(e.cat+(e.item?" ("+e.item+")":""))+" "+inr(e.amt)).join(" · ")}</p>`:""}<p>Notes: ${CL_DEN.filter(v=>num(c.den&&c.den[v])).map(v=>"₹"+v+" × "+c.den[v]).join(", ")||"–"}${num(c.coins)?" · coins ₹"+c.coins:""}</p>${c.note?`<p>Reason: ${esc(c.note)}</p>`:""}${c.to?`<p>Handed over to: ${esc(c.to)}</p>`:""}
+ <div class="sign two"><div>Handed over by<br><br>${esc(c.byName)}</div><div>Received by<br><br>${esc(c.to||"")}</div></div>`)}
+
+/* for the admin: recent closings on Reports → Cash closing, and a line on My day */
+function clAdminList(){const L=all("closings").sort((a,b)=>(b.day+b.shift)<(a.day+a.shift)?-1:1).slice(0,20);if(!L.length)return "";
+ return `<h2 class="sec">Shift closings by reception</h2>${L.map(c=>`<div class="li"><div class="sp"><b>${esc(clLabel(c))}</b> · ${esc(c.byName)}<div class="s">should be ${inr(c.sys.expected)} · counted ${inr(c.counted)} · ${c.diff?`<span style="color:var(--bad)">${c.diff>0?"extra":"short"} ${inr(Math.abs(c.diff))}</span>`:"matched"}${c.note?" · "+esc(c.note):""}</div></div>${c.st==="checked"?`<span class="tag g" style="flex:none;align-self:center">Checked</span>`:btn("clCheck","Mark checked",c.id)}${btn("clPrint","Slip",c.id)}</div>`).join("")}`}
+function clOwnerLine(){const t=today(),y=addD(t,-1),L=[[y,"Night"],[t,"Day"],[t,"Night"]].map(([d,s])=>({d,s,c:clDone(d,s)[0]})).filter(x=>x.c||(x.d===y)||(x.s==="Day"&&new Date().getHours()>=20));
+ if(!L.length)return "";const bad=L.some(x=>x.c&&x.c.diff),miss=L.filter(x=>!x.c);
+ return `<button class="ol" data-a="nav" data-id="reports"><b>Shift closings</b><div class="s">${L.map(x=>`${x.s==="Day"?"Day":"Night"} ${fd(x.d).slice(0,6)}: ${x.c?(x.c.diff?`<span style="color:var(--bad)">${x.c.diff>0?"extra":"short"} ${inr(Math.abs(x.c.diff))}</span>`:"matched ✓"):"<span style='color:var(--bad)'>not closed</span>"}`).join(" · ")}</div></button>${bad||miss.length?"":""}`}
+document.addEventListener("change",e=>{if(e.target.id==="cl_day"){CLST.day=e.target.value||today();render()}else if(e.target.id==="cl_shift"){CLST.shift=e.target.value;render()}});
+
+function expAdd(){const cur=clNowShift();if(clDone(cur.day,cur.shift).length){toast("This shift is already closed.");return}
+ form({t:"Expense paid from cash",ok:"Save expense",v:{cat:EXP_CAT[0]},f:[{k:"amt",l:"Amount (₹)",t:"num",req:1},{k:"cat",l:"For",t:"select",o:EXP_CAT},{k:"what",l:"Details",ph:"e.g. 6 teas, courier to Bagalkot lab",w:1},{k:"to",l:"Paid to",ph:"shop / person"}],
+ save:async r=>{const a=num(r.amt);if(!(a>0))return "Enter the amount.";if(a>20000)return "That's a large amount for petty cash. Please check, or ask the doctor.";if(r.cat==="Other"&&!(r.what||"").trim())return "Write what it was for.";
+  await put("expenses",{date:today(),t:nowT(),amt:a,cat:r.cat,item:(r.what||"").trim(),to:(r.to||"").trim(),by:ME.name||op});toast("Expense of "+inr(a)+" saved")}})}
+async function expVoid(id){const e=D.expenses[id];if(!e)return;const cur=clNowShift();if(clDone(cur.day,cur.shift).length&&!isAdmin()){toast("This shift is already closed.");return}
+ form({t:"Remove expense",ok:"Remove",v:{},f:[{t:"html",k:"i",w:1,h:`<p>${inr(e.amt)} · ${esc(e.cat)}${e.item?" · "+esc(e.item):""} (${esc(e.t)}, ${esc(e.by||"")})</p>`},{k:"why",l:"Why remove it?",req:1,w:1,ph:"e.g. entered twice"}],
+  save:async r=>{if(!(r.why||"").trim())return "Write why.";await mut("expenses",id,d=>{d.void=true;d.voidBy=ME.name||op;d.voidWhy=r.why.trim();d.upd=today()});toast("Expense removed")}})}
+
+/* ---- Purchase invoice PDF reader (plain text, no AI) ----
+   Text with positions is read from the PDF (pdf.js), lines are rebuilt, the table header row is found
+   by its column names (Product, Batch, Exp, Qty, Free, MRP, Rate/PTR, Disc, GST, Amount), and each line
+   under it is split into those columns by position. The result fills the usual purchase form; the
+   pharmacist checks it and saves. Pure functions here (tested in node); the upload glue is in invupload.js. */
+const INV_COLS=[
+ ["name",/^(product|item|description|particular|medicine|drug|name of)/i],
+ ["batch",/^(batch|b\.?\s?no|btch|lot)/i],
+ ["exp",/^(exp|expiry|ex\.?\s?dt)/i],
+ ["qty",/^(qty|quantity|qnty|bill\.?\s?qty|billed|sale\s?qty|pcs)/i],
+ ["free",/^(free|fr\.?$|f\.?\s?qty|sch|scheme|bonus|offer)/i],
+ ["mrp",/^m\.?\s?r\.?\s?p/i],
+ ["ptr",/^(p\.?t\.?r|rate|p\.?\s?rate|pur\.?\s?rate|purchase\s?rate|unit\s?rate|net\s?rate|trade|s\.?\s?rate)/i],
+ ["pts",/^p\.?t\.?s/i],
+ ["disc",/^(disc|dis\.?|d%|cd%?|discount|scm%)/i],
+ ["cgst",/^c\.?\s?gst/i],["sgst",/^s\.?\s?gst/i],["igst",/^i\.?\s?gst/i],
+ ["gst",/^(gst|tax\s?%|tax$|vat)/i],
+ ["amount",/^(amount|amt|value|net\s?amt|net\s?value|total)/i],
+ ["hsn",/^hsn/i],["pack",/^(pack|pkg|packing|unit$|uom)/i],["mfr",/^(mfg|mfr|company|co\.$|make)/i]];
+const INV_STOP=/^(sub\s?total|grand\s?total|total|gross|net\s?amount|net\s?payable|taxable|amount\s?in\s?words|rupees|less\s|add\s|round|e\.\s?&\s?o\.?\s?e|declaration|terms)/i;
+const invNum=s=>{const m=String(s??"").replace(/,/g,"").match(/-?\d+(\.\d+)?/);return m?parseFloat(m[0]):NaN};
+const MON={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+function invExp(s){s=String(s||"").trim();let m;const out=(mm,yy)=>{mm=+mm;yy=+yy;if(yy>=2000)yy-=2000;if(!(mm>=1&&mm<=12&&yy>=0&&yy<100))return "";return String(mm).padStart(2,"0")+"/"+String(yy).padStart(2,"0")};
+ if((m=s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/)))return out(m[2],m[3]);
+ if((m=s.match(/^(\d{1,2})[\/\-. ]?(\d{2}|\d{4})$/)))return out(m[1],m[2]);
+ if((m=s.match(/^(\d{4})[\/\-.](\d{1,2})$/)))return out(m[2],m[1]);
+ if((m=s.match(/^([a-z]{3})[a-z]*[\/\-. ']*(\d{2}|\d{4})$/i))&&MON[m[1].toLowerCase()])return out(MON[m[1].toLowerCase()],m[2]);
+ return ""}
+
+/* items: [{str,x,y,w}] in PDF units (y grows upwards). Returns lines top to bottom: [{y,toks:[{s,x0,x1}]}] */
+function invLines(items){const its=items.filter(i=>String(i.str).trim()!=="").map(i=>({s:String(i.str),x0:i.x,x1:i.x+(i.w||String(i.str).length*4),y:i.y})).sort((a,b)=>b.y-a.y||a.x0-b.x0);
+ const L=[];for(const t of its){const l=L.find(l=>Math.abs(l.y-t.y)<=2.5);if(l)l.its.push(t);else L.push({y:t.y,its:[t]})}
+ L.sort((a,b)=>b.y-a.y);
+ return L.map(l=>{const its=l.its.sort((a,b)=>a.x0-b.x0),toks=[];for(const t of its){const p=toks[toks.length-1];const cw=(t.x1-t.x0)/Math.max(1,t.s.length);
+   if(p&&t.x0-p.x1<Math.max(1.2,cw*0.9)){p.s+=(t.x0-p.x1>cw*0.25&&!/\s$/.test(p.s)?" ":"")+t.s;p.x1=t.x1}else toks.push({...t})}
+  toks.forEach(t=>t.s=t.s.replace(/\s+/g," ").trim());return {y:l.y,toks:toks.filter(t=>t.s)}})}
+
+function invHeaderOf(line){const cols=[];for(const t of line.toks){const parts=t.s.split(/\s{2,}|\s(?=(?:batch|exp|qty|free|mrp|rate|ptr|pts|disc|gst|cgst|sgst|igst|amount|hsn)\b)/i);
+  let x=t.x0;const cw=(t.x1-t.x0)/Math.max(1,t.s.length);for(const p of parts){const c=INV_COLS.find(([,re])=>re.test(p.trim()));const x1=x+p.length*cw;if(c&&!cols.some(k=>k.k===c[0]))cols.push({k:c[0],x0:x,x1});x=x1+cw}}
+ return cols}
+function invFindHeader(lines){let best=null;lines.forEach((l,i)=>{const cols=invHeaderOf(l);const key=["batch","exp","qty","mrp"].filter(k=>cols.some(c=>c.k===k)).length;
+  if(cols.length>=4&&key>=2&&(!best||cols.length>best.cols.length))best={i,cols}});
+ if(!best)return null;
+ const nx=lines[best.i+1];if(nx){const more=invHeaderOf(nx).filter(c=>!best.cols.some(b=>b.k===c.k));const nums=nx.toks.filter(t=>/\d/.test(t.s)&&!/%/.test(t.s)).length;if(more.length>=1&&nums<=1){best.cols.push(...more);best.i++}}
+ best.cols.sort((a,b)=>a.x0-b.x0);if(!best.cols.some(c=>c.k==="name")){const first=best.cols[0];best.cols.unshift({k:"name",x0:-1e4,x1:first.x0-2})}
+ return best}
+
+/* which column a piece of text belongs to: columns run from one heading's left edge to the next one's.
+   Numbers are usually right-aligned, so they are placed by their right edge; other text by its left edge. */
+function invColFor(t,cols){const isNum=/^[\d.,+\-%]+$/.test(t.s);const pos=isNum?t.x1-2:t.x0+3;let k=cols[0].k;for(const c of cols){if(c.x0<=pos)k=c.k;else break}return k}
+
+function invParse(lines,opt={}){const H0=invFindHeader(lines),H=H0||(opt.H?{i:-1,cols:opt.H.cols}:null);const res={rows:[],warn:[],inv:"",date:"",gstins:[],text:lines.map(l=>l.toks.map(t=>t.s).join("  ")).join("\n")};
+ const txt=res.text;let m;
+ res.gstins=[...new Set(txt.toUpperCase().match(/\b\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]\b/g)||[])];
+ if((m=txt.match(/(?:invoice|inv|bill)\s*(?:no|number|#)?\.?\s*[:\-]?\s*([A-Z0-9][A-Z0-9\/\-]{2,20})/i)))res.inv=m[1];
+ if((m=txt.match(/(?:invoice|inv|bill)?\s*date\s*[:\-]?\s*(\d{1,2})[\/\-.](\d{1,2}|[a-z]{3})[\/\-.](\d{2,4})/i))||(m=txt.match(/\b(\d{1,2})[\/\-.](\d{1,2})[\/\-.](20\d{2})\b/))){
+  let dd=+m[1],mm=isNaN(+m[2])?MON[m[2].toLowerCase()]:+m[2],yy=+m[3];if(yy<100)yy+=2000;if(mm>=1&&mm<=12&&dd>=1&&dd<=31)res.date=`${yy}-${String(mm).padStart(2,"0")}-${String(dd).padStart(2,"0")}`}
+ if(!H){res.warn.push("Couldn't find the medicine table (column names such as Batch, Exp, Qty, MRP).");return res}
+ const cols=H.cols,rows=[];
+ for(let i=H.i+1;i<lines.length;i++){const l=lines[i];const lineTxt=l.toks.map(t=>t.s).join(" ");if(INV_STOP.test(lineTxt.trim())||/\b(sub\s?total|grand\s?total)\b/i.test(lineTxt))break;
+  const cell={};for(const t of l.toks){const k=invColFor(t,cols);if(!k)continue;cell[k]=cell[k]?cell[k]+" "+t.s:t.s}
+  const q=String(cell.qty||"");const hasQty=/\d/.test(q);
+  if(!hasQty){if(rows.length&&cell.name&&Object.keys(cell).every(k=>k==="name"||k==="mfr"||k==="pack"))rows[rows.length-1].name+=" "+cell.name;continue}
+  rows.push(cell)}
+ for(const c of rows){const r={};r.name=String(c.name||"").replace(/^\d+[.)]?\s+/,"").replace(/\s+/g," ").trim();r.batch=String(c.batch||"").split(/\s+/)[0]||"";
+  r.exp=invExp(c.exp);let qs=String(c.qty||"");let fm=qs.match(/^\s*([\d.]+)\s*\+\s*([\d.]+)/);r.qty=fm?+fm[1]:invNum(qs);r.free=fm?+fm[2]:(isNaN(invNum(c.free))?0:invNum(c.free));
+  r.mrp=invNum(c.mrp);r.rate=invNum(c.ptr);if(isNaN(r.rate))r.rate=invNum(c.pts);r.disc=invNum(c.disc);if(isNaN(r.disc)||r.disc>100)r.disc=0;
+  let g=NaN;if(c.cgst||c.sgst){const a=invNum(c.cgst),b=invNum(c.sgst);if(!isNaN(a)&&a<=14)g=a+(isNaN(b)?a:b)}if(isNaN(g)&&c.igst){const a=invNum(c.igst);if(a<=28)g=a}
+  if(isNaN(g)&&c.gst){const s=String(c.gst),p=s.match(/(\d+(\.\d+)?)\s*\+\s*(\d+(\.\d+)?)/);g=p?+p[1]+ +p[3]:invNum(s);if(g>28)g=NaN}
+  const amt=invNum(c.amount);if(isNaN(r.rate)&&!isNaN(amt)&&r.qty>0)r.rate=Math.round(amt/r.qty/(1-(r.disc||0)/100)*100)/100;
+  r.gst=isNaN(g)?(opt.gst??5):[0,5,12,18,28].reduce((a,b)=>Math.abs(b-g)<Math.abs(a-g)?b:a,0);
+  if(!r.name||!(r.qty>0))continue;
+  const miss=[!r.batch&&"batch",!r.exp&&"expiry",!(r.mrp>0)&&"MRP",isNaN(r.rate)&&"rate"].filter(Boolean);if(miss.length)res.warn.push(`${r.name}: check ${miss.join(", ")}`);
+  if(isNaN(r.mrp))r.mrp="";if(isNaN(r.rate))r.rate="";
+  res.rows.push(r)}
+ if(!res.rows.length&&H0)res.warn.push("The table was found but no medicine lines could be read.");
+ res.H=H;return res}
+
+/* match a name on the invoice to a medicine already in stock (so stock adds up instead of a new item) */
+const invNorm=s=>String(s||"").toLowerCase().replace(/\b(tab|tabs|tablet|tablets|cap|caps|capsule|syp|syrup|susp|suspension|inj|injection|drops?|oint|ointment|cream|gel)\b/g," ").replace(/[^a-z0-9]/g,"");
+function invMatch(name,names){const n=invNorm(name);if(!n)return null;const ex=names.find(x=>x.toLowerCase()===String(name).toLowerCase());if(ex)return ex;
+ const hit=names.filter(x=>invNorm(x)===n);return hit.length===1?hit[0]:null}
+if(typeof module!=="undefined")module.exports={invLines,invParse,invExp,invMatch,invFindHeader};
+
+/* ---- Upload a distributor's PDF invoice → purchase form filled in (pharmacist checks and saves) ---- */
+let PDFJS=null;
+async function invPdfLib(){if(PDFJS)return PDFJS;await new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";s.onload=ok;s.onerror=()=>no(new Error("pdf reader"));document.head.appendChild(s)});
+ PDFJS=window.pdfjsLib;PDFJS.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";return PDFJS}
+function purPdf(){const i=document.createElement("input");i.type="file";i.accept="application/pdf,.pdf";i.onchange=()=>{if(i.files[0])invRead(i.files[0])};i.click()}
+async function invRead(file){if(file.size>15e6){toast("That file is too big for an invoice (over 15 MB).");return}
+ toast("Reading "+file.name+"…");let res,pages=[];
+ try{const lib=await invPdfLib();const doc=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
+  for(let p=1;p<=Math.min(doc.numPages,20);p++){const pg=await doc.getPage(p);const tc=await pg.getTextContent();pages.push(invLines(tc.items.map(x=>({str:x.str,x:x.transform[4],y:x.transform[5],w:x.width}))))}}
+ catch(e){toast("Couldn't open this PDF. Enter the invoice by hand.");return}
+ if(!pages.some(l=>l.length)){toast("This PDF has no text (it's a scan or photo). Enter the invoice by hand.");purForm();return}
+ let H=null,rows=[],warn=[],head=null;for(const L of pages){const r=invParse(L,{gst:S.phGst??5,H});if(!head)head=r;if(r.H)H=r.H;rows.push(...r.rows);warn.push(...r.warn.filter(w=>!/couldn't find the medicine table/i.test(w)||!rows.length))}
+ if(!rows.length){toast("Couldn't find the medicines in this PDF. Enter it by hand, and send the PDF to Claude to add this layout.");purForm();return}
+ const ds=all("dists"),gs=head.gstins||[];let dist="";for(const g of gs){const d=ds.find(d=>d.gstin&&String(d.gstin).toUpperCase().replace(/\s/g,"")===g);if(d){dist=d.id;break}}
+ if(!dist){const top=pages[0].slice(0,12).map(l=>l.toks.map(t=>t.s).join(" ")).join(" ").toLowerCase();dist=(ds.find(d=>d.name&&top.includes(d.name.toLowerCase()))||{}).id||""}
+ const names=[...new Set([...all("stock").map(s=>s.name),...(S.meds||[]).map(m=>[m.type,m.brand,m.strength].filter(Boolean).join(" "))])],fresh=[];
+ const items=rows.map(r=>{const m=invMatch(r.name,names);if(!m)fresh.push(r.name);return {name:m||r.name,batch:r.batch,exp:r.exp,qty:r.qty,free:r.free||"",rate:r.rate,disc:r.disc||"",gst:String(r.gst),mrp:r.mrp}});
+ const note=`<div class="card" style="margin:0 0 8px"><b>Read from ${esc(file.name)}: ${items.length} line${items.length>1?"s":""}.</b> Check every line against the invoice before saving: batch, expiry, quantity, free, rate and MRP.
+  ${dist?"":`<div class="bmsg y" style="margin-top:6px">Distributor not recognised${gs.length?" (GSTIN on the invoice: "+esc(gs.join(", "))+")":""}. Choose it below, or add it first in the Distributors tab and save its GSTIN, so next time it's picked by itself.</div>`}
+  ${fresh.length?`<div class="s" style="margin-top:6px">New medicines (not yet in stock): ${fresh.map(esc).join(", ")}. If one is a medicine you already have under another name, change it to that name so the stock adds up.</div>`:""}
+  ${warn.length?`<div class="bmsg y" style="margin-top:6px">${warn.slice(0,8).map(esc).join("<br>")}</div>`:""}</div>`;
+ purForm(dist,{inv:head.inv||"",idate:head.date||today(),items,note})}
+
+/* ---- Distributors: statement (filled from invoices, payments and returns), payment due dates and
+   overdue alerts, and near-expiry stock grouped by the distributor it came from, ready to return. ---- */
+const DIST_RET_DAYS=90;
+const distDays=d=>num(d&&d.days)||num(S.phCreditDays)||30;
+function distDueOn(x){const d=D.dists[x.dist];return addD(x.idate||x.date,distDays(d))}
+/* unpaid invoices with their due dates; returns not yet set against an invoice reduce the total */
+function distPayables(){const t=today(),out=[];for(const x of all("purchases"))if(!x.void&&x.kind==="pur"&&num(x.due)>0.5){const due=distDueOn(x);out.push({x,dist:x.dist,due,amt:num(x.due),late:diff(due,t),over:due<t,soon:due>=t&&due<=addD(t,7)})}
+ return out.sort((a,b)=>a.due<b.due?-1:1)}
+function distOverSum(){const P0=distPayables();const o=P0.filter(p=>p.over),s=P0.filter(p=>p.soon);
+ return {over:r2(o.reduce((a,p)=>a+p.amt,0)),overN:new Set(o.map(p=>p.dist)).size,soon:r2(s.reduce((a,p)=>a+p.amt,0)),soonN:new Set(s.map(p=>p.dist)).size,list:P0}}
+
+/* statement rows for one distributor (same rules as the ledger: a return is a credit; credit notes set against invoices are not counted twice) */
+function distEntries(id){const E=[];for(const x of purOf(id)){if(x.kind==="pur")E.push({d:x.idate||x.date,kind:"inv",txt:"Invoice "+x.inv,cr:num(x.net),dr:0,ref:x});
+  if(x.kind==="ret")E.push({d:x.date,kind:"ret",txt:"Goods returned"+(x.why?" ("+x.why+")":"")+(x.cn?" · CN "+x.cn:""),dr:num(x.amt),cr:0,ref:x});
+  for(const p of x.pays||[])if(p.mode!=="Credit note")E.push({d:p.date,kind:"pay",txt:"Paid by "+p.mode+(p.ref?" · "+p.ref:"")+(x.kind==="pur"?" (inv "+x.inv+")":""),dr:num(p.amt),cr:0})}
+ return E.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:(a.kind==="inv"?-1:1))}
+let DST={id:"",from:"",to:""};
+function distStmtRange(){const t=today(),fy=(+t.slice(5,7)>=4?t.slice(0,4):String(+t.slice(0,4)-1))+"-04-01";return [DST.from||fy,DST.to||t]}
+function distStmtData(id){const [f,to]=distStmtRange(),E=distEntries(id);let open=0;const rows=[];let bal=0,inv=0,pay=0,ret=0;
+ for(const e of E){if(e.d<f){open+=e.cr-e.dr;continue}if(e.d>to)continue;rows.push(e)}
+ bal=open;const R=rows.map(e=>{bal+=e.cr-e.dr;if(e.kind==="inv")inv+=e.cr;else if(e.kind==="pay")pay+=e.dr;else ret+=e.dr;return {...e,bal:r2(bal)}});
+ return {f,to,open:r2(open),rows:R,inv:r2(inv),pay:r2(pay),ret:r2(ret),close:r2(bal)}}
+function distStmtView(){const d=D.dists[DST.id];if(!d)return `<p>Distributor not found.</p>${btn("phTab","Back","Distributors")}`;const s=distStmtData(d.id),unpaid=distPayables().filter(p=>p.dist===d.id);
+ return `<div class="row top"><h1 class="sp">Statement · ${esc(d.name)}</h1>${btn("phTabGo","← Distributors","Distributors")}${btn("dstPrint","Print / PDF",d.id)}${btn("dstWa","Send on WhatsApp",d.id,"p")}</div>
+ <div class="ipfs"><label class="f ipf">From<input type="date" id="dst_from" value="${esc(s.f)}"></label><label class="f ipf">To<input type="date" id="dst_to" value="${esc(s.to)}"></label></div>
+ <div class="kp"><div><b>${inr(s.open)}</b><span>opening balance</span></div><div><b>${inr(s.inv)}</b><span>invoices</span></div><div><b>${inr(s.pay)}</b><span>paid</span></div><div><b>${inr(s.ret)}</b><span>returns</span></div><div class="${s.close>0?"r":"g"}"><b>${inr(s.close)}</b><span>${s.close>=0?"we owe":"their credit"}</span></div></div>
+ ${unpaid.length?`<h2 class="sec">Unpaid invoices</h2>${tbl(["Invoice","Date","Due by","Amount due",""],unpaid.map(p=>`<tr><td>${esc(p.x.inv)}</td><td>${esc(fd(p.x.idate||p.x.date))}</td><td>${esc(fd(p.due))}</td><td>${inr(p.amt)}</td><td>${p.over?`<span class="tag r">${p.late} days late</span>`:p.soon?`<span class="tag y">due soon</span>`:""}</td></tr>`))}`:""}
+ <h2 class="sec">Every entry</h2>${tbl(["Date","Particulars","Paid / returned","Invoice","Balance"],[`<tr><td>${esc(fd(s.f))}</td><td><b>Opening balance</b></td><td></td><td></td><td>${inr(s.open)}</td></tr>`,...s.rows.map(e=>`<tr><td>${esc(fd(e.d))}</td><td>${esc(e.txt)}</td><td>${e.dr?inr(r2(e.dr)):""}</td><td>${e.cr?inr(r2(e.cr)):""}</td><td>${inr(e.bal)}</td></tr>`),`<tr><td>${esc(fd(s.to))}</td><td><b>Closing balance</b></td><td></td><td></td><td><b>${inr(s.close)}</b></td></tr>`])}
+ <p class="s">Filled from the purchase invoices, payments and returns entered in the HMS. Balance = what we owe ${esc(d.name)}.</p>`}
+function distStmtPrint(id){const d=D.dists[id],s=distStmtData(id);
+ printHtml("Statement "+d.name,`<div class="hd"><b>${esc(S.phName||"Teggi Hospital Pharmacy")} · Statement of account</b><div>${esc(d.name)}${d.gstin?" · GSTIN "+esc(d.gstin):""} · ${esc(fd(s.f))} to ${esc(fd(s.to))}</div></div>
+ <table><tr><th>Date</th><th>Particulars</th><th style="text-align:right">Paid / returned</th><th style="text-align:right">Invoice</th><th style="text-align:right">Balance</th></tr>
+ <tr><td>${esc(fd(s.f))}</td><td>Opening balance</td><td></td><td></td><td style="text-align:right">${inr(s.open)}</td></tr>
+ ${s.rows.map(e=>`<tr><td>${esc(fd(e.d))}</td><td>${esc(e.txt)}</td><td style="text-align:right">${e.dr?inr(r2(e.dr)):""}</td><td style="text-align:right">${e.cr?inr(r2(e.cr)):""}</td><td style="text-align:right">${inr(e.bal)}</td></tr>`).join("")}
+ <tr><td>${esc(fd(s.to))}</td><td><b>Closing balance (we owe)</b></td><td></td><td></td><td style="text-align:right"><b>${inr(s.close)}</b></td></tr></table>
+ <p>Invoices ${inr(s.inv)} · Paid ${inr(s.pay)} · Returns ${inr(s.ret)}</p><p class="s">Printed ${esc(nowS())} by ${esc(ME.name||op)}. Please tell us of any difference.</p>`)}
+function distStmtWa(id){const d=D.dists[id],s=distStmtData(id),un=distPayables().filter(p=>p.dist===id);const ph=waNum(d.phone);
+ if(!ph||ph.length<12){toast("Add the distributor's phone number first (Edit).");return}
+ const txt=`${S.phName||"Teggi Hospital Pharmacy"}: statement with ${d.name}, ${fd(s.f)} to ${fd(s.to)}\nOpening balance ${inr(s.open)}\nInvoices ${inr(s.inv)}\nPaid ${inr(s.pay)}\nReturns ${inr(s.ret)}\nBalance we owe ${inr(s.close)}`+(un.length?`\n\nUnpaid invoices:\n`+un.slice(0,25).map(p=>`${p.x.inv} (${fd(p.x.idate||p.x.date)}) ${inr(p.amt)}`).join("\n"):"")+`\n\nPlease check with your records and tell us of any difference.`;
+ window.open("https://wa.me/"+ph+"?text="+encodeURIComponent(txt),"_blank","noopener")}
+
+/* near-expiry and expired stock, grouped by the distributor it came from */
+function distExpGroups(){const G=new Map();for(const s of all("stock")){if(!(num(s.qty)>0))continue;const e=exp(s);if(e===null||e>DIST_RET_DAYS)continue;
+  let id=s.dist&&D.dists[s.dist]?s.dist:(all("dists").find(d=>d.name===s.sup)||{}).id||"";const g=G.get(id)||{id,items:[],val:0};g.items.push(s);g.val=r2(g.val+num(s.qty)*num(s.cost));G.set(id,g)}
+ return [...G.values()].map(g=>({...g,items:g.items.sort((a,b)=>exp(a)-exp(b))})).sort((a,b)=>b.val-a.val)}
+function distRetExp(id){const d=D.dists[id];if(!d)return;const g=distExpGroups().find(x=>x.id===id);if(!g){toast("Nothing near expiry from "+d.name+".");return}
+ retDist(d,{items:g.items.map(s=>({s:stLab(s),qty:num(s.qty)})),why:g.items.some(s=>exp(s)<0)?"Expired":"Near expiry"})}
+
+/* the extra parts of the Distributors tab */
+function distTop(){const o=distOverSum(),G=distExpGroups(),nm=id=>(D.dists[id]||{}).name||"Supplier not recorded";
+ const due=o.list.filter(p=>p.over||p.soon);
+ return `${due.length?`<div class="card ${o.over?"warn":""}"><h3>Payments due · ${o.over?`<span style="color:var(--bad)">${inr(o.over)} overdue</span>`:""}${o.over&&o.soon?" · ":""}${o.soon?`${inr(o.soon)} due this week`:""}</h3>
+  ${due.slice(0,12).map(p=>`<div class="li"><div class="sp"><b>${esc(nm(p.dist))}</b> · invoice ${esc(p.x.inv)} · ${inr(p.amt)}<div class="s">${p.over?`<span style="color:var(--bad)">due ${esc(fd(p.due))}, ${p.late} days late</span>`:"due "+esc(fd(p.due))}</div></div>${btn("payD","Pay",p.dist,"p")}</div>`).join("")}${due.length>12?`<p class="s">and ${due.length-12} more</p>`:""}</div>`:""}
+ ${G.length?`<div class="card"><h3>Near-expiry stock to return (within ${DIST_RET_DAYS} days or expired)</h3>
+  ${G.map(g=>`<div class="li"><div class="sp"><b>${esc(nm(g.id))}</b> · ${g.items.length} batch${g.items.length>1?"es":""} · ${inr(g.val)} at cost<div class="s">${g.items.slice(0,5).map(s=>esc(s.name)+" ("+(exp(s)<0?"expired":exp(s)+" d")+", "+num(s.qty)+")").join(", ")}${g.items.length>5?"…":""}</div></div>${g.id?btn("retExp","Make return list",g.id):""}</div>`).join("")}</div>`:""}`}
+function distRowExtra(d){const o=distPayables().filter(p=>p.dist===d.id&&p.over);const amt=r2(o.reduce((a,p)=>a+p.amt,0));return amt?`<span class="tag r">${inr(amt)} overdue</span> `:""}
+document.addEventListener("change",e=>{if(e.target.id==="dst_from"){DST.from=e.target.value;render()}else if(e.target.id==="dst_to"){DST.to=e.target.value;render()}});
 
 window.startApp=()=>{boot();setTimeout(dutyEndLoad,1200)};
 window.iregF=()=>{const q=($("#iregq")?.value||"").toLowerCase().trim(),m=$("#iregm")?.value||"";let n=0;document.querySelectorAll("#ireg [data-t]").forEach(e=>{const on=(!q||q.split(/\s+/).every(w=>e.dataset.t.includes(w)))&&(!m||e.dataset.m===m);e.hidden=!on;n+=on});const c=$("#iregn");if(c)c.textContent=n+" record"+(n===1?"":"s")};document.addEventListener("input",e=>{if(e.target.id==="iregq")iregF()});document.addEventListener("change",e=>{if(e.target.id==="iregm")iregF()});

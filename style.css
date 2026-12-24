@@ -235,3 +235,5 @@ i.lg{display:inline-block;width:16px;height:3px;vertical-align:middle;margin-rig
 .own .o7 i{display:block;width:70%;max-width:34px;background:var(--brand,#1d6f6a);border-radius:5px 5px 0 0}
 .own .o7 small{color:#678}
 .own details.sec summary{cursor:pointer;padding:6px 0}
+#updbar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;display:flex;gap:12px;align-items:center;background:#1d6468;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.2);font-size:.95rem}
+#updbar .b{background:#f2c14e;color:#1d3436;border:0}
