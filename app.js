@@ -74,7 +74,7 @@ const phNextNo=()=>{const t=today(),y=+t.slice(2,4),m=+t.slice(5,7),fy=m>=4?y+"-
 const nextNo=()=>{const k=today().slice(2,7).replace("-","")+"-";return k+pad(Math.max(0,...all("bills").filter(b=>String(b.no).startsWith(k)).map(b=>+b.no.slice(5)||0))+1).padStart(4,"0")};
 const nextU=()=>"T"+(Math.max(0,...all("patients").map(p=>/^T\d+$/.test(p.uhid)?+p.uhid.slice(1):0))+1);
 const nextIp=()=>"T"+String(Math.max(0,...all("admissions").map(a=>+String(a.ip).replace(/\D/g,"")||0))+1).padStart(3,"0");
-const GUARD={token:"opd",tok1:"opd",vit:"opd",vcan:"opd",con:"consult",calc:"consult",newadm:"ipd",adm1:"ipd",bedadm:"ipd",move:"ipd",adv:"ipd",adPlan:"ipd",chart:"nursing|clinical",ched:"nursing|clinical",inote:"clinical",iproc:"clinical",iind:"nursing|clinical",isvc:"nursing|clinical|ipd",ilab:"nursing|clinical|lab",indOk:"pharmacy",indNo:"pharmacy",icons:"ipd",iass:"clinical",ifp:"clinical",imon:"nursing|clinical",innote:"nursing|clinical",ieq:"nursing|clinical",ieqs:"nursing|clinical",advr:"ipd",imed:"clinical",istop:"clinical",igive:"nursing|clinical",refl:"clinical",dis:"clinical",adSum:"clinical",ord:"lab",ordnew:"lab",col:"lab",res:"lab",lcan:"lab",lver:"lab_verify",lprt:"lab",lwa:"lab",llbl:"lab",lattach:"lab",tmEdit:"admin",dmNew:"admin",dSave:"admin",waRun:"admin",o2Fix:"admin",o2Cfg:"admin",lwaMark:"lab",lkEdit:"lab",lkRecv:"lab",lkOpen:"lab",lkDisc:"lab",lkPdf:"lab",hkCfg:"admin",qIncClose:"admin",revSend:"frontdesk",revSkip:"frontdesk",eqNew:"admin",eqEd:"admin",prTab:"admin",prSal:"admin",prAdv:"admin",prPay:"admin",prSlip:"admin",prCfg:"admin",prDrr:"admin",prDpay:"admin",prDst:"admin",schAutoH:"pharmacy",schSet:"pharmacy",gstPack:"pharmacy",distInv:"pharmacy",distStmt:"pharmacy",dstPrint:"pharmacy",dstWa:"pharmacy",retExp:"pharmacy",purPdf:"pharmacy",clSubmit:"billing",clCheck:"admin",expAdd:"billing",expVoid:"billing",waSbTpl:"admin",sbSend:"frontdesk|vaccines|clinical",sbOn:"admin",phGo:"pharmacy",phLevels:"pharmacy",flNew:"clinical",critAck:"clinical",critEd:"admin",biliAdd:"ipd|nursing|clinical|lab",biliSet:"ipd|clinical",bkNow:"admin",bkDl:"admin",ptMerge:"admin",refMerge:"admin",drEd:"admin",wardEd:"admin",bedSet:"ipd|nursing",tpaNew:"billing",tpaUp:"billing",tpa1:"billing",pkgNew:"admin",pkgEd:"admin",ipkg:"ipd",pkgSell:"billing",waAuto:"admin",waTest:"admin",dPrev:"admin",dNext:"admin",dSwap:"admin",dExtra:"admin",audShow:"admin",uNew:"admin",uPhone:"admin",dmEd:"admin",sale:"pharmacy",sale1:"pharmacy",stk:"pharmacy",rxFill:"pharmacy",rxOut:"pharmacy",indIss:"pharmacy",phEnd:"pharmacy",phSaleA:"pharmacy",phRet:"pharmacy",phAdj:"pharmacy",purNew:"pharmacy",purNewD:"pharmacy",purV:"pharmacy",distNew:"pharmacy",distEd:"pharmacy",payD:"pharmacy",retD:"pharmacy",phCsv:"pharmacy",phStkCsv:"pharmacy",phCsvNow:"pharmacy",phCsvItc:"pharmacy",chNew:"pharmacy",chInv:"pharmacy",recv:"pharmacy",expNew:"pharmacy",phOpen:"admin",poPrint:"pharmacy",poWa:"pharmacy",itemEd:"pharmacy",h1Print:"pharmacy",bill1:"billing",billnew:"billing",bill2:"billing",lsBill:"billing",pay:"billing|pharmacy",svc1:"billing",svcDel:"billing",void:"bill_cancel",bEdit:"billing",csv:"reports",vaxGive:"vaccines",fuVax:"vaccines",vaxRem:"vaccines",fuNew:"frontdesk",fuNew1:"frontdesk",fuEd:"frontdesk",fuSt:"frontdesk",fuNr:"frontdesk",fuRem:"frontdesk",callNew:"frontdesk",callEd:"frontdesk",callDone:"frontdesk",refOk:"consult",refSent:"referrals",refCsv:"referrals",refDoc:"referrals",set:"admin",backup:"admin",seed:"admin",unseed:"admin",replyNew:"admin",replyEd:"admin",actRe:"admin",actTab:"admin",uRole:"admin",uAct:"admin",perm:"admin"};
+const GUARD={token:"opd",tok1:"opd",vit:"opd",vcan:"opd",con:"consult",calc:"consult",newadm:"ipd",adm1:"ipd",bedadm:"ipd",move:"ipd",adv:"ipd",adPlan:"ipd",chart:"nursing|clinical",ched:"nursing|clinical",inote:"clinical",iproc:"clinical",iind:"nursing|clinical",idisp:"nursing|clinical",isvc:"nursing|clinical|ipd",ilab:"nursing|clinical|lab",indOk:"pharmacy",indNo:"pharmacy",icons:"ipd",iass:"clinical",ifp:"clinical",imon:"nursing|clinical",innote:"nursing|clinical",ieq:"nursing|clinical",ieqs:"nursing|clinical",advr:"ipd",imed:"clinical",istop:"clinical",igive:"nursing|clinical",refl:"clinical",dis:"clinical",adSum:"clinical",ord:"lab",ordnew:"lab",col:"lab",res:"lab",lcan:"lab",lver:"lab_verify",lprt:"lab",lwa:"lab",llbl:"lab",lattach:"lab",tmEdit:"admin",dmNew:"admin",dSave:"admin",waRun:"admin",o2Fix:"admin",o2Cfg:"admin",lwaMark:"lab",lkEdit:"lab",lkRecv:"lab",lkOpen:"lab",lkDisc:"lab",lkPdf:"lab",hkCfg:"admin",qIncClose:"admin",revSend:"frontdesk",revSkip:"frontdesk",eqNew:"admin",eqEd:"admin",prTab:"admin",prSal:"admin",prAdv:"admin",prPay:"admin",prSlip:"admin",prCfg:"admin",prDrr:"admin",prDpay:"admin",prDst:"admin",schAutoH:"pharmacy",schSet:"pharmacy",gstPack:"pharmacy",distInv:"pharmacy",distStmt:"pharmacy",dstPrint:"pharmacy",dstWa:"pharmacy",retExp:"pharmacy",purPdf:"pharmacy",clSubmit:"billing",clCheck:"admin",expAdd:"billing",expVoid:"billing",waSbTpl:"admin",sbSend:"frontdesk|vaccines|clinical",sbOn:"admin",phGo:"pharmacy",phLevels:"pharmacy",flNew:"clinical",critAck:"clinical",critEd:"admin",biliAdd:"ipd|nursing|clinical|lab",biliSet:"ipd|clinical",bkNow:"admin",bkDl:"admin",ptMerge:"admin",refMerge:"admin",drEd:"admin",wardEd:"admin",bedSet:"ipd|nursing",tpaNew:"billing",tpaUp:"billing",tpa1:"billing",pkgNew:"admin",pkgEd:"admin",ipkg:"ipd",pkgSell:"billing",waAuto:"admin",waTest:"admin",dPrev:"admin",dNext:"admin",dSwap:"admin",dExtra:"admin",audShow:"admin",uNew:"admin",uPhone:"admin",dmEd:"admin",sale:"pharmacy",sale1:"pharmacy",stk:"pharmacy",rxFill:"pharmacy",rxOut:"pharmacy",indIss:"pharmacy",phEnd:"pharmacy",phSaleA:"pharmacy",phRet:"pharmacy",phAdj:"pharmacy",purNew:"pharmacy",purNewD:"pharmacy",purV:"pharmacy",distNew:"pharmacy",distEd:"pharmacy",payD:"pharmacy",retD:"pharmacy",phCsv:"pharmacy",phStkCsv:"pharmacy",phCsvNow:"pharmacy",phCsvItc:"pharmacy",chNew:"pharmacy",chInv:"pharmacy",recv:"pharmacy",expNew:"pharmacy",phOpen:"admin",poPrint:"pharmacy",poWa:"pharmacy",itemEd:"pharmacy",h1Print:"pharmacy",bill1:"billing",billnew:"billing",bill2:"billing",lsBill:"billing",pay:"billing|pharmacy",svc1:"billing",svcDel:"billing",void:"bill_cancel",bEdit:"billing",csv:"reports",vaxGive:"vaccines",fuVax:"vaccines",vaxRem:"vaccines",fuNew:"frontdesk",fuNew1:"frontdesk",fuEd:"frontdesk",fuSt:"frontdesk",fuNr:"frontdesk",fuRem:"frontdesk",callNew:"frontdesk",callEd:"frontdesk",callDone:"frontdesk",refOk:"consult",refSent:"referrals",refCsv:"referrals",refDoc:"referrals",set:"admin",backup:"admin",seed:"admin",unseed:"admin",replyNew:"admin",replyEd:"admin",actRe:"admin",actTab:"admin",uRole:"admin",uAct:"admin",perm:"admin"};
 const ok=a=>!GUARD[a]||String(GUARD[a]).split("|").some(can);
 const btn=(a,t,id="",c="")=>ok(a)?`<button class="b ${c}" data-a="${a}" data-id="${esc(id)}">${t}</button>`:"";
 const ptBtn=id=>{const p=P(id);return `<button class="nm" data-a="pt" data-id="${esc(id)}">${esc(p.name)}</button>${p.vip?` <span class="tag y">VIP</span>`:""}${p.care?` <span class="tag r">Handle with care</span>`:""}`};
@@ -815,7 +815,7 @@ function ipMar(a){const day=IPDW.day,t=today(),M=(a.meds||[]).filter(m=>activeOn
    <div class="ms">${S2.map(s=>chip(m,s)).join("")}${prn.map(g=>`<button type="button" class="slot ${g.st==="Given"?"ok":"no"}" data-a="igive" data-id="${esc(a.id+"|"+m.id+"|"+g.slot)}">${esc(g.at.slice(11))}<small>${g.st==="Given"?"✓ given":esc(g.st.replace("Not given – ",""))}${g.by?" · "+esc(shortN(g.by)):""}</small></button>`).join("")}
    ${(isPRN(m)||m.freq==="Continuous")&&!a.out&&day===t&&!m.stop?`<button type="button" class="b" data-a="igive" data-id="${esc(a.id+"|"+m.id+"|now")}">${m.freq==="Continuous"?"Record bottle / rate":"Record a dose"}</button>`:""}${!S2.length&&!prn.length&&!isPRN(m)&&m.freq!=="Continuous"?"<span class='s'>No doses this day.</span>":""}</div></div>`};
  return `<div class="row mard"><button type="button" class="b" data-a="iday" data-id="-1">‹ Previous day</button><b class="sp" style="text-align:center">${esc(fd(day))}${day===t?" (today)":""}</b>${day!==t?`<button type="button" class="b" data-a="iday" data-id="0">Today</button>`:""}<button type="button" class="b" data-a="iday" data-id="1" ${day>=t?"disabled":""}>Next day ›</button></div>
-  ${indentsCard(a)}<div class="row">${a.out?"":btn("imed","Add medicine",a.id,"p")+btn("iind","Send to pharmacy",a.id)}<small class="sp">Tap a time to record it as given or not given. Green: given. Amber: due within the hour. Red: overdue.</small></div>
+  ${indentsCard(a)}<div class="row">${a.out?"":btn("imed","Add medicine",a.id,"p")+btn("iind","Send to pharmacy",a.id)+btn("idisp","Order disposables",a.id)}<small class="sp">Tap a time to record it as given or not given. Green: given. Amber: due within the hour. Red: overdue.</small></div>
   ${M.length?M.map(row).join(""):"<p class='empty'>No medicines on this day.</p>"}
   ${off.length?`<details class="pvm"><summary>Stopped or not yet started (${off.length})</summary>${off.map(m=>`<div class="pv"><b>${esc(rxName(m))}</b> <span class="s">${esc(medTxt(m))}${m.stop?" · stopped "+esc(fd(m.stop.slice(0,10)))+" "+esc(m.stop.slice(11,16)):""}</span></div>`).join("")}</details>`:""}`}
 
@@ -846,7 +846,7 @@ function medForm(a,m={}){ipdMeds(a);const now=nowS();const FO=IPFQ();
   ch:(r,d)=>ipDoseHint(d,r,a),
   save:async r=>{const c=clash(P(a.pid),[r]);if(c.length&&medForm.ok!==c.join()){medForm.ok=c.join();return "Allergy recorded: "+P(a.pid).allergy+". Tap again only if you are sure."}medForm.ok="";
    if(r.times&&!timesOf(r).length)return "Dose times should look like 8, 14, 22 or 08:00, 20:00.";const start=r.sd+" "+r.st;if(r.sd<a.date)return "Start is before admission.";
-   const {sd,st,q,...k}=r;await mut("admissions",a.id,d=>{const L=d.meds||(d.meds=[]);if(m.id){const i=L.findIndex(x=>x.id===m.id);L[i]={...L[i],...k,start,edited:nowS()}}else L.push({id:nid(),...k,start,by:ME.name||op,at:nowS()})});toast(m.id?"Medicine updated":"Added to the medicine chart")}});
+   const {sd,st,q,...k}=r,NEWID=nid();await mut("admissions",a.id,d=>{const L=d.meds||(d.meds=[]);if(m.id){const i=L.findIndex(x=>x.id===m.id);L[i]={...L[i],...k,start,edited:nowS()}}else L.push({id:NEWID,...k,start,by:ME.name||op,at:nowS()})});const am=await consAuto(a.id,m.id||NEWID);toast(am||(m.id?"Medicine updated":"Added to the medicine chart"))}});
  const d=lastDlg(),fm=d.querySelector("form"),q=d.querySelector(".ipq");
  const fill=()=>{const o=IPDM.get(q.value);if(!o)return;medStkToast(q.value);for(const k of ["type","brand","drug","strength"])fm.elements[k].value=o[k]||"";if(!fm.elements.route.value)fm.elements.route.value=o.type==="IV FLUID"?"IV":o.type==="INJ"?"IV":routeT(o.type);if(o.type==="IV FLUID"&&!fm.elements.freq.value)fm.elements.freq.value="Continuous";q.value="";fm.elements.dose.focus()};
  q.addEventListener("input",fill);q.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();fill()}})}
@@ -1562,7 +1562,7 @@ function nnoteForm(a,kind,n={}){if(!n.text&&!n.cond)return nnoteFormX(a,kind,n);
   save:async r=>{const at=r.d+" "+r.h;if(at>nowS())return "Time is in the future.";const {d,h,...k}=r;await mut("admissions",a.id,z=>{const L=z.nnotes||(z.nnotes=[]),i=L.findIndex(y=>y.id===n.id),o={id:n.id||nid(),kind,at,by:n.by||ME.name||op,...k};if(i>=0)L[i]=o;else L.push(o)});toast("Saved")}})}
 const nnHtml=n=>n.ticks?nnTickHtml(n):n.kind==="Handover"?`<div><small>Condition</small><div class="pre">${esc(n.cond||"")}</div></div>${n.done?`<div><small>Done</small><div class="pre">${esc(n.done)}</div></div>`:""}${n.pend?`<div><small>Pending</small><div class="pre">${esc(n.pend)}</div></div>`:""}${n.conc?`<div><small>Concerns</small><div class="pre">${esc(n.conc)}</div></div>`:""}${n.to?`<div><small>Handed over to</small> ${esc(n.to)}</div>`:""}`:`<div class="pre">${esc(n.text||"")}</div>`;
 function ipNurse(a){const L=[...(a.nnotes||[])].sort((x,y)=>x.at<y.at?1:-1),vd=vitDue(a),fp=fplanNow(a);
- return `<div class="row">${a.out?"":btn("innote","Nursing note",a.id+"|Note","p")+btn("innote","Shift handover",a.id+"|Handover")+btn("chart","Add vitals / chart entry",a.id)+btn("imon","Vitals schedule",a.id)}</div>
+ return `<div class="row">${a.out?"":btn("innote","Nursing note",a.id+"|Note","p")+btn("innote","Shift handover",a.id+"|Handover")+btn("chart","Add vitals / chart entry",a.id)+btn("imon","Vitals schedule",a.id)+btn("idisp","Order disposables",a.id)}</div>
  ${vd?`<div class="${vd.cls==="r"?"warn":"devh"}">${esc(vd.txt)} (every ${num(a.mon)} h)</div>`:""}${fp?fplanCard(a,fp,false):""}${chargesCard(a)}
  ${L.length?L.map(n=>`<div class="pv"><div class="pvh"><b>${n.kind==="Handover"?"Handover":"Note"} · ${esc(fd(n.at.slice(0,10)))} ${esc(n.at.slice(11))}</b><span>${esc(n.shift||"")} · ${esc(n.by||"")}</span>${a.out?"":btn("innote","Edit",a.id+"|"+n.kind+"|"+n.id)}</div>${nnHtml(n)}</div>`).join(""):"<p class='empty'>No nursing notes yet.</p>"}`}
 
@@ -1603,14 +1603,14 @@ const needSend=(a,m)=>!m.stop&&!all("indents").some(i=>i.aid===a.id&&i.st!=="can
 function indentForm(a){const p=P(a.pid),L=(a.meds||[]).filter(m=>needSend(a,m));
  form({t:"Send to pharmacy · "+p.name,ok:"Send to pharmacy",f:[
   {t:"html",k:"i",h:`<div><b>${esc(a.ward)}, bed ${esc(a.bed)}</b> · ${esc(a.ip||"")}</div><small>${L.length?"New or changed medicines from the medicine chart are listed. Enter the quantity needed and add consumables if required.":"All medicines on the chart have already been sent. Add any other items below."}</small>`},
-  {k:"items",t:"rows",l:"Items",add:"Add item",d:L.length?L.map(m=>({name:rxName(m),dose:[m.dose,m.route,m.freq].filter(Boolean).join(", "),qty:""})):[{}],c:[{k:"name",l:"Medicine / consumable",w:3,m:6},{k:"dose",l:"Dose, route, how often",w:2.2,m:4},{k:"qty",l:"Quantity",w:1,m:2}]},
+  {k:"items",t:"rows",l:"Items",add:"Add item",d:consRows(a,L),c:CONS_C},{t:"html",k:"kits",w:1,h:consKitBar(a)},
   {k:"note",l:"Note to pharmacy",w:1,ph:"e.g. urgent, needed before the 8 PM dose"}],
   save:async r=>{const it=r.items.filter(x=>x.name);if(!it.length)return "Add at least one item.";if(it.some(x=>!x.qty))return "Enter the quantity for every item.";
    const items=it.map(x=>({...x,oid:(L.find(m=>rxName(m)===x.name)||{}).id||""}));
-   await put("indents",{pid:a.pid,aid:a.id,ip:a.ip||"",ward:a.ward,bed:a.bed,at:nowS(),date:today(),by:ME.name||op,items,note:r.note||"",st:"pending"});toast("Sent to pharmacy")}})}
+   await put("indents",{pid:a.pid,aid:a.id,ip:a.ip||"",ward:a.ward,bed:a.bed,at:nowS(),date:today(),by:ME.name||op,sentBy:ME.name||op,items,note:r.note||"",st:"pending"});toast("Sent to pharmacy")}})}
 function indCard(i,mine){const st={pending:["Waiting at pharmacy","y"],issued:["Issued",""],nosupply:["Not supplied","r"]}[i.st]||[i.st,""];
- return `<div class="li ${i.st!=="pending"?"done":""}"><span class="tok">${esc(i.bed||"")}</span><div>${mine?"":ptBtn(i.pid)+` <small>${esc(i.ip||"")} · ${esc(i.ward||"")}</small>`} <span class="tag ${st[1]}">${st[0]}</span><div class="s">Sent ${esc(fd(i.at.slice(0,10)))} ${esc(i.at.slice(11))} by ${esc(i.by||"")}${i.note?` · <b>${esc(i.note)}</b>`:""}</div>
- ${(i.items||[]).map(x=>`<div>${esc(x.name)} <span class="s">${esc(x.dose||"")}</span> — <b>${esc(x.qty)}</b></div>`).join("")}${(i.iss||[]).length?`<div class="s">Given: ${i.iss.map(x=>esc(x.name)+" ("+esc(x.batch)+") × "+x.qty).join(", ")}${i.mode?" · "+(i.mode==="each"?"billed now":"on discharge bill"):""}</div>`:""}${i.st!=="pending"?`<div class="s">${esc(st[0])} ${esc(i.doneAt||"")} · ${esc(i.doneBy||"")}${i.why?" · "+esc(i.why):""}</div>`:""}</div>
+ return `<div class="li ${i.st!=="pending"?"done":""}"><span class="tok">${esc(i.bed||"")}</span><div>${mine?"":ptBtn(i.pid)+` <small>${esc(i.ip||"")} · ${esc(i.ward||"")}</small>`} <span class="tag ${st[1]}">${st[0]}</span><div class="s">Sent ${esc(fd(i.at.slice(0,10)))} ${esc(i.at.slice(11))} by ${esc(i.sentBy||i.by||"")}${i.note?` · <b>${esc(i.note)}</b>`:""}</div>
+ ${(i.items||[]).map(x=>`<div>${esc(x.name)} <span class="s">${esc(x.dose||"")}</span> ${x.qty?` — <b>${esc(x.qty)}</b>`:` <span class="s">· quantity by pharmacy</span>`}</div>`).join("")}${(i.iss||[]).length?`<div class="s">Given: ${i.iss.map(x=>esc(x.name)+" ("+esc(x.batch)+") × "+x.qty).join(", ")}${i.mode?" · "+(i.mode==="each"?"billed now":"on discharge bill"):""}</div>`:""}${i.st!=="pending"?`<div class="s">${esc(st[0])} ${esc(i.doneAt||"")} · ${esc(i.doneBy||"")}${i.why?" · "+esc(i.why):""}</div>`:""}</div>
  <div class="row">${i.st==="pending"&&!mine?btn("indIss","Issue",i.id,"p")+btn("indNo","Cannot supply",i.id,"x"):""}</div></div>`}
 function wardSvcForm(a){const p=P(a.pid);form({t:"Add services · "+p.name,ok:"Add to bill",v:{date:today()},f:[
   {k:"items",t:"rows",l:"Services given",add:"Add another service",d:[{name:"",qty:1}],c:[{k:"name",l:"Service",w:3,m:4,o:["",...svcNames()]},{k:"qty",l:"Times / days",n:1,d:1,w:1,m:2}]},{k:"date",l:"Date",t:"date",req:1},
@@ -1630,7 +1630,7 @@ function chargesCard(a){const u=unbilled(a),hasBill=all("bills").some(b=>b.aid==
  ${!u.sv.length&&!u.lb.length?"<div class='s'>Nothing waiting. Services and tests added here go straight to the bill.</div>":""}${a.out&&!hasBill?`<div class="warn">Discharged but the final bill is not made yet. ${btn("bill2","Make final bill",a.id,"p")}</div>`:""}</div>`}
 function indentsCard(a){const L=all("indents").filter(i=>i.aid===a.id).sort((x,y)=>x.at<y.at?1:-1),ns=(a.meds||[]).filter(m=>needSend(a,m));
  return `${!a.out&&ns.length?`<div class="warn">${ns.length} medicine${ns.length>1?"s":""} not sent to pharmacy yet: ${ns.map(m=>esc(rxName(m))).join(", ")}. ${btn("iind","Send to pharmacy",a.id,"p")}</div>`:""}
- ${L.length||!a.out?`<details class="pvm" ${L.some(i=>i.st==="pending")?"open":""}><summary>Pharmacy indents (${L.length}${L.some(i=>i.st==="pending")?", "+L.filter(i=>i.st==="pending").length+" waiting":""})</summary>${a.out?"":`<div class="row">${btn("iind","New indent",a.id)}</div>`}${L.map(i=>indCard(i,true)).join("")||"<small>None sent yet.</small>"}</details>`:""}`}
+ ${L.length||!a.out?`<details class="pvm" ${L.some(i=>i.st==="pending")?"open":""}><summary>Pharmacy indents (${L.length}${L.some(i=>i.st==="pending")?", "+L.filter(i=>i.st==="pending").length+" waiting":""})</summary>${a.out?"":`<div class="row">${btn("iind","New indent",a.id)}${btn("idisp","Order disposables",a.id)}</div>`}${L.map(i=>indCard(i,true)).join("")||"<small>None sent yet.</small>"}</details>`:""}`}
 /* reception: ward charges and discharged patients without a final bill */
 function wardBilling(){const ad=all("admissions"),pend=ad.filter(a=>!a.out).map(a=>({a,u:unbilled(a)})).filter(x=>x.u.sv.length+x.u.lb.length),nob=ad.filter(a=>a.out&&a.out>=addD(today(),-60)&&!all("bills").some(b=>b.aid===a.id&&!b.void&&b.kind!=="pharmacy"));
  return `<section class="sec"><h2>Ward charges</h2>${nob.length?`<h3 class="warnh">Discharged, final bill not made: ${nob.length}</h3>${nob.map(a=>`<div class="li"><span class="tok">${esc(a.ip||"")}</span><div>${ptBtn(a.pid)}<div class="s">Discharged ${esc(fd(a.out))} from ${esc(a.ward)}</div></div><div class="row">${btn("bill2","Make final bill",a.id,"p")}</div></div>`).join("")}`:""}
@@ -1699,7 +1699,7 @@ function rxFill(v){stkDL();const items=[],miss=[];for(const r of v.rx||[]){const
 /* ---- ward indents: issue with or without a bill ---- */
 function issueForm(i){const a=D.admissions[i.aid]||{},p=P(i.pid);stkDL();const last=all("indents").filter(x=>x.aid===i.aid&&x.mode).sort((x,y)=>x.at<y.at?1:-1)[0];
  const rows=(i.items||[]).map(x=>{const s=findStock(x.name,typeOf(x.name));return {s:s?stLab(s):"",qty:parseFloat(x.qty)||1}});
- form({t:"Issue to "+p.name,ok:"Issue medicines",cls:"phs",v:{mode:last?.mode==="each"?"Bill now":"One bill at discharge"},f:[{t:"html",k:"i",h:allergy(p)+`<div class="s">${esc(a.ward||i.ward||"")}, bed ${esc(a.bed||i.bed||"")} · ${esc(a.ip||i.ip||"")} · sent by ${esc(i.by||"")}</div><div style="margin-top:6px"><b>Asked for:</b> ${(i.items||[]).map(x=>esc(x.name)+" × <b>"+esc(x.qty)+"</b>").join(", ")}${i.note?` · <i>${esc(i.note)}</i>`:""}</div>`},
+ form({t:"Issue to "+p.name,ok:"Issue medicines",cls:"phs",v:{mode:last?.mode==="each"?"Bill now":"One bill at discharge"},f:[{t:"html",k:"i",h:allergy(p)+`<div class="s">${esc(a.ward||i.ward||"")}, bed ${esc(a.bed||i.bed||"")} · ${esc(a.ip||i.ip||"")} · sent by ${esc(i.sentBy||i.by||"")}</div><div style="margin-top:6px"><b>Asked for:</b> ${(i.items||[]).map(x=>esc(x.name)+(x.qty?" × <b>"+esc(x.qty)+"</b>":"")).join(", ")}${i.note?` · <i>${esc(i.note)}</i>`:""}</div>`},
   {k:"items",t:"rows",l:"Medicines issued",hint:"Check each batch and quantity. Lines not found in stock are left blank: pick a substitute or remove them.",add:"Add medicine",d:rows.length?rows:[{}],c:[{k:"s",l:"Medicine · batch · expiry · stock · MRP",w:6,m:6,dl:"dl_stk"},{k:"qty",l:"Qty",n:1,d:1,m:2},L_UNIT]},
   {k:"mode",l:"Billing for this patient",t:"select",o:["One bill at discharge","Bill now"]},
   {t:"html",k:"h",h:"<small><b>Bill now</b>: a pharmacy bill is made for this indent and stays due until the family pays. <b>One bill at discharge</b>: medicines are listed against the stay and billed together at discharge.</small>"}],
@@ -3331,7 +3331,7 @@ async function sbSend(pid){const p=P(pid),ph=waNum(p.phone);if(!ph||ph.length<12
    5 minutes and when it comes back into view. When a newer version is out it shows a bar with a
    Refresh button, and refreshes by itself when it is safe: no form or dialog open, nothing being typed, and either the tab
    has just come back into view or no one has touched it for 2 minutes. */
-const APPV="20261225182349";
+const APPV="20261225195143";
 let UPD_NEW=false,UPD_ACT=Date.now();
 ["pointerdown","keydown","wheel","touchstart"].forEach(e=>addEventListener(e,()=>{UPD_ACT=Date.now()},{passive:true,capture:true}));
 async function updCheck(){if(UPD_NEW||APPV.startsWith("__"))return;try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();if(j&&j.v&&j.v!==APPV){UPD_NEW=true;updBar();updTry(false)}}catch(e){}}
@@ -4459,6 +4459,80 @@ function qhChips(f){const L=qhList(f.k,8);return L.length?`<div class="qp" style
 document.addEventListener("click",e=>{const b=e.target.closest("[data-qp]");if(!b)return;e.preventDefault();const fm=b.closest("form"),el=fm&&fm.elements[b.dataset.qp];if(!el)return;
  const v=b.dataset.v,cur=el.value.trim();if(cur.split(/\s*;\s*/).includes(v))return;el.value=cur?cur+"; "+v:v;el.dispatchEvent(new Event("input",{bubbles:true}));el.focus()});
 
+/* ---- Consumables: an admission kit goes once with the first pharmacy order of the stay; nurses order more disposables any time; one-tap kits. Admin edits kits and the list. ---- */
+const CONS_DEF=[
+ {n:"Admission kit",when:"admit",items:[["IV cannula 24G",1],["Paediatric drip set (microdrip)",1],["Dosiflow",1],["Bed sheet",1],["Disposable syringe 2 mL",5]]},
+ {n:"IV line again",when:"",items:[["IV cannula 24G",1],["Micropore tape",1]]},
+ {n:"Nebulisation",when:"",items:[["Nebuliser mask (paediatric)",1]]},
+ {n:"Feeding tube",when:"",items:[["Feeding tube 5 Fr",1],["Disposable syringe 10 mL",2]]},
+ {n:"Suction",when:"",items:[["Suction catheter 6 Fr",2]]},
+ {n:"Blood sample",when:"",items:[["Disposable syringe 2 mL",1],["Sample vial",1]]}
+];
+const DISP_DEF=["Disposable syringe 2 mL","Disposable syringe 5 mL","Disposable syringe 10 mL","IV cannula 24G","IV cannula 26G","Paediatric drip set (microdrip)","Dosiflow","Bed sheet","Micropore tape","Gloves (pair)","Cotton roll","Feeding tube 5 Fr","Suction catheter 6 Fr","Diapers"];
+const dispList=()=>S.dispList&&S.dispList.length?S.dispList:DISP_DEF;
+const consKits=()=>S.consKits&&S.consKits.length?S.consKits:CONS_DEF;
+const CONS_C=[{k:"name",l:"Medicine / consumable",w:3,m:6},{k:"dose",l:"Dose, route, how often",w:2.2,m:4},{k:"qty",l:"Quantity",w:1,m:2}];
+/* doses a day from the chart's frequency text (syringes for one day) */
+function consPerDay(f){f=String(f||"").toUpperCase();const h=f.match(/Q\s*(\d+)\s*H|EVERY\s*(\d+)\s*H|(\d+)\s*HOURLY/);if(h){const n=+(h[1]||h[2]||h[3]);if(n>0)return Math.max(1,Math.round(24/n))}
+ if(/QID|FOUR/.test(f))return 4;if(/TDS|TID|THRICE|THREE/.test(f))return 3;if(/BD|BID|TWICE|TWO/.test(f))return 2;return 1}
+const consIV=m=>String(m.route||"").toUpperCase()==="IV"||/IV FLUID/i.test(m.type||"");
+const consFluid=m=>/IV FLUID/i.test(m.type||"");
+const consInj=m=>/^(IV|IM|SC)$/i.test(m.route||"")&&!consFluid(m);
+/* rows for the indent: the chart's new orders, then the admission kit once per stay */
+const consKitSent=a=>all("indents").some(i=>i.aid===a.id&&i.st!=="cancelled"&&(i.admKit||(i.items||[]).some(x=>/^Admission kit/.test(x.dose||""))));
+function consRows(a,L){const rows=L.map(m=>({name:rxName(m),dose:[m.dose,m.route,m.freq].filter(Boolean).join(", "),qty:""}));
+ if(!consKitSent(a))consKits().filter(k=>k.when==="admit").forEach(k=>k.items.forEach(([n,q])=>rows.push({name:n,dose:"Admission kit",qty:String(q||1)})));
+ return rows.length?rows:[{}]}
+function consKitBar(a){const M=a?(a.meds||[]).filter(m=>!m.stop):[];consKitBar.meds=M;
+ return `${M.length?`<div class="row" style="gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px"><small style="font-weight:600">Next doses, from the chart:</small>${M.map((m,i)=>`<button type="button" class="b" data-creo="${i}" style="min-height:40px">+ ${esc(rxName(m))}</button>`).join("")}</div>`:""}<div class="row" style="gap:6px;flex-wrap:wrap;align-items:center"><small style="font-weight:600">Add a kit:</small>${consKits().map((k,i)=>`<button type="button" class="b" data-ckit="${i}" style="min-height:40px">+ ${esc(k.n)}</button>`).join("")}${isAdmin()?`<button type="button" class="b" data-ckedit="1" style="min-height:40px">Edit kits</button>`:""}</div><small>The admission kit is added once, with the first order of the stay. For more disposables later, use “Order disposables”.</small>`}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-ckit],[data-ckedit],[data-creo]");if(!b)return;e.preventDefault();
+ if(b.dataset.ckedit){consKitForm();return}
+ if(b.dataset.creo){const m=(consKitBar.meds||[])[+b.dataset.creo],rb=b.closest("form")?.querySelector('[data-rows="items"] .rb');if(!m||!rb)return;
+  [...rb.querySelectorAll(".rw")].forEach(w=>{const nm=w.querySelector('[data-k="name"]');if(nm&&!nm.value.trim())w.remove()});
+  rb.insertAdjacentHTML("beforeend",rowH({c:CONS_C},{name:rxName(m),dose:[m.dose,m.route,m.freq].filter(Boolean).join(", "),qty:""}));const q=[...rb.querySelectorAll('[data-k="qty"]')].pop();q&&q.focus();return}
+ const k=consKits()[+b.dataset.ckit],rb=b.closest("form")?.querySelector('[data-rows="items"] .rb');if(!k||!rb)return;
+ [...rb.querySelectorAll(".rw")].forEach(w=>{const nm=w.querySelector('[data-k="name"]');if(nm&&!nm.value.trim())w.remove()});
+ for(const [n,q] of k.items)rb.insertAdjacentHTML("beforeend",rowH({c:CONS_C},{name:n,dose:"Consumable · "+k.n,qty:String(q||1)}));
+ rb.closest("form").dispatchEvent(new Event("input",{bubbles:true}));toast(k.n+" added")});
+function consKitForm(){const K=consKits();
+ form({t:"Consumable kits",ok:"Save kits",v:{txt:K.map(k=>`${k.n} | ${k.when||"tap"} | ${k.items.map(([n,q])=>n+" x "+(q||1)).join(", ")}`).join("\n")},f:[
+  {t:"html",k:"i",w:1,h:`<p class="s">One kit per line: <b>name | when | item x quantity, item x quantity</b>.<br>When: <b>admit</b> (added once, with the first order after admission) or <b>tap</b> (only when a nurse taps the kit).<br>Use the same item names as in pharmacy stock, so they are found at issue.</p>`},
+  {k:"txt",l:"Kits",t:"area",w:1,noqh:1}],
+  save:async r=>{const out=[];for(const line of String(r.txt||"").split("\n").map(x=>x.trim()).filter(Boolean)){const [n,w,its]=line.split("|").map(x=>(x||"").trim());
+    if(!n||!its)return "Each line needs a name, when, and items: "+line;const when=(w||"").toLowerCase();if(when&&!["admit","tap"].includes(when))return "“When” must be admit or tap: "+line;
+    const items=its.split(",").map(x=>x.trim()).filter(Boolean).map(x=>{const m=x.match(/^(.*?)\s*[x×]\s*(\d+)$/i);return m?[m[1].trim(),+m[2]||1]:[x,1]});out.push({n,when:when==="tap"?"":when,items})}
+   if(!out.length)return "Add at least one kit.";const n={...S,consKits:out};await db.doc("settings/main").set(n);S=n;toast("Kits saved")}})}
+
+/* nurses: order disposables any time during the stay */
+function dispForm(a){const p=P(a.pid),D0=dispList();
+ form({t:"Order disposables · "+p.name,ok:"Send to pharmacy",f:[
+  {t:"html",k:"i",w:1,h:`<div><b>${esc(a.ward)}, bed ${esc(a.bed)}</b> · ${esc(a.ip||"")}</div><small>Enter the number needed. Leave the rest empty.</small>${isAdmin()?` <button type="button" class="b" data-dlist="1">Edit list</button>`:""}`},
+  ...D0.map((n,i)=>({k:"d"+i,l:n,t:"num"})),
+  {k:"other",t:"rows",l:"Anything else",add:"Add item",d:[{}],c:[{k:"name",l:"Item",w:3,m:7},{k:"qty",l:"Quantity",w:1,m:3}]},
+  {k:"note",l:"Note to pharmacy",w:1,ph:"e.g. urgent"}],
+  save:async r=>{const items=D0.map((n,i)=>({name:n,dose:"Disposable",qty:String(r["d"+i]||"").trim()})).filter(x=>num(x.qty)>0);
+   const o=(r.other||[]).filter(x=>x.name);if(o.some(x=>!num(x.qty)))return "Enter the quantity for every extra item.";
+   o.forEach(x=>items.push({name:x.name,dose:"Disposable",qty:String(x.qty)}));if(!items.length)return "Enter the number for at least one item.";
+   await put("indents",{pid:a.pid,aid:a.id,ip:a.ip||"",ward:a.ward,bed:a.bed,at:nowS(),date:today(),by:ME.name||op,sentBy:ME.name||op,items,note:r.note||"",st:"pending",kind:"disp"});toast("Disposables sent to pharmacy")}})}
+function dispListForm(){form({t:"Disposables list",ok:"Save list",v:{txt:dispList().join("\n")},f:[
+  {t:"html",k:"i",w:1,h:`<p class="s">One item per line, in the order nurses should see them. Use the same names as in pharmacy stock.</p>`},{k:"txt",l:"Items",t:"area",w:1,noqh:1}],
+  save:async r=>{const L=[...new Set(String(r.txt||"").split("\n").map(x=>x.trim()).filter(Boolean))];if(!L.length)return "Add at least one item.";
+   const n={...S,dispList:L};await db.doc("settings/main").set(n);S=n;toast("List saved")}})}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-dlist]");if(!b)return;e.preventDefault();dispListForm()});
+
+/* the doctor's first treatment order after admission goes straight to the pharmacy (with the admission kit); until the pharmacy issues it,
+   more medicines the doctor writes join the same order. After that, nurses order next doses and disposables as needed. */
+async function consAuto(aid,mid){try{const a=D.admissions[aid];if(!a||a.out)return "";const m=(a.meds||[]).find(x=>x.id===mid);if(!m||m.stop)return "";
+ const L=all("indents").filter(i=>i.aid===aid&&i.st!=="cancelled"),first=L.find(i=>i.auto);
+ const row={name:rxName(m),dose:[m.dose,m.route,m.freq].filter(Boolean).join(", "),qty:"",oid:m.id};
+ if(!first){if(L.length)return "";const items=[row];
+  consKits().filter(k=>k.when==="admit").forEach(k=>k.items.forEach(([n,q])=>items.push({name:n,dose:"Admission kit",qty:String(q||1)})));
+  await put("indents",{pid:a.pid,aid,ip:a.ip||"",ward:a.ward,bed:a.bed,at:nowS(),date:today(),by:ME.name||op,sentBy:ME.name||op,items,note:"First treatment order · give to parents",st:"pending",auto:1});
+  return "Added to the chart and sent to pharmacy with the admission kit"}
+ if(first.st!=="pending")return "";
+ await mut("indents",first.id,d=>{const it=d.items||(d.items=[]);const j=it.findIndex(x=>x.oid===m.id);if(j>=0)it[j]={...it[j],...row,qty:it[j].qty||""};else{const k=it.findIndex(x=>x.dose==="Admission kit");k>=0?it.splice(k,0,row):it.push(row)}d.at=nowS()});
+ return "Added to the chart and to the first pharmacy order"}catch(e){return "Saved to the chart, but not sent to pharmacy. Use Send to pharmacy."}}
+
 window.startApp=()=>{boot();setTimeout(dutyEndLoad,1200)};
 window.iregF=()=>{const q=($("#iregq")?.value||"").toLowerCase().trim(),m=$("#iregm")?.value||"";let n=0;document.querySelectorAll("#ireg [data-t]").forEach(e=>{const on=(!q||q.split(/\s+/).every(w=>e.dataset.t.includes(w)))&&(!m||e.dataset.m===m);e.hidden=!on;n+=on});const c=$("#iregn");if(c)c.textContent=n+" record"+(n===1?"":"s")};document.addEventListener("input",e=>{if(e.target.id==="iregq")iregF()});document.addEventListener("change",e=>{if(e.target.id==="iregm")iregF()});
 Object.assign(A,{ipd:id=>ipdOpen(id),ipdx:()=>{if(IPDW){IPDW.el.remove();IPDW=null}},itab:id=>{if(IPDW){IPDW.tab=id;ipdDraw()}},iday:id=>{if(!IPDW)return;IPDW.day=id==="0"?today():addD(IPDW.day,+id);if(IPDW.day>today())IPDW.day=today();ipdDraw()},
@@ -4466,7 +4540,7 @@ Object.assign(A,{ipd:id=>ipdOpen(id),ipdx:()=>{if(IPDW){IPDW.el.remove();IPDW=nu
  icons:id=>{const [a,t]=id.split("|");consentForm(D.admissions[a],t)},iconp:id=>{const [a,c]=id.split("|");const x=D.admissions[a];consPrint(x,x.consents.find(y=>y.id===c))},
  iass:id=>assessForm(D.admissions[id]),imon:id=>monForm(D.admissions[id]),ifp:id=>fplanForm(D.admissions[id]),innote:id=>{const [a,k,n]=id.split("|");const x=D.admissions[a];nnoteForm(x,k,(x.nnotes||[]).find(y=>y.id===n)||{})},
  iwa:id=>{const [a,k]=id.split("|");shareDoc(k,D.admissions[a])},bwa:async id=>{if(!(await billFinal(D.bills[id])))return;const b=D.bills[id];shareDoc("bill",D.admissions[b.aid]||{pid:b.pid},b)},
- iind:id=>indentForm(D.admissions[id]),isvc:id=>wardSvcForm(D.admissions[id]),ilab:id=>wardLabForm(D.admissions[id]),
+ iind:id=>indentForm(D.admissions[id]),idisp:id=>dispForm(D.admissions[id]),isvc:id=>wardSvcForm(D.admissions[id]),ilab:id=>wardLabForm(D.admissions[id]),
  indOk:id=>mut("indents",id,d=>{d.st="issued";d.doneAt=nowS();d.doneBy=ME.name||op}).then(()=>toast("Marked issued")),
  indNo:id=>form({t:"Cannot supply",ok:"Save",f:[{k:"why",l:"Reason",req:1,w:1,list:["Out of stock","Brand not available, call the ward","Already supplied"]}],save:async r=>{await mut("indents",id,d=>{d.st="nosupply";d.why=r.why;d.doneAt=nowS();d.doneBy=ME.name||op});toast("The ward will see this")}}),
  iproc:id=>{const [a,n]=id.split("|");const x=D.admissions[a];procForm(x,(x.procs||[]).find(y=>y.id===n)||{})},
