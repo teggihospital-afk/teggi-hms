@@ -89,8 +89,8 @@ function fld(f,v){
   if(f.t==="chk")return `<label class="f ckf${w}" for="${id}" style="flex-direction:row;align-items:center;gap:10px"><input type="checkbox" id="${id}" name="${f.k}" ${val===true||val==="true"||val===1?"checked":""} style="width:22px;height:22px;min-height:0;flex:none">${f.l}${f.hint!=null?`<small id="h_${f.k}">${f.hint}</small>`:""}</label>`;
   if(f.t==="checks")return `<div class="w ${f.cls||""}"><span class="f">${f.l}</span><div class="ck">${f.o.map((o,i)=>{const [v,l]=Array.isArray(o)?o:[o,o];return `<label><input type="checkbox" name="${f.k}" value="${esc(v)}" ${(val||[]).includes(v)?"checked":""}>${esc(l)}</label>`}).join("")}</div></div>`;
   let c;if(f.t==="select")c=`<select ${a}>${f.o.map(o=>{const [x,l]=Array.isArray(o)?o:[o,o];return `<option value="${esc(x)}" ${String(val)===String(x)?"selected":""}>${esc(l)}</option>`}).join("")}</select>`;
-  else if(f.t==="area")c=`<textarea ${a}>${esc(val)}</textarea>`;
-  else c=`<input ${a} value="${esc(val)}" ${f.t==="num"?'inputmode="decimal"':`type="${f.t||"text"}"`} ${f.list?`list="dl_${f.k}"`:""} autocomplete="off">${f.list?`<datalist id="dl_${f.k}">${[...new Set(f.list)].slice(0,300).map(o=>`<option value="${esc(o)}">`).join("")}</datalist>`:""}`;
+  else if(f.t==="area")c=`<textarea ${a}>${esc(val)}</textarea>${qhOk(f)?qhChips(f):""}`;
+  else c=`<input ${a} value="${esc(val)}" ${f.t==="num"?'inputmode="decimal"':`type="${f.t||"text"}"`} ${f.list?`list="dl_${f.k}"`:(qhOk(f)&&qhList(f.k,1).length?`list="qh_${f.k}"`:"")} autocomplete="off">${!f.list&&qhOk(f)?qhDl(f):""}${f.list?`<datalist id="dl_${f.k}">${[...new Set(f.list)].slice(0,300).map(o=>`<option value="${esc(o)}">`).join("")}</datalist>`:""}`;
   return `<label class="f${w}" for="${id}">${f.l}${f.req?" *":""}${c}${f.hint!=null?`<small id="h_${f.k}">${f.hint}</small>`:""}</label>`}
 function rowH(f,r={}){return `<div class="rw" style="grid-template-columns:${innerWidth<600?"repeat(6,minmax(0,1fr))":f.c.map(c=>(c.w||1)+"fr").join(" ")+" auto"}">${f.c.map(c=>{const st=innerWidth<600?`style="grid-column:span ${c.m||2}"`:"";return `<label ${st}>${c.l}${c.o?`<select data-k="${c.k}">${[...c.o,...(r[c.k]&&!c.o.some(o=>(Array.isArray(o)?o[0]:o)===r[c.k])?[r[c.k]]:[])].map(o=>{const [x,l]=Array.isArray(o)?o:[o,o];return `<option value="${esc(x)}" ${String(r[c.k]??"")===String(x)?"selected":""}>${esc(l)}</option>`}).join("")}</select>`:`<input data-k="${c.k}" value="${esc(r[c.k]??c.d??"")}" ${c.n?'inputmode="decimal"':""} ${c.dl?`list="${c.dl}" autocomplete="off"`:c.k==="drug"?'list="dl_gen" autocomplete="off"':c.k==="brand"?'list="dl_brand" autocomplete="off"':c.k==="strength"?'list="dl_str" autocomplete="off"':c.k==="freq"?'list="dl_freq" autocomplete="off"':c.k==="dur"?'list="dl_dur" autocomplete="off"':""}>`}</label>`}).join("")}<button type="button" class="b x" data-del aria-label="Remove line">✕</button></div>`}
 function form(o){
@@ -117,7 +117,7 @@ function form(o){
     for(const f of o.f){const n=fm.elements[f.k];if(f.req&&!r[f.k]){msg.textContent=f.l+" is needed.";if(d._show&&f.sec)d._show(f.sec);n.focus();return}if(f.t==="num"&&r[f.k]&&!/^\d*\.?\d+$/.test(r[f.k])){msg.textContent=f.l+" must be a number.";if(d._show&&f.sec)d._show(f.sec);n.focus();return}}
     for(const f of o.f)if(f.t==="rows")for(const x of r[f.k])for(const c of f.c)if(c.n&&x[c.k]&&!/^\d*\.?\d+$/.test(x[c.k])){msg.textContent=c.l+" must be a number.";return}
     busy=true;msg.textContent="Saving…";
-    try{const m=await o.save(r);if(typeof m==="string"){msg.textContent=m;busy=false;return}shut();render()}catch(x){msg.textContent=errText(x);busy=false}});
+    try{const m=await o.save(r);if(typeof m==="string"){msg.textContent=m;busy=false;return}qhRecord(o,r);shut();render()}catch(x){msg.textContent=errText(x);busy=false}});
   d.showModal();ch();return d}
 let armed="";const arm=(k,m)=>{if(armed===k){armed="";return true}armed=k;toast(m);setTimeout(()=>{if(armed===k)armed=""},4500);return false};
 
@@ -3331,7 +3331,7 @@ async function sbSend(pid){const p=P(pid),ph=waNum(p.phone);if(!ph||ph.length<12
    5 minutes and when it comes back into view. When a newer version is out it shows a bar with a
    Refresh button, and refreshes by itself when it is safe: no form or dialog open, nothing being typed, and either the tab
    has just come back into view or no one has touched it for 2 minutes. */
-const APPV="20261225181446";
+const APPV="20261225182349";
 let UPD_NEW=false,UPD_ACT=Date.now();
 ["pointerdown","keydown","wheel","touchstart"].forEach(e=>addEventListener(e,()=>{UPD_ACT=Date.now()},{passive:true,capture:true}));
 async function updCheck(){if(UPD_NEW||APPV.startsWith("__"))return;try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();if(j&&j.v&&j.v!==APPV){UPD_NEW=true;updBar();updTry(false)}}catch(e){}}
@@ -4433,6 +4433,31 @@ function nnTickHtml(n){const T=new Set(n.ticks||[]),col=n.over==="Worse"?"var(--
  const rows=NN_GROUPS.map(g=>{const on=g[1].filter(o=>T.has(o[0]));return on.length?`<div><small>${esc(g[0].split(" · ")[0])}</small> ${on.map(o=>o[2]==="!"?`<b style="color:var(--bad)">${esc(o[0])}</b>`:esc(o[0])).join(", ")}</div>`:""}).join("");
  const known=new Set(NN_GROUPS.flatMap(g=>g[1].map(o=>o[0]))),other=[...T].filter(x=>!known.has(x));
  return `<div><small>Overall</small> <b style="color:${col}">${esc(n.over||"")}</b></div>${rows}${other.length?`<div><small>Other</small> ${other.map(esc).join(", ")}</div>`:""}${(n.pendT||[]).length?`<div><small>Pending</small> ${n.pendT.map(esc).join(", ")}</div>`:""}${n.more?`<div class="pre">${esc(n.more)}</div>`:""}${n.to?`<div><small>Handed over to</small> ${esc(n.to)}</div>`:""}`}
+
+/* ---- Less typing everywhere: every free-text box remembers what was typed in it on this device and offers it back.
+   One-line boxes get a drop-down of earlier entries; bigger boxes get tap-to-insert chips of the most used phrases.
+   Names, phones, ID and invoice/batch numbers are never remembered. ---- */
+const QH_KEY="hmsQH1",QH_SKIP=/^(name|nm|uhid|phone|ph|mob|ip|aad|pw|pass|user|email|gst|inv|batch|lot|labno|acc|upi|caller|to|ch|d|h|q)$/i;
+const QH_SEED={rem:["No abnormality detected","Kindly correlate clinically","Repeat sample advised","Sample haemolysed, fresh sample requested"],
+ note:["Called back, informed","Will come tomorrow","Number not reachable","Report ready, informed parent"],
+ more:["Mother counselled about feeding","Kept warm, monitoring continued","Informed duty doctor, orders followed"],
+ why:["Patient request","Doctor's advice","Wrong entry"]};
+let QH=null;
+function qhLoad(){if(QH)return QH;try{QH=JSON.parse(localStorage.getItem(QH_KEY)||"{}")}catch(e){QH={}}return QH}
+function qhList(k,n){const h=qhLoad()[k]||{},seen=Object.entries(h).sort((a,b)=>b[1].c-a[1].c||b[1].t-a[1].t).map(x=>x[0]);
+ for(const s of QH_SEED[k]||[])if(!seen.includes(s))seen.push(s);return seen.slice(0,n||40)}
+const qhOk=(f)=>(!f.t||f.t==="text"||f.t==="area")&&!f.list&&!QH_SKIP.test(f.k)&&!f.noqh;
+function qhRecord(o,r){try{const H=qhLoad(),now=Date.now();
+ for(const f of o.f){if(!qhOk(f))continue;const v=String(r[f.k]||"").trim();if(!v||v.length>120||/^[\d\s+\-./]+$/.test(v))continue;
+  const parts=f.t==="area"?v.split(/\s*;\s*/).filter(p=>p&&p.length<=80):[v];const m=H[f.k]||(H[f.k]={});
+  for(const p of parts){const x=m[p]||(m[p]={c:0,t:0});x.c++;x.t=now}
+  const keys=Object.keys(m);if(keys.length>60)keys.sort((a,b)=>m[a].c-m[b].c||m[a].t-m[b].t).slice(0,keys.length-60).forEach(z=>delete m[z])}
+ localStorage.setItem(QH_KEY,JSON.stringify(H))}catch(e){}}
+/* markup for one field: a datalist for one-line boxes, chips under bigger boxes */
+function qhDl(f){const L=qhList(f.k);return L.length?`<datalist id="qh_${f.k}">${L.map(o=>`<option value="${esc(o)}">`).join("")}</datalist>`:""}
+function qhChips(f){const L=qhList(f.k,8);return L.length?`<div class="qp" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${L.map(o=>`<button type="button" data-qp="${esc(f.k)}" data-v="${esc(o)}" style="min-height:34px;padding:4px 12px;border:1px solid var(--line,#DCD8CC);border-radius:99px;background:var(--card,#FFFDF8);font:inherit;font-size:13px;cursor:pointer;text-align:left">${esc(o.length>40?o.slice(0,38)+"…":o)}</button>`).join("")}</div>`:""}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-qp]");if(!b)return;e.preventDefault();const fm=b.closest("form"),el=fm&&fm.elements[b.dataset.qp];if(!el)return;
+ const v=b.dataset.v,cur=el.value.trim();if(cur.split(/\s*;\s*/).includes(v))return;el.value=cur?cur+"; "+v:v;el.dispatchEvent(new Event("input",{bubbles:true}));el.focus()});
 
 window.startApp=()=>{boot();setTimeout(dutyEndLoad,1200)};
 window.iregF=()=>{const q=($("#iregq")?.value||"").toLowerCase().trim(),m=$("#iregm")?.value||"";let n=0;document.querySelectorAll("#ireg [data-t]").forEach(e=>{const on=(!q||q.split(/\s+/).every(w=>e.dataset.t.includes(w)))&&(!m||e.dataset.m===m);e.hidden=!on;n+=on});const c=$("#iregn");if(c)c.textContent=n+" record"+(n===1?"":"s")};document.addEventListener("input",e=>{if(e.target.id==="iregq")iregF()});document.addEventListener("change",e=>{if(e.target.id==="iregm")iregF()});
