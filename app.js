@@ -1555,12 +1555,12 @@ function vitDue(a){if(!num(a.mon)||a.out)return null;const base=lastCh(a)||(a.da
 const monForm=a=>form({t:"Vitals monitoring · "+P(a.pid).name,ok:"Save",v:{mon:String(a.mon||"")},f:[{k:"mon",l:"Check vitals every",t:"select",o:[["","Not scheduled"],["1","1 hour"],["2","2 hours"],["3","3 hours"],["4","4 hours"],["6","6 hours"],["8","8 hours"],["12","12 hours"]]},{t:"html",k:"i",h:"<small>The bed board and IPD page show when the next vitals are due, and turn red when they are more than 15 minutes late.</small>"}],save:async r=>{await mut("admissions",a.id,d=>{d.mon=num(r.mon)});toast("Saved")}});
 
 /* nursing notes and handover */
-function nnoteForm(a,kind,n={}){const now=nowS(),h=+now.slice(11,13),sh=h>=9&&h<20?"Day (9 AM–8 PM)":"Night (8 PM–9 AM)";
+function nnoteForm(a,kind,n={}){if(!n.text&&!n.cond)return nnoteFormX(a,kind,n);const now=nowS(),h=+now.slice(11,13),sh=h>=9&&h<20?"Day (9 AM–8 PM)":"Night (8 PM–9 AM)";
  form({t:(kind==="Handover"?"Shift handover":"Nursing note")+" · "+P(a.pid).name,ok:"Save",v:{...n,d:(n.at||now).slice(0,10),h:(n.at||now).slice(11),shift:n.shift||sh},
   f:[{k:"d",l:"Date",t:"date",req:1},{k:"h",l:"Time",t:"time",req:1},{k:"shift",l:"Shift",t:"select",o:["Day (9 AM–8 PM)","Night (8 PM–9 AM)"]},
    ...(kind==="Handover"?[{k:"cond",l:"Condition during the shift",t:"area",w:1,req:1},{k:"done",l:"Done this shift (medicines, feeds, samples, procedures)",t:"area",w:1},{k:"pend",l:"Pending for next shift",t:"area",w:1},{k:"conc",l:"Concerns / watch for",t:"area",w:1},{k:"to",l:"Handed over to",w:1}]:[{k:"text",l:"Note",t:"area",w:1,req:1}])],
   save:async r=>{const at=r.d+" "+r.h;if(at>nowS())return "Time is in the future.";const {d,h,...k}=r;await mut("admissions",a.id,z=>{const L=z.nnotes||(z.nnotes=[]),i=L.findIndex(y=>y.id===n.id),o={id:n.id||nid(),kind,at,by:n.by||ME.name||op,...k};if(i>=0)L[i]=o;else L.push(o)});toast("Saved")}})}
-const nnHtml=n=>n.kind==="Handover"?`<div><small>Condition</small><div class="pre">${esc(n.cond||"")}</div></div>${n.done?`<div><small>Done</small><div class="pre">${esc(n.done)}</div></div>`:""}${n.pend?`<div><small>Pending</small><div class="pre">${esc(n.pend)}</div></div>`:""}${n.conc?`<div><small>Concerns</small><div class="pre">${esc(n.conc)}</div></div>`:""}${n.to?`<div><small>Handed over to</small> ${esc(n.to)}</div>`:""}`:`<div class="pre">${esc(n.text||"")}</div>`;
+const nnHtml=n=>n.ticks?nnTickHtml(n):n.kind==="Handover"?`<div><small>Condition</small><div class="pre">${esc(n.cond||"")}</div></div>${n.done?`<div><small>Done</small><div class="pre">${esc(n.done)}</div></div>`:""}${n.pend?`<div><small>Pending</small><div class="pre">${esc(n.pend)}</div></div>`:""}${n.conc?`<div><small>Concerns</small><div class="pre">${esc(n.conc)}</div></div>`:""}${n.to?`<div><small>Handed over to</small> ${esc(n.to)}</div>`:""}`:`<div class="pre">${esc(n.text||"")}</div>`;
 function ipNurse(a){const L=[...(a.nnotes||[])].sort((x,y)=>x.at<y.at?1:-1),vd=vitDue(a),fp=fplanNow(a);
  return `<div class="row">${a.out?"":btn("innote","Nursing note",a.id+"|Note","p")+btn("innote","Shift handover",a.id+"|Handover")+btn("chart","Add vitals / chart entry",a.id)+btn("imon","Vitals schedule",a.id)}</div>
  ${vd?`<div class="${vd.cls==="r"?"warn":"devh"}">${esc(vd.txt)} (every ${num(a.mon)} h)</div>`:""}${fp?fplanCard(a,fp,false):""}${chargesCard(a)}
@@ -3331,7 +3331,7 @@ async function sbSend(pid){const p=P(pid),ph=waNum(p.phone);if(!ph||ph.length<12
    5 minutes and when it comes back into view. When a newer version is out it shows a bar with a
    Refresh button, and refreshes by itself when it is safe: no form or dialog open, nothing being typed, and either the tab
    has just come back into view or no one has touched it for 2 minutes. */
-const APPV="20261225165411";
+const APPV="20261225181446";
 let UPD_NEW=false,UPD_ACT=Date.now();
 ["pointerdown","keydown","wheel","touchstart"].forEach(e=>addEventListener(e,()=>{UPD_ACT=Date.now()},{passive:true,capture:true}));
 async function updCheck(){if(UPD_NEW||APPV.startsWith("__"))return;try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();if(j&&j.v&&j.v!==APPV){UPD_NEW=true;updBar();updTry(false)}}catch(e){}}
@@ -4400,6 +4400,39 @@ function o2FixForm(){const C=o2Cfg(),v={};C.types.forEach((t,i)=>{v["f"+i]=Strin
 function o2CfgForm(){const C=o2Cfg();form({t:"Oxygen cylinder types",ok:"Save",v:{types:C.types.map(t=>t.n+" | "+num(t.min)).join("\n"),sup:C.sup},f:[{k:"types",l:"Types, one per line as: name | warn when full is this many or less",t:"area",w:1},{k:"sup",l:"Usual supplier"}],
  save:async r=>{const types=String(r.types||"").split("\n").map(l=>l.trim()).filter(Boolean).map(l=>{const [n,m]=l.split("|").map(x=>x.trim());return {n,min:num(m)}}).filter(t=>t.n);if(!types.length)return "Add at least one cylinder type.";
   await put("quality",{id:"o2cfg",kind:"o2cfg",types,sup:(r.sup||"").trim(),by:ME.name||op});toast("Saved")}})}
+
+/* ---- Nursing notes by ticking: each option shows English · Kannada, the note is saved in English for doctors.
+   Options marked "!" are warning signs: shown in red, and the form asks the nurse to inform the doctor. ---- */
+const NN_GROUPS=[
+ ["General condition · ಸಾಮಾನ್ಯ ಸ್ಥಿತಿ",[["Active, alert","ಚುರುಕಾಗಿದೆ"],["Sleeping comfortably","ಆರಾಮವಾಗಿ ನಿದ್ರಿಸುತ್ತಿದೆ"],["Lethargic","ಆಲಸ್ಯ, ಚಟುವಟಿಕೆ ಕಡಿಮೆ","!"],["Irritable, crying","ಕಿರಿಕಿರಿ, ಅಳುತ್ತಿದೆ"],["In pain","ನೋವು ಇದೆ"]]],
+ ["Breathing · ಉಸಿರಾಟ",[["Breathing normal","ಉಸಿರಾಟ ಸಾಮಾನ್ಯ"],["Fast breathing","ವೇಗದ ಉಸಿರಾಟ","!"],["Chest retractions","ಎದೆ ಒಳಗೆಳೆತ","!"],["Grunting","ಗೊರಗೊರ ಶಬ್ದ","!"],["On oxygen","ಆಮ್ಲಜನಕದಲ್ಲಿದೆ"],["On CPAP","ಸಿಪ್ಯಾಪ್‌ನಲ್ಲಿದೆ"],["Apnoea episode","ಉಸಿರು ನಿಂತಿತು","!"],["SpO₂ dropped","ಆಮ್ಲಜನಕ ಮಟ್ಟ ಇಳಿಯಿತು","!"],["Nebulisation given","ನೆಬ್ಯುಲೈಸೇಶನ್ ನೀಡಲಾಗಿದೆ"],["Suction done","ಸಕ್ಷನ್ ಮಾಡಲಾಗಿದೆ"]]],
+ ["Feeding · ಆಹಾರ",[["Breastfed well","ಚೆನ್ನಾಗಿ ಎದೆಹಾಲು ಕುಡಿದಿದೆ"],["Breast milk by paladai/spoon","ಪಾಲಡೈ/ಚಮಚದಿಂದ ಎದೆಹಾಲು"],["Tube feeds given","ಟ್ಯೂಬ್ ಮೂಲಕ ಆಹಾರ ನೀಡಲಾಗಿದೆ"],["Feeds tolerated","ಆಹಾರ ಹೊಂದಿಕೊಂಡಿದೆ"],["Eating well by mouth","ಬಾಯಿಂದ ಚೆನ್ನಾಗಿ ತಿನ್ನುತ್ತಿದೆ"],["Poor feeding","ಸರಿಯಾಗಿ ತಿನ್ನುತ್ತಿಲ್ಲ","!"],["Vomiting","ವಾಂತಿ","!"],["Aspirate in stomach","ಹೊಟ್ಟೆಯಲ್ಲಿ ಹಾಲು ಉಳಿದಿದೆ","!"],["Abdomen distended","ಹೊಟ್ಟೆ ಉಬ್ಬಿದೆ","!"],["Nil by mouth","ಬಾಯಿಂದ ಏನೂ ಕೊಡಬಾರದು"]]],
+ ["Urine and stool · ಮೂತ್ರ ಮತ್ತು ಮಲ",[["Passed urine","ಮೂತ್ರ ಆಗಿದೆ"],["No urine","ಮೂತ್ರ ಆಗಿಲ್ಲ","!"],["Passed stool","ಮಲ ಆಗಿದೆ"],["Loose stools","ಭೇದಿ"],["Blood in stool","ಮಲದಲ್ಲಿ ರಕ್ತ","!"]]],
+ ["Skin and temperature · ಚರ್ಮ ಮತ್ತು ತಾಪಮಾನ",[["Pink and warm","ಗುಲಾಬಿ ಬಣ್ಣ, ಬೆಚ್ಚಗಿದೆ"],["Pale","ಬಿಳುಚಿಕೊಂಡಿದೆ","!"],["Bluish (cyanosis)","ನೀಲಿ ಬಣ್ಣ","!"],["Jaundice","ಕಾಮಾಲೆ"],["Cold hands and feet","ಕೈಕಾಲು ತಣ್ಣಗಿದೆ","!"],["Fever","ಜ್ವರ"],["Rash","ದದ್ದು"],["Under warmer","ವಾರ್ಮರ್‌ನಲ್ಲಿದೆ"],["Under phototherapy, eyes covered","ಫೋಟೋಥೆರಪಿ, ಕಣ್ಣು ಮುಚ್ಚಲಾಗಿದೆ"],["Kangaroo care given","ಕಾಂಗರೂ ಆರೈಕೆ ನೀಡಲಾಗಿದೆ"]]],
+ ["Care given · ನೀಡಿದ ಆರೈಕೆ",[["Medicines given as charted","ಚಾರ್ಟ್‌ನಂತೆ ಔಷಧಿ ನೀಡಲಾಗಿದೆ"],["IV fluids running as ordered","ಆದೇಶದಂತೆ ಐವಿ ದ್ರವ ಹೋಗುತ್ತಿದೆ"],["Cannula site clean","ಕ್ಯಾನುಲಾ ಜಾಗ ಸ್ವಚ್ಛವಾಗಿದೆ"],["Cannula site swollen or red","ಕ್ಯಾನುಲಾ ಜಾಗ ಊದಿದೆ/ಕೆಂಪಾಗಿದೆ","!"],["Cannula changed","ಕ್ಯಾನುಲಾ ಬದಲಾಯಿಸಲಾಗಿದೆ"],["Sample sent to lab","ಲ್ಯಾಬ್‌ಗೆ ಮಾದರಿ ಕಳುಹಿಸಲಾಗಿದೆ"],["Cord and eye care done","ಹೊಕ್ಕುಳು ಮತ್ತು ಕಣ್ಣಿನ ಆರೈಕೆ"],["Position changed","ಮಲಗುವ ಸ್ಥಾನ ಬದಲಾಯಿಸಲಾಗಿದೆ"],["Sponging done","ಸ್ಪಾಂಜ್ ಸ್ನಾನ ಮಾಡಿಸಲಾಗಿದೆ"]]],
+ ["Events · ಘಟನೆಗಳು",[["Seizure","ಫಿಟ್ಸ್ (ಸೆಳೆತ)","!"],["Doctor informed","ವೈದ್ಯರಿಗೆ ತಿಳಿಸಲಾಗಿದೆ"],["Doctor saw the patient","ವೈದ್ಯರು ಪರೀಕ್ಷಿಸಿದರು"],["Parents counselled","ಪೋಷಕರಿಗೆ ಸಲಹೆ ನೀಡಲಾಗಿದೆ"],["Mother visited and fed","ತಾಯಿ ಬಂದು ಹಾಲುಣಿಸಿದರು"]]]
+];
+const NN_PEND=[["Feed due","ಆಹಾರ ಕೊಡಬೇಕಿದೆ"],["Medicine due","ಔಷಧಿ ಕೊಡಬೇಕಿದೆ"],["Sample to collect","ಮಾದರಿ ತೆಗೆಯಬೇಕಿದೆ"],["Report awaited","ವರದಿ ಬರಬೇಕಿದೆ"],["IV fluid bottle to change","ಐವಿ ಬಾಟಲ್ ಬದಲಿಸಬೇಕಿದೆ"],["Doctor review due","ವೈದ್ಯರು ನೋಡಬೇಕಿದೆ"],["Discharge planned","ಡಿಸ್ಚಾರ್ಜ್ ಯೋಜನೆ"]];
+const NN_OVER=[["Stable","ಸ್ಥಿರವಾಗಿದೆ"],["Improving","ಸುಧಾರಿಸುತ್ತಿದೆ"],["No change","ಬದಲಾವಣೆ ಇಲ್ಲ"],["Worse","ಹದಗೆಟ್ಟಿದೆ"]];
+const NN_WARN=new Set(NN_GROUPS.flatMap(g=>g[1].filter(o=>o[2]==="!").map(o=>o[0])));
+const nnOpt=o=>[o[0],o[0]+" · "+o[1]];
+function nnoteFormX(a,kind,n={}){const now=nowS(),h=+now.slice(11,13),sh=h>=9&&h<20?"Day (9 AM–8 PM)":"Night (8 PM–9 AM)",ho=kind==="Handover";let warned=false;
+ form({t:(ho?"Shift handover":"Nursing note")+" · "+P(a.pid).name,ok:"Save",v:{ticks:n.ticks||[],pend:n.pendT||[],over:n.over||"",more:n.more||"",to:n.to||"",d:(n.at||now).slice(0,10),h:(n.at||now).slice(11),shift:n.shift||sh},
+  f:[{t:"html",k:"i",w:1,h:`<p class="s" style="margin:0">Tap to open each heading and tick what you saw. No typing needed. · ಪ್ರತಿ ಶೀರ್ಷಿಕೆ ತೆರೆದು ಕಂಡದ್ದನ್ನು ಟಿಕ್ ಮಾಡಿ.</p>`},
+   {k:"over",l:"Overall · ಒಟ್ಟಾರೆ",t:"select",o:[["","Choose · ಆಯ್ಕೆಮಾಡಿ"],...NN_OVER.map(nnOpt)],req:1},
+   {k:"ticks",l:"What you saw and did · ನೀವು ಕಂಡದ್ದು ಮತ್ತು ಮಾಡಿದ್ದು",t:"checks",w:1,groups:NN_GROUPS.map(g=>[g[0],g[1].map(o=>[o[0],(o[2]==="!"?"⚠ ":"")+o[0]+" · "+o[1]])])},
+   ...(ho?[{k:"pend",l:"Pending for next shift · ಮುಂದಿನ ಶಿಫ್ಟ್‌ಗೆ ಬಾಕಿ",t:"checks",w:1,o:NN_PEND.map(nnOpt)},{k:"to",l:"Handed over to · ಯಾರಿಗೆ ಹಸ್ತಾಂತರ",req:1}]:[]),
+   {k:"more",l:"Anything else (optional, any language) · ಬೇರೆ ಏನಾದರೂ",t:"area",w:1},
+   {k:"d",l:"Date",t:"date",req:1},{k:"h",l:"Time",t:"time",req:1},{k:"shift",l:"Shift",t:"select",o:["Day (9 AM–8 PM)","Night (8 PM–9 AM)"]}],
+  save:async r=>{const at=r.d+" "+r.h;if(at>nowS())return "Time is in the future.";const T=r.ticks||[];
+   if(!r.over)return "Choose Overall. · ಒಟ್ಟಾರೆ ಆಯ್ಕೆಮಾಡಿ.";if(!T.length&&!String(r.more||"").trim())return "Tick at least one item. · ಕನಿಷ್ಠ ಒಂದನ್ನು ಟಿಕ್ ಮಾಡಿ.";
+   const W=T.filter(x=>NN_WARN.has(x));if((W.length||r.over==="Worse")&&!T.includes("Doctor informed")&&!warned){warned=true;return `Warning sign ticked${W.length?": "+W.join(", "):""}. Inform the duty doctor and tick “Doctor informed”, or press Save again. · ವೈದ್ಯರಿಗೆ ತಿಳಿಸಿ.`}
+   await mut("admissions",a.id,z=>{const L=z.nnotes||(z.nnotes=[]),i=L.findIndex(y=>y.id===n.id),o={id:n.id||nid(),kind,at,by:n.by||ME.name||op,shift:r.shift,over:r.over,ticks:T,more:String(r.more||"").trim(),...(ho?{pendT:r.pend||[],to:(r.to||"").trim()}:{})};if(i>=0)L[i]=o;else L.push(o)});toast("Saved · ಉಳಿಸಲಾಗಿದೆ")}})}
+/* the saved note, grouped by heading, warning signs in red */
+function nnTickHtml(n){const T=new Set(n.ticks||[]),col=n.over==="Worse"?"var(--bad)":n.over==="Improving"?"#1B7A4B":"inherit";
+ const rows=NN_GROUPS.map(g=>{const on=g[1].filter(o=>T.has(o[0]));return on.length?`<div><small>${esc(g[0].split(" · ")[0])}</small> ${on.map(o=>o[2]==="!"?`<b style="color:var(--bad)">${esc(o[0])}</b>`:esc(o[0])).join(", ")}</div>`:""}).join("");
+ const known=new Set(NN_GROUPS.flatMap(g=>g[1].map(o=>o[0]))),other=[...T].filter(x=>!known.has(x));
+ return `<div><small>Overall</small> <b style="color:${col}">${esc(n.over||"")}</b></div>${rows}${other.length?`<div><small>Other</small> ${other.map(esc).join(", ")}</div>`:""}${(n.pendT||[]).length?`<div><small>Pending</small> ${n.pendT.map(esc).join(", ")}</div>`:""}${n.more?`<div class="pre">${esc(n.more)}</div>`:""}${n.to?`<div><small>Handed over to</small> ${esc(n.to)}</div>`:""}`}
 
 window.startApp=()=>{boot();setTimeout(dutyEndLoad,1200)};
 window.iregF=()=>{const q=($("#iregq")?.value||"").toLowerCase().trim(),m=$("#iregm")?.value||"";let n=0;document.querySelectorAll("#ireg [data-t]").forEach(e=>{const on=(!q||q.split(/\s+/).every(w=>e.dataset.t.includes(w)))&&(!m||e.dataset.m===m);e.hidden=!on;n+=on});const c=$("#iregn");if(c)c.textContent=n+" record"+(n===1?"":"s")};document.addEventListener("input",e=>{if(e.target.id==="iregq")iregF()});document.addEventListener("change",e=>{if(e.target.id==="iregm")iregF()});
