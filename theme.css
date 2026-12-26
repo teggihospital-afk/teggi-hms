@@ -1,0 +1,101 @@
+/* Teggi HMS new look (loads after style.css).
+   Staff screens: warm and friendly ("Look 2"): cream background, dark ink text, coral and sunshine accents, soft rounded cards.
+   Owner overview (administrator's Dashboard): dark professional ("Look 3"): night-blue with mint accents.
+   Only colours, shapes and fonts change: every screen, button and form stays where it was. */
+:root{--bg:#FFF8F0;--ink:#2B2340;--soft:#6B6180;--line:#EADFD3;--field:#FFFFFF;--teal:#2B2340;--link:#8A4200;--pale:#FFF0E0;
+ --orange:#FF8A65;--yel:#FFD166;--bad:#B3261E;--badbg:#FFE4DE;--ok:#1B7A4B;--side:#FFFFFF;--card:#FFFFFF;--shadow:0 2px 14px rgba(43,35,64,.07);
+ --mint:#C7F0DB;--sky:#D6E4FF;--sun:#FFE8A3;--peach:#FFD9C7;--lilac:#E9DDFF}
+body{background:var(--bg);color:var(--ink);font-family:"Nunito","Noto Sans Kannada",system-ui,sans-serif}
+h1,h2,h3,#topbar .ttl,#side .brand b,.kp b,.nm{font-family:"Fredoka","Nunito","Noto Sans Kannada",system-ui,sans-serif;font-weight:600;letter-spacing:.1px}
+h1{font-weight:700}
+
+/* side menu: white panel, ink pill for the open page */
+#side{background:var(--side);color:var(--ink);box-shadow:2px 0 18px rgba(43,35,64,.06);border-right:1px solid var(--line)}
+#side .brand{border-bottom:1px solid var(--line)}
+#side .brand span{color:var(--soft);opacity:1}
+#side .grp{color:var(--soft);opacity:1;font-weight:800;text-transform:none}
+#side button{color:var(--ink);border-radius:99px;font-weight:700}
+#side button:hover{background:var(--pale)}
+#side button[aria-current=page]{background:var(--ink);color:#fff}
+#side button i{background:var(--orange);color:#2B2340;font-weight:800}
+
+/* top bar and page card */
+#topbar{background:rgba(255,248,240,.92);backdrop-filter:blur(6px);border-bottom:0}
+#topbar .gq{background:#fff;border:1px solid var(--line);border-radius:99px;padding:6px 18px;box-shadow:var(--shadow)}
+#main{background:var(--card);border:0;border-radius:28px;box-shadow:var(--shadow)}
+.sec,.card,main .li{background:transparent}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:0 1px 6px rgba(43,35,64,.04)}
+
+/* buttons, tags, tabs */
+.b{border-radius:99px;border:1.5px solid var(--line);background:#fff;font-weight:700;padding:6px 16px}
+.b:hover{border-color:#D9C8B6}
+.b.p{background:var(--ink);border-color:var(--ink);color:#fff}
+.b.o{background:var(--orange);border-color:var(--orange);color:#2B2340}
+.b.x{color:var(--bad)}
+.tag{border-radius:99px;padding:1px 10px;font-weight:700;background:var(--pale)}
+.tag.y{background:var(--yel);color:#3A2A00}.tag.r{background:var(--badbg);color:var(--bad)}
+.tabs [aria-pressed=true]{background:var(--yel);border-color:var(--yel);color:#2B2340}
+.warn{border-radius:16px;background:#FFE9E3}
+.empty{border-radius:22px}
+.li .tok{background:var(--sun);border-radius:14px;color:#2B2340}
+.sw{border-radius:99px}
+
+/* number tiles */
+.kp{gap:12px;border-radius:0;overflow:visible;color:#2B2340}
+.kp div{border-radius:22px;background:var(--mint)}.kp div:nth-child(2){background:var(--sky)}.kp div:nth-child(3){background:var(--sun)}.kp div:nth-child(4){background:var(--peach)}
+
+/* bed board */
+.bed{border-radius:16px;border-color:#E6D6C4}
+.bed.on{background:var(--peach);color:#2B2340}.bed.on.n{background:var(--sun)}
+
+/* medicine chart / round */
+.slot{border-radius:14px;background:#fff}
+.slot.ok{background:#DDF5E8;border-color:#57B884}
+.slot.due{background:#FFF1C9;border-color:#E3A512}
+.slot.late{background:#FFE1DB;border-color:#D9483B}
+
+/* forms and pop-ups */
+dialog{border-radius:24px;background:var(--bg)}
+dialog::backdrop{background:rgba(43,35,64,.55)}
+dialog header{background:var(--ink);color:#fff}
+dialog header .b{background:#fff;color:var(--ink);border-color:#fff}
+dialog footer{background:#fff}
+.fs input:not([type=checkbox]):not([type=radio]),.fs select,.fs textarea,dialog input:not([type=checkbox]):not([type=radio]),dialog select,dialog textarea{border-radius:14px}
+:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+
+/* sign-in */
+#auth{background:radial-gradient(circle at 85% 15%,#FFD166 0 120px,transparent 121px),radial-gradient(circle at 10% 90%,#FF8A65 0 90px,transparent 91px),var(--bg)}
+.authcard{border-radius:28px;box-shadow:0 18px 50px rgba(43,35,64,.15)}
+#authbox input{border-radius:14px}
+
+/* ---- Owner overview: dark professional look on the administrator's Dashboard ---- */
+body.owner{--bg:#0A0F1C;--ink:#E8EEF8;--soft:#94A3B8;--line:#1F2A3D;--field:#111A2C;--teal:#7FE3C0;--link:#7FE3C0;--pale:#13203A;
+ --orange:#FFB86B;--yel:#7FE3C0;--bad:#FF8A80;--badbg:#3A1618;--ok:#7FE3C0;--side:#0D1424;--card:#0F1729;--shadow:0 2px 18px rgba(0,0,0,.35);
+ --mint:#123B33;--sky:#14264A;--sun:#3A3214;--peach:#3B2117}
+body.owner #topbar{background:rgba(10,15,28,.92)}
+body.owner #topbar .gq{background:var(--field);color:var(--ink)}
+body.owner #side button[aria-current=page]{background:#7FE3C0;color:#0A0F1C}
+body.owner #side button i{color:#0A0F1C}
+body.owner .b{background:var(--field);color:var(--ink);border-color:var(--line)}
+body.owner .b.p{background:#7FE3C0;border-color:#7FE3C0;color:#0A0F1C}
+body.owner .b.o{background:#FFB86B;border-color:#FFB86B;color:#0A0F1C}
+body.owner .kp{color:var(--ink)}
+body.owner .kp span{color:var(--soft)}
+body.owner .tag.y{background:#7FE3C0;color:#0A0F1C}
+body.owner .warn{background:var(--badbg);color:var(--bad)}
+body.owner .li .tok{background:#1B2A45;color:var(--ink)}
+body.owner .bed.on,body.owner .bed.on.n{color:var(--ink)}
+body.owner table th{color:var(--soft)}
+body.owner #main{border:1px solid var(--line)}
+@media(max-width:900px){#main{border-radius:22px}}
+body.owner :is(.rsec,.pv,.pk,.mar,.slot,.tr,.ctext,.ctabs,.avail,.seg button,.pvm summary,.cg details,.own .ot,.own .ol,.own .ot.y,dialog footer,.sw,.card.warn,.bt,.devh,.bb){background:var(--field);color:var(--ink);border-color:var(--line)}
+body.owner .own .ot.y{border-color:#7FE3C0}
+body.owner :is(input,select,textarea){background:var(--field);color:var(--ink);border-color:var(--line)}
+/* dashboard number tiles */
+.kd button{border-radius:22px!important;border:0!important;color:#2B2340}
+.kd button:nth-child(4n+1){background:var(--mint)!important}.kd button:nth-child(4n+2){background:var(--sky)!important}.kd button:nth-child(4n+3){background:var(--sun)!important}.kd button:nth-child(4n+4){background:var(--peach)!important}
+.kd button.al{box-shadow:inset 0 0 0 2.5px #D9483B}
+.kd b{font-family:"Fredoka","Nunito",system-ui,sans-serif;font-weight:600}
+body.owner .kd button{background:#111A2C!important;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+body.owner .kd button b{color:#7FE3C0}body.owner .kd button span{color:var(--soft)}
+body.owner .kd button.al{box-shadow:inset 0 0 0 1.5px #FF8A80}body.owner .kd button.al b{color:#FF8A80}
