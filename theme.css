@@ -99,3 +99,12 @@ body.owner :is(input,select,textarea){background:var(--field);color:var(--ink);b
 body.owner .kd button{background:#111A2C!important;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
 body.owner .kd button b{color:#7FE3C0}body.owner .kd button span{color:var(--soft)}
 body.owner .kd button.al{box-shadow:inset 0 0 0 1.5px #FF8A80}body.owner .kd button.al b{color:#FF8A80}
+/* phone fixes: patient-page tabs scroll sideways with full names; top bar fits on one line */
+.ctabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+.ctabs .b{flex:none;white-space:nowrap}
+@media(max-width:600px){
+ #topbar{flex-wrap:wrap;row-gap:8px}
+ #topbar .who{display:none}
+ #topbar .ttl{flex:1 1 0;font-size:18px}
+ #topbar>.b{min-height:36px;padding:3px 11px;font-size:14px}
+}
