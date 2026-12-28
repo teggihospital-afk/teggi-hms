@@ -1109,8 +1109,9 @@ function drugList(){MEDM=medMaster();const mk=(id,L)=>{let x=document.getElement
  mk("dl_drugs",[...MEDM.keys()]);mk("dl_gen",V.map(o=>o.drug).sort());mk("dl_brand",V.map(o=>o.brand).sort());mk("dl_str",V.map(o=>o.strength).sort());mk("dl_dur",DUR0)}
 
 /* ---- views ---- */
-const NAVG=[["Overview",[["owner","My day (phone)"],["home","Dashboard"],["reports","Reports"]]],["Front desk",[["today","OPD & beds"],["wards","Bed board"],["round","Medicine round"],["ho","Shift handover"],["ipdl","IPD list"],["patients","Patients"],["fups","Follow-ups"],["surg","Cross-referrals"],["calls","Calls"],["vacc","Vaccines"],["closing","Close my shift"]]],["Services",[["lab","Lab"],["pharmacy","Pharmacy"],["money","Billing"],["tpa","TPA & schemes"],["refer","Referrals"],["replies","Approved replies"],["equip","Equipment"],["quality","Quality registers"],["hk","Housekeeping"],["o2","Oxygen cylinders"],["more","Records & tools"]]],["Administration",[["settings","Settings"],["users","Staff & roles"],["duty","Duty & attendance"],["payroll","Salaries & payouts"],["whatsapp","WhatsApp reminders"],["pkgs","Packages"],["drs","Doctor details"],["backups","Backups"],["crit","Critical values"],["perms","Permissions"],["activity","Activity log"],["use","Screen use"]]]];
+const NAVG=[["Today",[["owner","My day (phone)"],["home","Dashboard"],["today","OPD & beds"],["wards","Bed board"],["patients","Patients"],["closing","Close my shift"]]],["Inpatients",[["ipdl","IPD list"],["round","Medicine round"],["ho","Shift handover"],["vacc","Vaccines"],["surg","Cross-referrals"],["refer","Referrals"]]],["Billing & services",[["money","Billing"],["pharmacy","Pharmacy"],["lab","Lab"],["tpa","TPA & schemes"],["pkgs","Packages"],["reports","Reports"]]],["Families & records",[["fups","Follow-ups"],["calls","Calls"],["whatsapp","WhatsApp reminders"],["replies","Approved replies"],["more","Records & tools"],["backups","Backups"]]],["Hospital upkeep",[["equip","Equipment"],["hk","Housekeeping"],["o2","Oxygen cylinders"],["quality","Quality registers"],["crit","Critical values"],["settings","Settings"]]],["Staff & admin",[["users","Staff & roles"],["duty","Duty & attendance"],["payroll","Salaries & payouts"],["drs","Doctor details"],["perms","Permissions"],["activity","Activity log"],["use","Screen use"]]]];
 const VNEED={settings:"admin",payroll:"admin",dstmt:"pharmacy",closing:"billing",owner:"admin",fups:"frontdesk",calls:"frontdesk",vacc:"vaccines",lab:"lab",pharmacy:"pharmacy",money:"billing",refer:"referrals",users:"admin",perms:"admin",activity:"admin",use:"admin",duty:"admin",whatsapp:"admin",tpa:"billing",pkgs:"admin",drs:"admin",backups:"admin",crit:"admin",reports:"reports"};
+const NAVSHORT=()=>NAVG.flatMap(g=>g[1]).filter(([k])=>viewOk(k)).length<=5;
 const viewOk=v=>(!VNEED[v]||can(VNEED[v]))&&menuOk(v);
 const TITLE=Object.fromEntries(NAVG.flatMap(g=>g[1]));TITLE.pt="Patient";
 const V={
@@ -1318,7 +1319,7 @@ function list(){const el=$("#list");if(!el)return;const q=qs.toLowerCase();
   if(view==="patients"){const r=all("patients").filter(p=>!p.merged&&[p.name,p.uhid,p.phone,p.place].join(" ").toLowerCase().includes(q)).sort((a,b)=>a.upd<b.upd?1:a.upd>b.upd?-1:a.name.localeCompare(b.name));el.innerHTML=r.slice(0,80).map(p=>`<div class="li"><span class="tok">${esc(p.uhid)}</span><div>${ptBtn(p.id)}<div class="s">${meta(p)}${p.phone?" · "+esc(p.phone):""}</div>${admOf(p.id)?`<span class="tag y">${esc(admOf(p.id).ip)} · In ${esc(admOf(p.id).ward)}</span>`:""} ${p.allergy?`<span class="tag r">Allergy</span>`:""}</div></div>`).join("")+(r.length>80?`<small>Showing 80 of ${r.length}. Search to narrow.</small>`:"")||`<p class="s" style="margin-top:12px">${q?"No patient matches.":"No patients registered yet."}</p>`}
   else if(view==="pharmacy"&&phTab==="Stock"&&phSub.Stock==="Stock status")phStockList(el,q)}
 function render(){useTick(view);if(OLDV[view])oldLoad(OLDV[view]);WARDS=Array.isArray(S.wards)&&S.wards.length?S.wards:WARDS0;const t=today(),bd={fups:all("fu").filter(f=>fopen(f)&&f.due<=t).length,calls:all("calls").filter(c=>c.cb==="Yes"&&!c.done).length,refer:refPending().length,lab:all("labs").filter(l=>l.st==="ordered"||l.st==="collected").length,pharmacy:phBadge(),money:all("admissions").filter(a=>a.out&&a.out>=addD(t,-60)&&!all("bills").some(b=>b.aid===a.id&&!b.void&&b.kind!=="pharmacy")).length,tpa:tpaStale().length};try{document.body.classList.toggle("owner",view==="home"&&isAdmin())}catch(e){}if(!viewOk(view))view=startView();
-  $("#side").innerHTML=`<div class="brand"><b>Teggi Hospital</b><span>Mother &amp; Child Care</span></div>`+NAVG.map(([g,items])=>{const it=items.filter(([k])=>viewOk(k));return it.length?`<div class="grp">${g}</div>`+it.map(([k,l])=>`<button data-a="nav" data-id="${k}" ${view===k||(view==="pt"&&k==="patients")?'aria-current="page"':""}>${l}${bd[k]?`<i>${bd[k]}</i>`:""}</button>`).join(""):""}).join("");
+  $("#side").innerHTML=`<div class="brand"><b>Teggi Hospital</b><span>Mother &amp; Child Care</span></div>`+NAVG.map(([g,items])=>{const it=items.filter(([k])=>viewOk(k));return it.length?(NAVSHORT()?"":`<div class="grp">${g}</div>`)+it.map(([k,l])=>`<button data-a="nav" data-id="${k}" ${view===k||(view==="pt"&&k==="patients")?'aria-current="page"':""}>${l}${bd[k]?`<i>${bd[k]}</i>`:""}</button>`).join(""):""}).join("");
   $("#topbar").innerHTML=`<button class="b menu" data-a="menu" aria-label="Menu">☰</button><h2 class="ttl">${esc(TITLE[view]||"")}</h2><input id="gq" class="gq" type="search" placeholder="Find patient: name, UHID, phone" aria-label="Find patient"><span class="who"><b>${esc(ME.name||ME.email)}</b><span class="tag ${isAdmin()?"y":""}">${isAdmin()?"Administrator":(ROLEL[ME.role]||"Staff")}</span></span>${langBtn()}<button class="b" data-a="chpw">Password</button><button class="b" data-a="signout">Sign out</button>`;
   document.body.classList.remove("navopen");$("#main").innerHTML=V[view]();list()}
 const go=(v)=>{if(!viewOk(v)){toast("Your role does not have access to this.");return}view=v;qs="";render();scrollTo(0,0);if(V[v]&&ADM_LOAD[v])ADM_LOAD[v]()},open=(id,t)=>{pid=id;tab=t||"visits";go("pt");loadPt(id)};
@@ -3343,7 +3344,7 @@ async function sbSend(pid){const p=P(pid),ph=waNum(p.phone);if(!ph||ph.length<12
    5 minutes and when it comes back into view. When a newer version is out it shows a bar with a
    Refresh button, and refreshes by itself when it is safe: no form or dialog open, nothing being typed, and either the tab
    has just come back into view or no one has touched it for 2 minutes. */
-const APPV="20261228185439";
+const APPV="20261228203543";
 let UPD_NEW=false,UPD_ACT=Date.now();
 ["pointerdown","keydown","wheel","touchstart"].forEach(e=>addEventListener(e,()=>{UPD_ACT=Date.now()},{passive:true,capture:true}));
 async function updCheck(){if(UPD_NEW||APPV.startsWith("__"))return;try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();if(j&&j.v&&j.v!==APPV){UPD_NEW=true;updBar();updTry(false)}}catch(e){}}
@@ -4680,17 +4681,18 @@ function daBar(){if(!daWho())return "";
    Administrators always see everything. A role not listed here keeps the full menu its permissions allow. ---- */
 const MENU_DEF={
  receptionist:["today","wards","ipdl","patients","fups","surg","calls","vacc","lab","money","tpa","refer","replies","closing"],
- nurse:["round","ho","today","wards","ipdl","patients","lab","hk","o2","equip","quality"],
+ nurse:["round","ho","ipdl","lab","hk","o2","equip","quality"],
  labtech:["lab","patients","equip"],
  pharmacist:["pharmacy","patients"]};
 const MENU_START={receptionist:"today",nurse:"round",labtech:"lab",pharmacist:"pharmacy"};
 const MENU_ROLES=[["receptionist","Receptionist"],["nurse","Nurse"],["labtech","Lab technician"],["pharmacist","Pharmacist"]];
 const NAVKEYS=new Set(NAVG.flatMap(g=>g[1].map(x=>x[0])));
-const MENU_NEW={nurse:["ho"]};const menuList=r=>{const L=((S.menuRoles||{})[r]);if(!L)return MENU_DEF[r];const k=new Set(S.menuKnown||[]);return [...L,...(MENU_NEW[r]||[]).filter(x=>!k.has(x)&&!L.includes(x))]};
+const MENU_NEW={nurse:["ho"]},MENU_GONE={nurse:["today","wards","patients"]};const menuList=r=>{let L=((S.menuRoles||{})[r]);if(!L)return MENU_DEF[r];if((S.menuV|0)<2&&MENU_GONE[r])L=L.filter(x=>!MENU_GONE[r].includes(x));const k=new Set(S.menuKnown||[]);return [...L,...(MENU_NEW[r]||[]).filter(x=>!k.has(x)&&!L.includes(x))]};
 function menuOk(v){try{if(!ME||isAdmin()||!NAVKEYS.has(v))return true;const L=menuList(ME.role);return !L||L.includes(v)}catch(e){return true}}
 function startView(){try{if(isAdmin())return innerWidth<720?"owner":"home";const s=(S.menuStart||{})[ME.role]||MENU_START[ME.role];if(s&&viewOk(s))return s;
  const f=NAVG.flatMap(g=>g[1].map(x=>x[0])).find(viewOk);return f||"patients"}catch(e){return "patients"}}
-function menuForm(){const items=NAVG.filter(g=>g[0]!=="Administration").flatMap(g=>g[1]).filter(([k])=>!["owner","home","reports","more"].includes(k));
+const ADMK=new Set(["settings","users","duty","payroll","whatsapp","pkgs","drs","backups","crit","perms","activity","use"]);
+function menuForm(){const items=NAVG.flatMap(g=>g[1]).filter(([k])=>!ADMK.has(k)).filter(([k])=>!["owner","home","reports","more"].includes(k));
  const lab=Object.fromEntries(items);
  form({t:"Menu for each role",ok:"Save menus",f:[
   {t:"html",k:"i",w:1,h:`<p class="s">Tick what each role sees in its menu. Staff also need the matching permission below to use a page. Dashboard, Reports and Records &amp; tools stay for the administrator only.</p>`},
@@ -4699,7 +4701,7 @@ function menuForm(){const items=NAVG.filter(g=>g[0]!=="Administration").flatMap(
   save:async x=>{const back=Object.fromEntries(items.map(([k,l])=>[l,k])),mr={},ms={};
    for(const [r,l] of MENU_ROLES){const L=(x["m_"+r]||[]).map(n=>back[n]).filter(Boolean);if(!L.length)return l+": tick at least one item.";
     const st=back[x["s_"+r]];if(!L.includes(st))return l+" opens on a page that is not ticked in its menu.";mr[r]=L;ms[r]=st}
-   const n={...S,menuRoles:mr,menuStart:ms,menuKnown:items.map(x=>x[0])};await db.doc("settings/main").set(n);S=n;toast("Menus saved. Staff see them after they refresh.")}})}
+   const n={...S,menuRoles:mr,menuStart:ms,menuKnown:items.map(x=>x[0]),menuV:2};await db.doc("settings/main").set(n);S=n;toast("Menus saved. Staff see them after they refresh.")}})}
 
 /* ---- Kannada for staff screens (nurse, pharmacy, lab, reception). Each person picks English or ಕನ್ನಡ with the button
    at the top; the choice is kept on that phone or computer. Only fixed screen words are translated: patient names,
