@@ -2460,7 +2460,7 @@ function pickSec(){const P=DUTY.picks;if(P==null)return "";const nm=id=>{const u
  return `<p class="s" style="max-width:75ch">Staff choose <b>Day</b> (9 am – 8 pm) or <b>Night</b> (8 pm – 9 am) when they sign in. Access: Day 9:00 am – 8:15 pm, Night 8:00 pm – 9:15 am (15 minutes for handover), then it closes. Back-to-back shifts need your <b>Extra duty</b>.</p>
  <h2 class="sec">Shifts chosen (attendance)</h2>${days.length?days.map(d=>`<div class="card" style="margin:6px 0"><b>${esc(d===t?"Today":fd(d))}</b>${["day","night"].map(sh=>{const L=by[d].filter(x=>x.shift===sh);return L.length?`<div style="margin-top:4px"><span class="tag ${sh==="day"?"y":"g"}">${sh==="day"?"Day":"Night"}</span> ${L.map(x=>esc(nm(x.user_id))+` <span class="s">signed in ${esc(tm(x.at))}</span>`).join(" · ")}</div>`:""}).join("")}</div>`).join(""):`<p class="s">No shifts chosen in the last 7 days.</p>`}`}
 function dutyView(){if(!DUTY.users)return `<h1 class="top">Duty and attendance</h1><p class="s">Loading…</p>`;
- const row=u=>`<div class="li"><div class="sp"><b>${esc(u.name||u.username||"")}</b> <span class="s">${esc(ROLEL[u.role]||u.role)}</span> ${dutyNow(u)}</div>${btn("dExtra","Extra duty",u.id)}</div>`;
+ const row=u=>`<div class="li"><div class="sp"><b>${esc(u.name||u.username||"")}</b> <span class="s">${esc(ROLEL[u.role]||u.role)}</span> ${dutyNow(u)}<div>${dojTag(u)}</div></div>${btn("dExtra","Extra duty",u.id)}</div>`;
  return `<h1 class="top">Duty and attendance</h1>${pickSec()}<h2 class="sec">Extra duty</h2><p class="s">For an emergency or a swapped shift: lets a staff member in now for a few hours, even outside their shift or straight after another shift.</p>${DUTY.users.map(row).join("")}`}
 function dutyViewOld(){if(!DUTY.users)return `<h1 class="top">Duty roster</h1><p class="s">Loading…</p>`;
  const D=dutyDays(),t=today(),R=DUTY.users.filter(u=>u.duty_mode==="roster"),O=DUTY.users.filter(u=>u.duty_mode!=="roster");
@@ -3343,7 +3343,7 @@ async function sbSend(pid){const p=P(pid),ph=waNum(p.phone);if(!ph||ph.length<12
    5 minutes and when it comes back into view. When a newer version is out it shows a bar with a
    Refresh button, and refreshes by itself when it is safe: no form or dialog open, nothing being typed, and either the tab
    has just come back into view or no one has touched it for 2 minutes. */
-const APPV="20261228112230";
+const APPV="20261228114607";
 let UPD_NEW=false,UPD_ACT=Date.now();
 ["pointerdown","keydown","wheel","touchstart"].forEach(e=>addEventListener(e,()=>{UPD_ACT=Date.now()},{passive:true,capture:true}));
 async function updCheck(){if(UPD_NEW||APPV.startsWith("__"))return;try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();if(j&&j.v&&j.v!==APPV){UPD_NEW=true;updBar();updTry(false)}}catch(e){}}
@@ -3964,13 +3964,13 @@ function prView(){if(!D.payroll)return "<p>Loading…</p>";const m=PR.m;if(!PR.u
  const tabs=`<div class="row" style="margin:8px 0">${[["staff","Staff salaries"],["docs","Visiting doctors"]].map(([k,l])=>btn("prTab",l,k,PR.tab===k?"p":"")).join("")}${mon}</div>`;
  return `<h1 class="top">Salaries & payouts</h1><p class="s">Only you (administrator) can see this page.</p>${tabs}${PR.tab==="docs"?prDocs(m):prStaff(m)}`}
 function prStaff(m){const U=prAllU().filter(u=>u.active||D.payroll?.["sal_"+u.id]),cur=m===today().slice(0,7),lv=num(prCfg().leaves);
- const rows=U.map(u=>{const c=prCalc(u,m);return `<div class="card" style="margin:6px 0"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:baseline"><b>${esc(u.name||u.username||"")}</b><span class="s">${esc(ROLEL?.[u.role]||u.role||"")}</span>${c.sal?`<span class="s">Salary ${inr(c.sal)}</span>`:`<span class="tag r">Salary not set</span>`}${c.pay?`<span class="tag g">Paid ${inr(num(c.pay.net))} on ${esc(fd(c.pay.on))}</span>`:""}${!u.active?`<span class="tag">Blocked</span>`:""}</div>
+ const rows=U.map(u=>{const c=prCalc(u,m);return `<div class="card" style="margin:6px 0"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:baseline"><b>${esc(u.name||u.username||"")}</b><span class="s">${esc(ROLEL?.[u.role]||u.role||"")}</span>${dojTag(u)}${c.sal?`<span class="s">Salary ${inr(c.sal)}</span>`:`<span class="tag r">Salary not set</span>`}${c.pay?`<span class="tag g">Paid ${inr(num(c.pay.net))} on ${esc(fd(c.pay.on))}</span>`:""}${!u.active?`<span class="tag">Blocked</span>`:""}</div>
   <div class="s" style="margin-top:4px">Worked <b>${c.worked}</b> of ${c.days} day${c.days===1?"":"s"}${cur?" so far":""} · absent ${c.absent}${c.lop?` · <b style="color:var(--bad)">${c.lop} day${c.lop===1?"":"s"} beyond ${lv} leaves: −${inr(c.lopAmt)}</b>`:` (within ${lv} leaves)`}${c.xtra?` · extra shifts ${c.xtra}${c.xAmt?": +"+inr(c.xAmt):""}`:""}${c.advDue?` · advance due ${inr(c.advDue)}`:""}${c.sal&&!c.pay?` · <b>estimated ${inr(c.net)}</b>${c.advDue?" before advance cut":""}`:""}</div>
   <div class="row" style="margin-top:6px">${c.pay?btn("prSlip","Salary slip",u.id):btn("prPay","Pay salary",u.id,c.sal?"p":"")}${btn("prSal","Set salary",u.id)}${btn("prAdv","Give advance",u.id)}</div></div>`}).join("");
  return `<p class="s" style="max-width:80ch">Days worked come from the shift each person chose at sign-in; for cleaning staff, from Housekeeping → Attendance. ${lv} leave${lv===1?"":"s"} a month are allowed; each day beyond that is cut at salary ÷ days in the month. Extra duty of 4 hours or more, or both shifts on one day, counts as an extra shift. You can change any figure when paying. ${btn("prCfg","Change leave rule")}</p>${rows||"<p>No staff yet.</p>"}`}
 function prSalForm(uid){const u=prAllU().find(x=>x.id===uid)||{},s=D.payroll?.["sal_"+uid]||{};
- form({t:"Salary · "+(u.name||""),ok:"Save",v:{salary:s.salary||"",xrate:s.xrate||"",acc:s.acc||""},f:[{k:"salary",l:"Monthly salary ₹",t:"num",req:1},{k:"xrate",l:"Pay per extra shift ₹",t:"num"},{k:"acc",l:"Paid to (UPI ID / bank, optional)",w:1}],
-  save:async r=>{if(!(num(r.salary)>0))return "Enter the monthly salary.";await put("payroll",{id:"sal_"+uid,kind:"sal",uid,name:u.name||"",salary:num(r.salary),xrate:num(r.xrate)||"",acc:(r.acc||"").trim()});toast("Salary saved")}})}
+ form({t:"Salary · "+(u.name||""),ok:"Save",v:{salary:s.salary||"",xrate:s.xrate||"",acc:s.acc||"",doj:s.doj||""},f:[{k:"doj",l:"Date of joining",t:"date"},{k:"salary",l:"Monthly salary ₹",t:"num",req:1},{k:"xrate",l:"Pay per extra shift ₹",t:"num"},{k:"acc",l:"Paid to (UPI ID / bank, optional)",w:1}],
+  save:async r=>{if(!(num(r.salary)>0))return "Enter the monthly salary.";if(r.doj&&r.doj>addD(today(),60))return "Date of joining looks too far ahead.";await put("payroll",{...s,id:"sal_"+uid,kind:"sal",uid,name:u.name||"",salary:num(r.salary),xrate:num(r.xrate)||"",acc:(r.acc||"").trim(),doj:r.doj||""});toast("Saved")}})}
 function prAdvForm(uid){const u=prAllU().find(x=>x.id===uid)||{},c=prCalc(u,PR.m);
  form({t:"Advance · "+(u.name||""),ok:"Save advance",v:{d:today(),mode:"Cash",cash:true},f:[{t:"html",k:"i",w:1,h:c.advDue?`<p class="s">Already due: ${inr(c.advDue)}</p>`:""},{k:"amt",l:"Amount ₹",t:"num",req:1},{k:"d",l:"Date",t:"date",req:1},{k:"mode",l:"Given by",t:"select",o:["Cash","UPI","Bank"]},{k:"note",l:"Note",w:1},{k:"cash",l:"Paid from today's cash drawer (adds it to expenses)",t:"chk",w:1}],
   save:async r=>{const a=num(r.amt);if(!(a>0))return "Enter the amount.";await put("payroll",{kind:"adv",uid,name:u.name||"",amt:a,d:r.d,mode:r.mode,note:(r.note||"").trim()});
@@ -5089,6 +5089,12 @@ function disMissing(a){const death=a.outc==="Death",m=[];if(!(a.fdx||"").trim())
 function disGo(a,then){if(!a)return;const m=disMissing(a);if(!m.length)return then();
  form({t:"Discharge summary is not complete",ok:"Print / send anyway",v:{},f:[{t:"html",k:"i",w:1,h:`<p>These are empty:</p><ul>${m.map(x=>`<li><b>${esc(x)}</b></li>`).join("")}</ul><p>${can("clinical")?btn("disFix","Fix now",a.id,"p"):"Ask the doctor to complete the summary."}</p>`}],save:async()=>{setTimeout(then,50)}})}
 function disFix(id){document.querySelectorAll("#dlgs dialog").forEach(d=>{try{d.close();d.remove()}catch(e){}});A.dis(id)}
+
+/* ---- date of joining: entered in Salaries & payouts → Set salary; shown only (salary sums unchanged) ---- */
+const dojOf=u=>(D.payroll?.["sal_"+u.id]||{}).doj||"";
+function dojSvc(d){const a=parse(d),b=parse(today());let m=(b.getFullYear()-a.getFullYear())*12+b.getMonth()-a.getMonth();if(b.getDate()<a.getDate())m--;
+ if(m<0)return "joins soon";const y=Math.floor(m/12),r=m%12;return y?`${y} y ${r} m`:`${r} m`}
+function dojTag(u){const d=dojOf(u);return d?`<span class="s">Joined ${esc(fd(d))} · ${esc(dojSvc(d))}</span>`:`<span class="s" style="opacity:.7">Joining date not set</span>`}
 
 window.startApp=()=>{boot();setTimeout(dutyEndLoad,1200)};
 window.iregF=()=>{const q=($("#iregq")?.value||"").toLowerCase().trim(),m=$("#iregm")?.value||"";let n=0;document.querySelectorAll("#ireg [data-t]").forEach(e=>{const on=(!q||q.split(/\s+/).every(w=>e.dataset.t.includes(w)))&&(!m||e.dataset.m===m);e.hidden=!on;n+=on});const c=$("#iregn");if(c)c.textContent=n+" record"+(n===1?"":"s")};document.addEventListener("input",e=>{if(e.target.id==="iregq")iregF()});document.addEventListener("change",e=>{if(e.target.id==="iregm")iregF()});
