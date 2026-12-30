@@ -94,6 +94,7 @@ function fld(f,v){
   if(f.t==="html")return `<div class="w" id="${id}">${f.h}</div>`;
   if(f.t==="rows")return `<div class="w" data-rows="${f.k}"><h3>${f.l}</h3>${f.hint?`<small>${f.hint}</small>`:""}<div class="rb">${(v[f.k]||f.d||[]).map(r=>rowH(f,r)).join("")}</div><button type="button" class="b" data-add="${f.k}" style="margin-top:8px">${f.add}</button></div>`;
   if(f.t==="checks"&&f.groups)return `<div class="w cg"><span class="f">${f.l}</span>${f.hint?`<small>${f.hint}</small>`:""}${f.groups.map((g,gi)=>{const it=g[1].map(o=>Array.isArray(o)?o:[o,o]),on=it.filter(o=>(val||[]).includes(o[0])).length;return `<details ${on||(f.open||[]).includes(gi)?"open":""}><summary>${esc(g[0])}<span class="cgn">${on?" · "+on+" ticked":""}</span></summary><div class="ck">${it.map(o=>`<label><input type="checkbox" name="${f.k}" value="${esc(o[0])}" ${(val||[]).includes(o[0])?"checked":""}>${esc(o[1])}</label>`).join("")}</div></details>`}).join("")}</div>`;
+  if(f.t==="radio")return `<div class="rf${w}" id="${id}" role="radiogroup">${f.l?`<span class="rl">${f.l}${f.req?" *":""}</span>`:""}<div class="radios">${(f.o||[]).map(o=>`<label><input type="radio" name="${f.k}" value="${esc(o)}" ${val===o?"checked":""}>${esc(o)}</label>`).join("")}</div></div>`;
   if(f.t==="chk")return `<label class="f ckf${w}" for="${id}" style="flex-direction:row;align-items:center;gap:10px"><input type="checkbox" id="${id}" name="${f.k}" ${val===true||val==="true"||val===1?"checked":""} style="width:22px;height:22px;min-height:0;flex:none">${f.l}${f.hint!=null?`<small id="h_${f.k}">${f.hint}</small>`:""}</label>`;
   if(f.t==="checks")return `<div class="w ${f.cls||""}"><span class="f">${f.l}</span><div class="ck">${f.o.map((o,i)=>{const [v,l]=Array.isArray(o)?o:[o,o];return `<label><input type="checkbox" name="${f.k}" value="${esc(v)}" ${(val||[]).includes(v)?"checked":""}>${esc(l)}</label>`}).join("")}</div></div>`;
   let c;if(f.t==="select")c=`<select ${a}>${f.o.map(o=>{const [x,l]=Array.isArray(o)?o:[o,o];return `<option value="${esc(x)}" ${String(val)===String(x)?"selected":""}>${esc(l)}</option>`}).join("")}</select>`;
@@ -111,6 +112,7 @@ function form(o){
   const read=()=>{const r={};for(const f of o.f){if(f.t==="html")continue;
     if(f.t==="rows"){r[f.k]=[...d.querySelectorAll(`[data-rows="${f.k}"] .rw`)].map(w=>Object.fromEntries([...w.querySelectorAll("[data-k]")].map(i=>[i.dataset.k,i.value.trim()]))).filter(x=>f.need?f.need.some(k=>x[k]):x[f.c[0].k])}
     else if(f.t==="checks")r[f.k]=[...fm.querySelectorAll(`[name="${f.k}"]:checked`)].map(i=>i.value);
+    else if(f.t==="radio")r[f.k]=fm.querySelector(`[name="${f.k}"]:checked`)?.value||"";
     else if(f.t==="chk")r[f.k]=!!fm.elements[f.k]?.checked;
     else r[f.k]=fm.elements[f.k].value.trim()}return r};
   let dirty=false,sure=false;const shut=()=>{d.close();d.remove()};
@@ -864,7 +866,7 @@ function giveForm(a,m,slot){const now=nowS(),g=slot==="now"?null:gOf(a,m,slot),O
  form({t:rxName(m),ok:"Save",v:g?{...g,d:g.at.slice(0,10),h:g.at.slice(11)}:{st:"Given",d:now.slice(0,10),h:now.slice(11)},
   f:[{t:"html",k:"i",h:`<div>${esc([m.dose,m.route,m.freq,m.rate&&m.rate+" mL/h"].filter(Boolean).join(" · "))}</div>${slot!=="now"?`<div><small>Due at</small> ${esc(fd(slot.slice(0,10)))} ${esc(slot.slice(11))}</div>`:""}${m.note?`<div class="s">${esc(m.note)}</div>`:""}`},
    {k:"st",l:"",t:"radio",o:g?[...O,"Clear this entry"]:O,w:1},{k:"d",l:"Date",t:"date",req:1},{k:"h",l:"Time",t:"time",req:1},{k:"note",l:m.freq==="Continuous"?"Bottle / rate details":"Note",w:1}],
-  save:async r=>{const at=r.d+" "+r.h;if(at>nowS())return "Time is in the future.";const s=slot==="now"?at:slot;
+  save:async r=>{if(!r.st)return "Choose Given, or why it was not given.";const at=r.d+" "+r.h;if(at>nowS())return "Time is in the future.";const s=slot==="now"?at:slot;
    await mut("admissions",a.id,d=>{const L=d.given||(d.given=[]),i=L.findIndex(x=>x.oid===m.id&&x.slot===s);if(r.st==="Clear this entry"){if(i>=0)L.splice(i,1);return}const o={id:i>=0?L[i].id:nid(),oid:m.id,slot:s,at,st:r.st,note:r.note,by:ME.name||op};if(i>=0)L[i]=o;else L.push(o)});if(r.st==="Given"&&m.type==="NEB"&&!(g&&g.st==="Given")&&!all("svcs").some(x=>x.gid===m.id+"|"+s))await put("svcs",{pid:a.pid,aid:a.id,name:"Nebulisation",qty:1,price:svcRate("Nebulisation"),date:at.slice(0,10),by:ME.name||op,src:"ward",gid:m.id+"|"+s,billed:""});toast(r.st==="Clear this entry"?"Entry cleared":r.st)}})}
 
 const PROC0=["IV cannulation","Blood sampling","Oxygen therapy","Nebulisation","Phototherapy","Double-surface phototherapy","Exchange transfusion","CPAP","HFNC","Intubation and ventilation","Surfactant (LISA / INSURE)","Umbilical venous catheter","Umbilical arterial catheter","PICC line","Central venous line","Lumbar puncture","Blood transfusion","Platelet transfusion","FFP transfusion","Nasogastric / orogastric tube","Gastric lavage","Urinary catheterisation","Chest drain","Abscess drainage","Bone marrow aspiration","Cardiopulmonary resuscitation","Partial exchange transfusion","Kangaroo mother care"];
@@ -3344,7 +3346,7 @@ async function sbSend(pid){const p=P(pid),ph=waNum(p.phone);if(!ph||ph.length<12
    5 minutes and when it comes back into view. When a newer version is out it shows a bar with a
    Refresh button, and refreshes by itself when it is safe: no form or dialog open, nothing being typed, and either the tab
    has just come back into view or no one has touched it for 2 minutes. */
-const APPV="20261230165826";
+const APPV="20261230173917";
 let UPD_NEW=false,UPD_ACT=Date.now();
 ["pointerdown","keydown","wheel","touchstart"].forEach(e=>addEventListener(e,()=>{UPD_ACT=Date.now()},{passive:true,capture:true}));
 async function updCheck(){if(UPD_NEW||APPV.startsWith("__"))return;try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();if(j&&j.v&&j.v!==APPV){UPD_NEW=true;updBar();updTry(false)}}catch(e){}}
@@ -4768,7 +4770,7 @@ const KN={
 "later":"ನಂತರ","Nothing overdue or due now":"ತಡವಾದ ಅಥವಾ ಈಗ ಕೊಡಬೇಕಾದದ್ದು ಏನೂ ಇಲ್ಲ","Tap a time to record it as given or not given.":"ಕೊಡಲಾಗಿದೆ ಅಥವಾ ಇಲ್ಲ ಎಂದು ದಾಖಲಿಸಲು ಸಮಯ ಒತ್ತಿ.",
 "Tap a time to record it as given or not given. Green: given. Amber: due within the hour. Red: overdue.":"ದಾಖಲಿಸಲು ಸಮಯ ಒತ್ತಿ. ಹಸಿರು: ಕೊಡಲಾಗಿದೆ. ಹಳದಿ: ಒಂದು ಗಂಟೆಯೊಳಗೆ. ಕೆಂಪು: ತಡವಾಗಿದೆ.",
 "No doses to show for this filter.":"ಈ ಆಯ್ಕೆಗೆ ಯಾವ ಡೋಸ್ ಇಲ್ಲ.","Add medicine":"ಔಷಧಿ ಸೇರಿಸಿ","Send to pharmacy":"ಫಾರ್ಮಸಿಗೆ ಕಳುಹಿಸಿ","Order disposables":"ಡಿಸ್ಪೋಸಬಲ್ಸ್ ಆರ್ಡರ್ ಮಾಡಿ",
-"Return unused":"ಬಳಸದ್ದನ್ನು ಹಿಂತಿರುಗಿಸಿ","Turn on dose alerts":"ಡೋಸ್ ಎಚ್ಚರಿಕೆ ಆನ್ ಮಾಡಿ","Turn off":"ಆಫ್ ಮಾಡಿ","Send test":"ಪರೀಕ್ಷೆ ಕಳುಹಿಸಿ",
+"Return unused":"ಬಳಸದ್ದನ್ನು ಹಿಂತಿರುಗಿಸಿ","Choose Given, or why it was not given.":"ಕೊಟ್ಟಿದ್ದೀರಾ ಅಥವಾ ಏಕೆ ಕೊಡಲಿಲ್ಲ ಎಂದು ಆರಿಸಿ.","Turn on dose alerts":"ಡೋಸ್ ಎಚ್ಚರಿಕೆ ಆನ್ ಮಾಡಿ","Turn off":"ಆಫ್ ಮಾಡಿ","Send test":"ಪರೀಕ್ಷೆ ಕಳುಹಿಸಿ",
 "🔔 Dose alerts on for this device":"🔔 ಈ ಫೋನ್‌ನಲ್ಲಿ ಡೋಸ್ ಎಚ್ಚರಿಕೆ ಆನ್ ಆಗಿದೆ",
 "🔔 Get an alert on this phone 15 minutes before each dose time, even when the app is closed.":"🔔 ಆ್ಯಪ್ ಮುಚ್ಚಿದ್ದರೂ ಪ್ರತಿ ಡೋಸ್‌ಗೆ 15 ನಿಮಿಷ ಮೊದಲು ಈ ಫೋನ್‌ಗೆ ಎಚ್ಚರಿಕೆ ಪಡೆಯಿರಿ.",
 "15 minutes before each dose, and again if not recorded. Works with the app closed, while you are on shift.":"ಪ್ರತಿ ಡೋಸ್‌ಗೆ 15 ನಿಮಿಷ ಮೊದಲು, ದಾಖಲಿಸದಿದ್ದರೆ ಮತ್ತೆ. ಶಿಫ್ಟ್‌ನಲ್ಲಿರುವಾಗ ಆ್ಯಪ್ ಮುಚ್ಚಿದ್ದರೂ ಬರುತ್ತದೆ.",
