@@ -651,7 +651,7 @@ function consult(v){drugList();const p=P(v.pid),prevN=all("visits").filter(x=>x.
    {t:"html",k:"pkh",sec:"sym",h:pkH("hist","History",[...often("hist",15),...HX0])},{k:"hist",sec:"sym",l:"History",t:"area",w:1},
    ...VIT.map(f=>({...f,sec:"vit"})),{t:"html",k:"gr",sec:"vit",h:(()=>{const W=lastWt(v.pid);return `<details class="gbox"><summary>Growth: ${W.length?"last weight "+W[W.length-1][1]+" kg on "+esc(fd(String(W[W.length-1][0]).slice(0,10))):"no earlier weight"}</summary>${growth(W,p)}</details>`})()},
    {t:"html",k:"pke",sec:"vit",h:pkH("exam","Examination findings",[...often("exam",20),...EX0])},{k:"exam",sec:"vit",l:"Examination",t:"area",w:1},
-   {k:"tests",sec:"inv",t:"checks",cls:"chipck",l:"Investigations (tap to order)",o:S.tests.map(t=>t.n),d:[]},
+   {k:"tests",sec:"inv",t:"checks",cls:"chipck",l:"Investigations (tap to order)",o:S.tests.map(t=>t.n),d:[]},{k:"osvc",sec:"inv",t:"checks",cls:"chipck",l:"Services done in OPD (tap; they go to the bill)",o:(S.services||[]).map(x=>x.n).filter(Boolean),d:[]},
    {t:"html",k:"pkd",sec:"dx",h:pkH("dx","Frequently used diagnoses",dxOften,"Or type below: the box searches all ICD-10 codes.")},{k:"dx",sec:"dx",l:"Diagnosis (ICD-10)",w:1,icd:1,ph:"Type a disease name or ICD-10 code, e.g. bronchiolitis or J21"},{k:"dx2",sec:"dx",l:"Other diagnoses (ICD-10)",w:1,icd:1},
    {t:"html",k:"rxb",sec:"rx",h:rxBar},{...RX,sec:"rx",add:"Add blank line"},
    {t:"html",k:"msum",sec:"dev",h:`<div class="devh" id="msum">${msSumH(p,v.devms||[...M.prev],v)}</div>`},
@@ -663,7 +663,7 @@ function consult(v){drugList();const p=P(v.pid),prevN=all("visits").filter(x=>x.
    {k:"advsel",sec:"adv",t:"checks",cls:"hidec",l:"",o:advList().map(a=>a.en),d:[]},
    {k:"advice",sec:"adv",l:"Extra advice (English)",t:"area",w:1},{k:"adviceKn",sec:"adv",l:"ಹೆಚ್ಚಿನ ಸಲಹೆ – extra advice in Kannada",t:"area",w:1},{k:"review",sec:"adv",l:"Review on",t:"date"},{k:"outc",sec:"adv",l:"Outcome",t:"select",o:["Sent home","Admit","Referred","Refused admission"]}],
   save:async r=>{const b=vitBad(r);if(b)return b;r.devmiss=r.devms.length?msMiss(p,r.devms,v):[];if(!r.devst&&r.devms.length)r.devst=r.devmiss.length?"Concern – see notes":"Age appropriate";const c=clash(p,r.rx);if(c.length&&ok!==c.join()){ok=c.join();return "Allergy recorded: "+p.allergy+". You have entered "+c.join(", ")+". Tap again only if you are sure."}{const dg=doseGuard(r.rx,num(r.wt)||num(wtNow(v.pid)),days(p),p.ga);if(dg.stop)return dg.stop;if(dg.why)r.doseWhy=dg.why}
-   const had=v._had||v.tests||[];await mut("visits",v.id,d=>{Object.assign(d,r,{st:"done",doneAt:nowT()})});for(const n of r.tests)if(!had.includes(n))await order(v.pid,n,v.id);
+   const had=v._had||v.tests||[];await mut("visits",v.id,d=>{Object.assign(d,r,{st:"done",doneAt:nowT()})});for(const n of r.tests)if(!had.includes(n))await order(v.pid,n,v.id);for(const n of (r.osvc||[]))if(!all("svcs").some(x=>x.vid===v.id&&x.name===n)){const sv=(S.services||[]).find(x=>x.n===n)||{};await put("svcs",{pid:v.pid,aid:admOf(v.pid)?.id||"",vid:v.id,name:n,qty:1,price:num(sv.p),date:today(),by:ME.name||op,src:"opd",billed:""})}
    if(r.review)await addFu(v.pid,"Review",r.review,"Booked at OPD");if(pr)setTimeout(()=>rxPrint(D.visits[v.id]),450);if(r.outc==="Admit"&&!admOf(v.pid))setTimeout(()=>admit(v.pid,{dx:r.dx,wt:r.wt}),pr?1500:40);else toast("Consultation saved")}});
  wirePk(lastDlg(),v)}
 
@@ -3346,7 +3346,7 @@ async function sbSend(pid){const p=P(pid),ph=waNum(p.phone);if(!ph||ph.length<12
    5 minutes and when it comes back into view. When a newer version is out it shows a bar with a
    Refresh button, and refreshes by itself when it is safe: no form or dialog open, nothing being typed, and either the tab
    has just come back into view or no one has touched it for 2 minutes. */
-const APPV="20261230175248";
+const APPV="20261230180550";
 let UPD_NEW=false,UPD_ACT=Date.now();
 ["pointerdown","keydown","wheel","touchstart"].forEach(e=>addEventListener(e,()=>{UPD_ACT=Date.now()},{passive:true,capture:true}));
 async function updCheck(){if(UPD_NEW||APPV.startsWith("__"))return;try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();if(j&&j.v&&j.v!==APPV){UPD_NEW=true;updBar();updTry(false)}}catch(e){}}
@@ -4538,15 +4538,17 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-dlist]");i
 /* the doctor's first treatment order after admission goes straight to the pharmacy (with the admission kit); until the pharmacy issues it,
    more medicines the doctor writes join the same order. After that, nurses order next doses and disposables as needed. */
 async function consAuto(aid,mid){try{const a=D.admissions[aid];if(!a||a.out)return "";const m=(a.meds||[]).find(x=>x.id===mid);if(!m||m.stop)return "";
- const L=all("indents").filter(i=>i.aid===aid&&i.st!=="cancelled"),first=L.find(i=>i.auto);
+ const L=all("indents").filter(i=>i.aid===aid&&i.st!=="cancelled"&&i.kind!=="ret");
  const row={name:rxName(m),dose:[m.dose,m.route,m.freq].filter(Boolean).join(", "),qty:"",oid:m.id};
- if(!first){if(L.length)return "";const items=[row];
+ if(!L.length){const items=[row];
   consKits().filter(k=>k.when==="admit").forEach(k=>k.items.forEach(([n,q])=>items.push({name:n,dose:"Admission kit",qty:String(q||1)})));
   await put("indents",{pid:a.pid,aid,ip:a.ip||"",ward:a.ward,bed:a.bed,at:nowS(),date:today(),by:ME.name||op,sentBy:ME.name||op,items,note:"First treatment order · give to parents",st:"pending",auto:1});
   return "Added to the chart and sent to pharmacy with the admission kit"}
- if(first.st!=="pending")return "";
- await mut("indents",first.id,d=>{const it=d.items||(d.items=[]);const j=it.findIndex(x=>x.oid===m.id);if(j>=0)it[j]={...it[j],...row,qty:it[j].qty||""};else{const k=it.findIndex(x=>x.dose==="Admission kit");k>=0?it.splice(k,0,row):it.push(row)}d.at=nowS()});
- return "Added to the chart and to the first pharmacy order"}catch(e){return "Saved to the chart, but not sent to pharmacy. Use Send to pharmacy."}}
+ const pend=L.filter(i=>i.auto&&i.st==="pending").sort((x,y)=>(x.at||"").localeCompare(y.at||"")).pop();
+ if(pend){await mut("indents",pend.id,d=>{const it=d.items||(d.items=[]);const j=it.findIndex(x=>x.oid===m.id);if(j>=0)it[j]={...it[j],...row,qty:it[j].qty||""};else{const k=it.findIndex(x=>x.dose==="Admission kit");k>=0?it.splice(k,0,row):it.push(row)}d.at=nowS()});
+  return "Added to the chart and to the pharmacy order waiting"}
+ await put("indents",{pid:a.pid,aid,ip:a.ip||"",ward:a.ward,bed:a.bed,at:nowS(),date:today(),by:ME.name||op,sentBy:"From medicine chart",items:[row],note:"From medicine chart",st:"pending",auto:2});
+ return "Added to the chart and sent to pharmacy"}catch(e){return "Saved to the chart, but not sent to pharmacy. Use Send to pharmacy."}}
 
 /* ---- Medicine round: one screen with every admitted patient's doses that are overdue or due now (or later today), bed by bed.
    Tapping a time opens the usual "given / not given" form. ---- */
@@ -6518,7 +6520,7 @@ function ipDxForm(aid){const a=D.admissions[aid];if(!a)return;if(!isAdmin()&&a.d
  form({t:"Diagnosis · "+P(a.pid).name,ok:"Save",v:{dx:a.dx||docDx(a.pid)||""},f:[{k:"dx",l:"Diagnosis (ICD-10)",w:1,req:1,icd:1,ph:"Type a disease name or ICD-10 code"},...(isAdmin()?[]:[{t:"html",k:"i",h:`<small>Only if the doctor has told you the diagnosis. The doctor will be asked to confirm it.</small>`}])],
   save:async r=>{if(!r.dx)return "Type the diagnosis.";if(!isAdmin()&&D.admissions[aid].dx)return "A diagnosis has just been added. Only a doctor can change it.";
    await mut("admissions",aid,d=>{d.dx=r.dx;d.dxBy=isAdmin()?"doctor":"staff";d.dxAt=nowS();d.dxName=ME.name||""});toast("Diagnosis saved");if(typeof ipdDraw==="function")ipdDraw();render()}})}
-Object.assign(KN,{"Diagnosis needed":"ರೋಗನಿರ್ಣಯ ಬೇಕು","The doctor will add it.":"ವೈದ್ಯರು ಸೇರಿಸುತ್ತಾರೆ.","Add diagnosis":"ರೋಗನಿರ್ಣಯ ಸೇರಿಸಿ","Edit diagnosis":"ರೋಗನಿರ್ಣಯ ಬದಲಿಸಿ","Entered by staff · doctor to confirm":"ಸಿಬ್ಬಂದಿ ನಮೂದಿಸಿದ್ದು · ವೈದ್ಯರು ದೃಢೀಕರಿಸಬೇಕು","Filled from the doctor's OPD diagnosis.":"ವೈದ್ಯರ OPD ರೋಗನಿರ್ಣಯದಿಂದ ತುಂಬಿದೆ.","Not known? Leave it empty. The doctor will add it.":"ಗೊತ್ತಿಲ್ಲವೇ? ಖಾಲಿ ಬಿಡಿ. ವೈದ್ಯರು ಸೇರಿಸುತ್ತಾರೆ.","Diagnosis saved":"ರೋಗನಿರ್ಣಯ ಉಳಿಸಲಾಗಿದೆ","Only a doctor can change the diagnosis.":"ರೋಗನಿರ್ಣಯವನ್ನು ವೈದ್ಯರು ಮಾತ್ರ ಬದಲಿಸಬಹುದು.","Type the diagnosis.":"ರೋಗನಿರ್ಣಯ ಟೈಪ್ ಮಾಡಿ.","Only if the doctor has told you the diagnosis. The doctor will be asked to confirm it.":"ವೈದ್ಯರು ರೋಗನಿರ್ಣಯ ತಿಳಿಸಿದ್ದರೆ ಮಾತ್ರ. ವೈದ್ಯರು ದೃಢೀಕರಿಸುತ್ತಾರೆ.","Diagnosis (ICD-10)":"ರೋಗನಿರ್ಣಯ (ICD-10)"});
+Object.assign(KN,{"Services done in OPD (tap; they go to the bill)":"OPD ಯಲ್ಲಿ ಮಾಡಿದ ಸೇವೆಗಳು (ಒತ್ತಿ; ಬಿಲ್‌ಗೆ ಹೋಗುತ್ತವೆ)","Added to the chart and sent to pharmacy":"ಚಾರ್ಟ್‌ಗೆ ಸೇರಿಸಿ ಫಾರ್ಮಸಿಗೆ ಕಳುಹಿಸಲಾಗಿದೆ","Added to the chart and to the pharmacy order waiting":"ಚಾರ್ಟ್‌ಗೆ ಮತ್ತು ಕಾಯುತ್ತಿರುವ ಫಾರ್ಮಸಿ ಆರ್ಡರ್‌ಗೆ ಸೇರಿಸಲಾಗಿದೆ","From medicine chart":"ಔಷಧ ಚಾರ್ಟ್‌ನಿಂದ","Diagnosis needed":"ರೋಗನಿರ್ಣಯ ಬೇಕು","The doctor will add it.":"ವೈದ್ಯರು ಸೇರಿಸುತ್ತಾರೆ.","Add diagnosis":"ರೋಗನಿರ್ಣಯ ಸೇರಿಸಿ","Edit diagnosis":"ರೋಗನಿರ್ಣಯ ಬದಲಿಸಿ","Entered by staff · doctor to confirm":"ಸಿಬ್ಬಂದಿ ನಮೂದಿಸಿದ್ದು · ವೈದ್ಯರು ದೃಢೀಕರಿಸಬೇಕು","Filled from the doctor's OPD diagnosis.":"ವೈದ್ಯರ OPD ರೋಗನಿರ್ಣಯದಿಂದ ತುಂಬಿದೆ.","Not known? Leave it empty. The doctor will add it.":"ಗೊತ್ತಿಲ್ಲವೇ? ಖಾಲಿ ಬಿಡಿ. ವೈದ್ಯರು ಸೇರಿಸುತ್ತಾರೆ.","Diagnosis saved":"ರೋಗನಿರ್ಣಯ ಉಳಿಸಲಾಗಿದೆ","Only a doctor can change the diagnosis.":"ರೋಗನಿರ್ಣಯವನ್ನು ವೈದ್ಯರು ಮಾತ್ರ ಬದಲಿಸಬಹುದು.","Type the diagnosis.":"ರೋಗನಿರ್ಣಯ ಟೈಪ್ ಮಾಡಿ.","Only if the doctor has told you the diagnosis. The doctor will be asked to confirm it.":"ವೈದ್ಯರು ರೋಗನಿರ್ಣಯ ತಿಳಿಸಿದ್ದರೆ ಮಾತ್ರ. ವೈದ್ಯರು ದೃಢೀಕರಿಸುತ್ತಾರೆ.","Diagnosis (ICD-10)":"ರೋಗನಿರ್ಣಯ (ICD-10)"});
 
 window.startApp=()=>{if(proIsMe()){proApp();return}boot();setTimeout(dutyEndLoad,1200)};
 window.iregF=()=>{const q=($("#iregq")?.value||"").toLowerCase().trim(),m=$("#iregm")?.value||"";let n=0;document.querySelectorAll("#ireg [data-t]").forEach(e=>{const on=(!q||q.split(/\s+/).every(w=>e.dataset.t.includes(w)))&&(!m||e.dataset.m===m);e.hidden=!on;n+=on});const c=$("#iregn");if(c)c.textContent=n+" record"+(n===1?"":"s")};document.addEventListener("input",e=>{if(e.target.id==="iregq")iregF()});document.addEventListener("change",e=>{if(e.target.id==="iregm")iregF()});
