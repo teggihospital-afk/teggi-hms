@@ -3344,7 +3344,7 @@ async function sbSend(pid){const p=P(pid),ph=waNum(p.phone);if(!ph||ph.length<12
    5 minutes and when it comes back into view. When a newer version is out it shows a bar with a
    Refresh button, and refreshes by itself when it is safe: no form or dialog open, nothing being typed, and either the tab
    has just come back into view or no one has touched it for 2 minutes. */
-const APPV="20261230115158";
+const APPV="20261230125415";
 let UPD_NEW=false,UPD_ACT=Date.now();
 ["pointerdown","keydown","wheel","touchstart"].forEach(e=>addEventListener(e,()=>{UPD_ACT=Date.now()},{passive:true,capture:true}));
 async function updCheck(){if(UPD_NEW||APPV.startsWith("__"))return;try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();if(j&&j.v&&j.v!==APPV){UPD_NEW=true;updBar();updTry(false)}}catch(e){}}
@@ -6236,6 +6236,12 @@ const proNorm=n=>capName(n).toLowerCase().replace(/[^a-z]/g,"");
 const proLev=(a,b)=>{if(Math.abs(a.length-b.length)>2)return 9;const d=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1;j<=b.length;j++)d[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length]};
 const proPh=x=>String(x||"").replace(/\D/g,"").slice(-10);
 const proSame=(a,b)=>{const pa=proPh(a.phone),pb=proPh(b.phone);if(pa.length===10&&pa===pb)return true;const na=proNorm(a.name),nb=proNorm(b.name);if(!na||!nb)return false;if(na===nb)return true;const pl=String(a.place||"").toLowerCase().trim()===String(b.place||"").toLowerCase().trim();return pl&&na.length>4&&proLev(na,nb)<=2};
+const proPK=x=>String(x||"").toLowerCase().replace(/\s+/g," ").trim();
+const proIsPl=x=>typeof x==="string"&&x[0]==="@";
+const proPlNames=refs=>{const m={};refs.forEach(r=>{const k=proPK(r.place);if(k&&!m[k])m[k]=String(r.place).trim()});return m};
+const proInPl=(pl,refs)=>refs.filter(r=>proPK(r.place)===proPK(pl));
+const proExpand=(items,refs)=>{const o=[];(items||[]).forEach(x=>{if(proIsPl(x))proInPl(x.slice(1),refs).forEach(r=>o.push(r.id));else o.push(x)});return [...new Set(o)]};
+const proItemLbl=x=>proIsPl(x)?x.slice(1):proRefName(x);
 const proKm=m=>m<1000?Math.round(m)+" m":(m/1000).toFixed(1)+" km";
 
 /* ---------- the PRO's own app ---------- */
@@ -6249,7 +6255,7 @@ function proCss(){
 .protabs{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 14px}.protabs .b{flex:1 1 0;min-height:46px}
 .procal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.procal .h{font-size:.8em;font-weight:700;text-align:center;opacity:.7}
 .procal .c{min-height:64px;border-radius:12px;border:1px solid var(--line,#ddd);background:var(--card,#fff);padding:6px;text-align:left;font:inherit;display:flex;flex-direction:column;gap:2px}
-.procal button.c{cursor:pointer}.procal .c b{font-size:1em}.procal .c small{font-size:.75em;line-height:1.2}.procal .c.pl{background:#e8f4f4;border-color:#1d6468}.procal .c.td{outline:2px solid var(--orange,#e8734a)}.procal .c.ps{opacity:.75}.procal .c.e{visibility:hidden}
+.procal button.c{cursor:pointer}.procal .c b{font-size:1em}.procal .c small{font-size:.75em;line-height:1.2}.procal .c.pl{background:#e8f4f4;border-color:#1d6468}.procal .c.td{outline:2px solid var(--orange,#e8734a)}.procal .c.ps{opacity:.75}.procal .c.e{visibility:hidden}.procal .c .pn{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#1d6468;font-weight:600}
 .prook{color:#1b7a3a;font-weight:700}.prono{color:var(--bad,#b3261e);font-weight:700}`;document.head.appendChild(st)}
 }
 function proStart(){proDraw();proLoad()}
@@ -6273,10 +6279,12 @@ function proDraw(){
 }
 function proTodayView(){
   const t=today(),pl=PRO.plan[t]||[],vt=PRO.vis.filter(v=>v.d===t),done=id=>vt.find(v=>v.ref===id);
-  const last7=[...Array(7)].map((_,i)=>addD(t,-i-1)).map(d=>[d,PRO.vis.filter(v=>v.d===d).length,(PRO.plan[d]||[]).length]).filter(x=>x[1]||x[2]);
+  const docRow=id=>{const r=proRef(id)||{},v=done(id);return `<div class="li"><div class="sp"><b>${esc(proRefName(id))}</b><div class="s">${esc(proWhere(r))}</div></div>${v?`<span class="prook">✓ ${esc(proTime(v.at))}</span>`:`<button class="b p" data-a="proIn" data-id="${esc(id)}">Check in</button>`}</div>`};
+  const plHtml=pl.map(x=>{if(!proIsPl(x))return docRow(x);const ds=proInPl(x.slice(1),PRO.refs),n=ds.filter(r=>done(r.id)).length;return `<h3 style="margin:12px 0 4px">${esc(x.slice(1))} <small class="${ds.length&&n>=ds.length?"prook":""}">${n} of ${ds.length} visited</small></h3>${ds.map(r=>docRow(r.id)).join("")||`<p class="empty">No doctors added in this village yet. When you meet one, tap Add new doctor, then check in.</p>`}`}).join("");
+  const last7=[...Array(7)].map((_,i)=>addD(t,-i-1)).map(d=>[d,PRO.vis.filter(v=>v.d===d).length,proExpand(PRO.plan[d],PRO.refs).length]).filter(x=>x[1]||x[2]);
   return `<h1 class="top"><span>Today</span> · ${esc(proDayName(t))}</h1>
   <p class="s">Tap Check in when you reach the clinic. The app takes your location only at that moment.</p>
-  <section class="sec"><h2>Planned for today</h2>${pl.length?pl.map(id=>{const r=proRef(id)||{},v=done(id);return `<div class="li"><div class="sp"><b>${esc(proRefName(id))}</b><div class="s">${esc(proWhere(r))}</div></div>${v?`<span class="prook">✓ ${esc(proTime(v.at))}</span>`:`<button class="b p" data-a="proIn" data-id="${esc(id)}">Check in</button>`}</div>`}).join(""):`<p class="empty">No doctors planned for today.</p>`}
+  <section class="sec"><h2>Planned for today</h2>${pl.length?plHtml:`<p class="empty">No villages planned for today.</p>`}
   <div class="row" style="margin-top:10px"><button class="b p" data-a="proInAny">Check in at another doctor</button><button class="b" data-a="proDoc">Add new doctor</button></div></section>
   <section class="sec"><h2>Today's visits (${vt.length})</h2>${vt.map(v=>`<div class="li"><span class="tok">${esc(proTime(v.at))}</span><div class="sp"><b>${esc(proRefName(v.ref))}</b><div>${proTags(v)}</div>${v.note?`<div class="s">${esc(v.note)}</div>`:""}</div></div>`).join("")||`<p class="empty">No check-ins yet today.</p>`}</section>
   ${last7.length?`<section class="sec"><h2>Last 7 days</h2>${last7.map(([d,n,p])=>`<div class="li"><div class="sp"><b>${esc(proDayName(d))}</b></div><span>${n} visited${p?` of ${p} planned`:""}</span></div>`).join("")}</section>`:""}`;
@@ -6322,23 +6330,31 @@ function proPlanView(){
   const t=today();if(!PRO.mon)PRO.mon=t.slice(0,7);
   const m=PRO.mon,ds=proMonDays(m),first=parse(ds[0]).getDay(),pad=(first+6)%7,cnt=ds.filter(d=>(PRO.plan[d]||[]).length).length;
   const wk=[0,0,0,0,0,0];ds.forEach((d,i)=>{if((PRO.plan[d]||[]).length)wk[Math.floor((i+pad)/7)]++});
-  const cells=[...Array(pad)].map(()=>`<div class="c e"></div>`).concat(ds.map(d=>{const p=PRO.plan[d]||[],v=PRO.vis.filter(x=>x.d===d).length,fut=d>t,cls=["c",p.length?"pl":"",d===t?"td":"",d<t?"ps":""].join(" "),inner=`<b>${+d.slice(8)}</b>${p.length?`<small>● ${p.length}</small>`:""}${v?`<small class="prook">✓ ${v}</small>`:""}`;return fut?`<button class="${cls}" data-a="proDay" data-id="${d}">${inner}</button>`:`<div class="${cls}">${inner}</div>`}));
+  const cells=[...Array(pad)].map(()=>`<div class="c e"></div>`).concat(ds.map(d=>{const p=PRO.plan[d]||[],v=PRO.vis.filter(x=>x.d===d).length,fut=d>t,cls=["c",p.length?"pl":"",d===t?"td":"",d<t?"ps":""].join(" "),nm=p.map(proItemLbl),inner=`<b>${+d.slice(8)}</b>${nm.slice(0,2).map(x=>`<small class="pn">${esc(x)}</small>`).join("")}${nm.length>2?`<small>+${nm.length-2} more</small>`:""}${v?`<small class="prook">✓ ${v}</small>`:""}`;return fut?`<button class="${cls}" data-a="proDay" data-id="${d}">${inner}</button>`:`<div class="${cls}">${inner}</div>`}));
   return `<h1 class="top">Visit plan</h1>
   <div class="row"><button class="b" data-a="proMon" data-id="-1">‹ Previous</button><h2 class="sp" style="text-align:center;margin:0">${esc(proMonName(m))}</h2><button class="b" data-a="proMon" data-id="1">Next ›</button></div>
-  <p class="s">Tap a future day to choose the doctors you will visit. Plan 3 field days a week. Past days cannot be changed.</p>
-  <p><b>${cnt}</b> field day${cnt===1?"":"s"} planned this month. <small>● = doctors planned, ✓ = doctors visited</small></p>
-  <div class="procal">${["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(x=>`<div class="h">${x}</div>`).join("")}${cells.join("")}</div>`;
+  <p class="s">Tap a future day to choose the villages you will visit. Plan 3 field days a week. Past days cannot be changed.</p>
+  <p><b>${cnt}</b> field day${cnt===1?"":"s"} planned this month. <small>Village names = planned, ✓ = doctors visited</small></p>
+  <div class="procal">${["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(x=>`<div class="h">${x}</div>`).join("")}${cells.join("")}</div>
+  ${cnt?`<section class="sec"><h2>Planned days</h2>${ds.filter(d=>(PRO.plan[d]||[]).length).map(d=>`<div class="li"><div class="sp"><b>${esc(proDayName(d))}</b><div class="s">${esc(PRO.plan[d].map(proItemLbl).join(", "))}</div></div>${d>t?`<button class="b" data-a="proDay" data-id="${d}">Change</button>`:""}</div>`).join("")}</section>`:""}`;
 }
 function proDayForm(d){
   if(d<=today()){toast("Past days cannot be changed.");return}
-  const cur=PRO.plan[d]||[],L=[...PRO.refs].sort((a,b)=>String(a.place||"").localeCompare(String(b.place||""))||String(a.name).localeCompare(String(b.name))).map(r=>[r.id,"Dr. "+r.name+(r.place?" · "+r.place:"")]);
-  if(!L.length){toast("Add doctors first in the Doctors tab.");return}
-  form({t:"Plan for "+proDayName(d),ok:"Save plan",v:{refs:cur},f:[{k:"refs",t:"checks",l:"Doctors to visit",o:L,w:1}],
-   save:async r=>{const ids=(r.refs||[]).filter(Boolean);let x;
-     if(!ids.length)x=await SB.from("pro_plan").delete().eq("user_id",ME.id).eq("d",d);
-     else x=await SB.from("pro_plan").upsert({user_id:ME.id,d,refs:ids,upd:new Date().toISOString()});
+  const names=proPlNames(PRO.refs),cur=PRO.plan[d]||[],sel=new Set();
+  cur.forEach(x=>{const k=proPK(proIsPl(x)?x.slice(1):(proRef(x)||{}).place);if(k)sel.add(k)});
+  const extra=[...sel].filter(k=>!names[k]).map(k=>{const f=cur.find(x=>proIsPl(x)&&proPK(x.slice(1))===k);return f?f.slice(1):k});
+  const keys=Object.keys(names).sort((a,b)=>a.localeCompare(b));
+  const L=keys.map(k=>[k,names[k]+" ("+proInPl(names[k],PRO.refs).length+")"]);
+  form({t:"Plan for "+proDayName(d),ok:"Save plan",v:{pls:keys.filter(k=>sel.has(k)),plnew:extra.join(", ")},f:[
+    ...(L.length?[{k:"pls",t:"checks",l:"Villages / towns to visit (number of doctors)",o:L,w:1}]:[]),
+    {k:"plnew",l:"Another village (not in the list)",w:1,ph:"Type the name. For two, put a comma between them"}],
+   save:async r=>{const pick=(r.pls||[]).filter(Boolean).map(k=>names[k]||k);
+     String(r.plnew||"").split(",").map(x=>capName(x.trim())).filter(Boolean).forEach(x=>{if(!pick.some(y=>proPK(y)===proPK(x)))pick.push(names[proPK(x)]||x)});
+     const items=pick.map(x=>"@"+x);let x;
+     if(!items.length)x=await SB.from("pro_plan").delete().eq("user_id",ME.id).eq("d",d);
+     else x=await SB.from("pro_plan").upsert({user_id:ME.id,d,refs:items,upd:new Date().toISOString()});
      if(x.error)return x.error.message||"Could not save the plan.";
-     if(ids.length)PRO.plan[d]=ids;else delete PRO.plan[d];toast(ids.length?ids.length+" doctor"+(ids.length===1?"":"s")+" planned":"Day cleared");proDraw()}});
+     if(items.length)PRO.plan[d]=items;else delete PRO.plan[d];toast(items.length?items.length+" village"+(items.length===1?"":"s")+" planned":"Day cleared");proDraw()}});
 }
 document.addEventListener("input",e=>{if(e.target.id==="proq"){PRO.q=e.target.value;const c=e.target.selectionStart;proDraw();const n=$("#proq");if(n){n.focus();try{n.setSelectionRange(c,c)}catch(x){}}}});
 
@@ -6361,10 +6377,17 @@ function proAdmView(){
   const head=`<h1 class="top">PRO visits</h1><div class="row">${A2.pros.length>1?`<select id="proWho" style="min-height:44px">${A2.pros.map(x=>`<option value="${esc(x.id)}" ${x.id===A2.who?"selected":""}>${esc(x.name||"PRO")}</option>`).join("")}</select>`:""}<select id="proMonSel" style="min-height:44px">${mons.map(m=>`<option value="${m}" ${m===A2.mon?"selected":""}>${esc(proMonName(m))}</option>`).join("")}</select><button class="b" data-a="proAdmRe">Refresh</button></div>`;
   if(!A2.pros.length)return head+`<p class="empty">No PRO login yet. Add one in Staff &amp; roles and choose the role PRO.</p>`;
   const who=A2.who,ds=proMonDays(A2.mon),pv=A2.vis.filter(v=>v.user_id===who),mv=pv.filter(v=>v.d.slice(0,7)===A2.mon),plan=Object.fromEntries(A2.plan.filter(x=>x.user_id===who).map(x=>[x.d,x.refs||[]]));
-  let nPl=0,nDone=0,nMiss=0,nExtra=0;const days=new Set(mv.map(v=>v.d));
+  const live=all("refs").filter(r=>!r.merged);let nPl=0,nDone=0,nMiss=0,nExtra=0;const days=new Set(mv.map(v=>v.d));
   const rows=ds.filter(d=>(plan[d]||[]).length||mv.some(v=>v.d===d)).map(d=>{const pl=plan[d]||[],vs=mv.filter(v=>v.d===d).sort((a,b)=>a.at<b.at?-1:1),past=d<t,isT=d===t;
-    const items=pl.map(id=>{nPl++;const v=vs.find(x=>x.ref===id);if(v){nDone++;return `<div><span class="prook">✓</span> ${esc(proRefName(id))} <small>${esc(proTime(v.at))}</small> ${proTags(v)}</div>`}if(past){nMiss++;return `<div><span class="prono">✗</span> ${esc(proRefName(id))} <small>missed</small></div>`}return `<div>• ${esc(proRefName(id))} <small>${isT?"not yet":"planned"}</small></div>`}).join("");
-    const ex=vs.filter(v=>!pl.includes(v.ref));nExtra+=ex.length;
+    const vRow=v=>`<div style="margin-left:18px">${esc(proRefName(v.ref))} <small>${esc(proTime(v.at))}</small> ${proTags(v)}</div>`;
+    const items=pl.map(id=>{nPl++;
+      if(proIsPl(id)){const pn=id.slice(1),ds=proInPl(pn,live),seen=ds.filter(r=>vs.some(v=>v.ref===r.id)),miss=ds.filter(r=>!vs.some(v=>v.ref===r.id)),pvs=vs.filter(v=>ds.some(r=>r.id===v.ref)),ok=ds.length&&!miss.length;
+        const cnt=`<small>${seen.length} of ${ds.length} doctors visited</small>`,mis=miss.length&&(past||isT)?`<div class="s" style="margin-left:18px">Not visited: ${miss.map(r=>"Dr. "+esc(r.name)).join(", ")}</div>`:"";
+        if(ok){nDone++;return `<div><span class="prook">✓</span> <b>${esc(pn)}</b> ${cnt}</div>${pvs.map(vRow).join("")}`}
+        if(past){nMiss++;return `<div><span class="prono">✗</span> <b>${esc(pn)}</b> ${ds.length?cnt:"<small>no doctor added in this village</small>"}</div>${pvs.map(vRow).join("")}${mis}`}
+        return `<div>• <b>${esc(pn)}</b> ${ds.length?cnt:"<small>no doctor added yet</small>"} <small>${isT?"today":"planned"}</small></div>${pvs.map(vRow).join("")}${mis}`}
+      const v=vs.find(x=>x.ref===id);if(v){nDone++;return `<div><span class="prook">✓</span> ${esc(proRefName(id))} <small>${esc(proTime(v.at))}</small> ${proTags(v)}</div>`}if(past){nMiss++;return `<div><span class="prono">✗</span> ${esc(proRefName(id))} <small>missed</small></div>`}return `<div>• ${esc(proRefName(id))} <small>${isT?"not yet":"planned"}</small></div>`}).join("");
+    const exp=proExpand(pl,live),ex=vs.filter(v=>!exp.includes(v.ref));nExtra+=ex.length;
     return `<div class="li"><div class="sp"><b>${esc(proDayName(d))}</b>${items}${ex.map(v=>`<div><span class="prook">+</span> ${esc(proRefName(v.ref))} <small>${esc(proTime(v.at))} · not planned</small> ${proTags(v)}</div>`).join("")}</div></div>`}).join("");
   const visRows=mv.map(v=>{const r=proRef(v.ref)||{},far=r.lat!=null&&v.lat!=null?proDist(r.lat,r.lng,v.lat,v.lng):null,bad=far!=null&&far>500+num(v.acc);
     return `<div class="li"><span class="tok">${esc(fd(v.d).replace(/ \d{4}$/,""))}</span><div class="sp"><b>${esc(proRefName(v.ref))}</b> <small>${esc(proTime(v.at))}</small> ${bad?`<span class="tag r">${esc(proKm(far))} from the clinic</span>`:""}<div class="s">${esc(proWhere(r))}${v.acc?` · location accurate to ${Math.round(v.acc)} m`:""} ${proMap(v)}</div><div>${proTags(v)}</div>${v.note?`<div class="s">${esc(v.note)}</div>`:""}${v.concern?`<div class="s" style="color:var(--bad)">Concern: ${esc(v.concern)}</div>`:""}</div></div>`}).join("");
@@ -6381,9 +6404,9 @@ function proAdmView(){
   const openC=A2.vis.filter(v=>v.concern&&!v.concern_done_at),doneC=A2.vis.filter(v=>v.concern&&v.concern_done_at&&v.d>=addD(t,-60));
   const conSec=`<section class="sec"><h2>Doctors' concerns${openC.length?` <span class="tag r">${openC.length} open</span>`:""}</h2>${openC.map(v=>`<div class="li"><div class="sp"><b>${esc(proRefName(v.ref))}</b> <small>${esc(fd(v.d))}</small><div style="color:var(--bad)">${esc(v.concern)}</div></div><button class="b p" data-a="proConDone" data-id="${esc(v.id)}">Mark handled</button></div>`).join("")||`<p class="empty">No open concerns.</p>`}${doneC.length?`<details><summary class="s">Handled in the last 60 days (${doneC.length})</summary>${doneC.map(v=>`<div class="li"><div class="sp"><b>${esc(proRefName(v.ref))}</b> <small>${esc(fd(v.d))}</small><div class="s">${esc(v.concern)}</div><div class="s">Handled by ${esc(v.concern_done_by||"")}${v.concern_note?": "+esc(v.concern_note):""}</div></div></div>`).join("")}</details>`:""}</section>`;
   const thxOn=S.waProThx==="true",thxSec=`<section class="sec"><h2>Thank-you to the doctor on WhatsApp</h2><p class="s">After a check-in marked <b>Met the doctor</b>, the hospital number sends the doctor a short thank-you (at most once in 14 days per doctor; at night it waits till 8 AM). Needs the WhatsApp template <b>${esc(S.waTplProThx||"pro_visit_thanks")}</b> approved by Meta and automatic WhatsApp sending turned on.</p><div class="row"><span class="tag ${thxOn?"g":""}">${thxOn?"✓ ON":"OFF"}</span>${btn("proThx",thxOn?"Turn off":"Turn on","",thxOn?"":"p")}</div></section>`;
-  const live=all("refs").filter(r=>!r.merged),dups=[];for(let i=0;i<live.length&&dups.length<20;i++)for(let j=i+1;j<live.length&&dups.length<20;j++)if(proSame(live[i],live[j]))dups.push([live[i],live[j]]);
+  const dups=[];for(let i=0;i<live.length&&dups.length<20;i++)for(let j=i+1;j<live.length&&dups.length<20;j++)if(proSame(live[i],live[j]))dups.push([live[i],live[j]]);
   const dupSec=dups.length?`<section class="sec"><h2>Possible duplicate doctors (${dups.length})</h2><p class="s">Same phone number or nearly the same name. Merge moves referrals, patients and PRO visits to the doctor you keep.</p>${dups.map(([a,b])=>`<div class="li"><div class="sp"><b>Dr. ${esc(a.name)}</b> <small>${esc(proWhere(a))} ${esc(a.phone||"")}</small><br><b>Dr. ${esc(b.name)}</b> <small>${esc(proWhere(b))} ${esc(b.phone||"")}</small></div>${btn("refMerge","Merge",b.id)}</div>`).join("")}</section>`:"";
-  return head+conSec+`<section class="sec"><h2>${esc(proMonName(A2.mon))}</h2><p><b>${nPl}</b> planned visits · <span class="prook">${nDone} done</span> · <span class="prono">${nMiss} missed</span> · ${nExtra} not planned · <b>${days.size}</b> field day${days.size===1?"":"s"}</p>
+  return head+conSec+`<section class="sec"><h2>${esc(proMonName(A2.mon))}</h2><p><b>${nPl}</b> planned (villages or doctors) · <span class="prook">${nDone} done</span> · <span class="prono">${nMiss} missed</span> · ${nExtra} not planned · <b>${days.size}</b> field day${days.size===1?"":"s"}</p>
    ${rows||`<p class="empty">Nothing planned or visited this month yet.</p>`}</section>
   <section class="sec"><h2>Check-ins this month (${mv.length})</h2><p class="s">Each check-in is saved with the server time and the phone's location. A red tag means the check-in was far from where this clinic was first checked in.</p>${visRows||`<p class="empty">No check-ins this month.</p>`}</section>
   <section class="sec"><h2>Results by doctor, last 90 days</h2><p class="s">Referrals counted from the first PRO visit in this period. <b>Before → after</b> compares the doctor's referrals per month in the 3 months before the first PRO visit with the time since (shown once a month has passed). Only the increase is the PRO's result. Bill value is the hospital bill (not pharmacy) for referred admissions.</p>${res.length?`<div class="tw"><table><thead><tr><th>Doctor</th><th>Visits</th><th>Last visit</th><th>Referrals</th><th>Per month, before → after</th><th>IP</th><th>NICU</th><th>Bill value</th><th></th></tr></thead><tbody>${resRows}</tbody></table></div>`:`<p class="empty">No visits in the last 90 days.</p>`}</section>
@@ -6392,6 +6415,11 @@ function proAdmView(){
 document.addEventListener("change",e=>{if(e.target.id==="proMonSel"){PRO.adm.mon=e.target.value;PRO.adm.loaded=false;render();proAdmLoad()}else if(e.target.id==="proWho"){PRO.adm.who=e.target.value;render()}});
 
 Object.assign(KN,{
+"No villages planned for today.":"ಇಂದು ಯಾವ ಊರೂ ಯೋಜಿಸಿಲ್ಲ.","Village names = planned, ✓ = doctors visited":"ಊರಿನ ಹೆಸರು = ಯೋಜನೆ, ✓ = ಭೇಟಿಯಾದ ವೈದ್ಯರು",
+"Tap a future day to choose the villages you will visit. Plan 3 field days a week. Past days cannot be changed.":"ಮುಂದಿನ ದಿನವನ್ನು ಒತ್ತಿ, ನೀವು ಭೇಟಿ ನೀಡುವ ಊರುಗಳನ್ನು ಆರಿಸಿ. ವಾರಕ್ಕೆ 3 ಫೀಲ್ಡ್ ದಿನಗಳನ್ನು ಯೋಜಿಸಿ. ಹಿಂದಿನ ದಿನಗಳನ್ನು ಬದಲಿಸಲು ಆಗುವುದಿಲ್ಲ.",
+"Villages / towns to visit (number of doctors)":"ಭೇಟಿ ನೀಡುವ ಊರುಗಳು (ವೈದ್ಯರ ಸಂಖ್ಯೆ)","Another village (not in the list)":"ಬೇರೆ ಊರು (ಪಟ್ಟಿಯಲ್ಲಿ ಇಲ್ಲದ್ದು)",
+"No doctors added in this village yet. When you meet one, tap Add new doctor, then check in.":"ಈ ಊರಿನಲ್ಲಿ ಇನ್ನೂ ವೈದ್ಯರನ್ನು ಸೇರಿಸಿಲ್ಲ. ಭೇಟಿಯಾದಾಗ ಹೊಸ ವೈದ್ಯರನ್ನು ಸೇರಿಸಿ ಒತ್ತಿ, ನಂತರ ಚೆಕ್ ಇನ್ ಮಾಡಿ.",
+"Save plan":"ಯೋಜನೆ ಉಳಿಸಿ","Planned days":"ಯೋಜಿತ ದಿನಗಳು","Change":"ಬದಲಿಸಿ",
 "PRO visits":"PRO ಭೇಟಿಗಳು","Today":"ಇಂದು","Plan":"ಯೋಜನೆ","Doctors":"ವೈದ್ಯರು","Check in":"ಚೆಕ್ ಇನ್","Planned for today":"ಇಂದಿನ ಯೋಜನೆ",
 "No doctors planned for today.":"ಇಂದು ಯಾವ ವೈದ್ಯರ ಭೇಟಿಯೂ ಯೋಜಿಸಿಲ್ಲ.","Check in at another doctor":"ಬೇರೆ ವೈದ್ಯರಲ್ಲಿ ಚೆಕ್ ಇನ್","Add new doctor":"ಹೊಸ ವೈದ್ಯರನ್ನು ಸೇರಿಸಿ",
 "No check-ins yet today.":"ಇಂದು ಇನ್ನೂ ಚೆಕ್ ಇನ್ ಇಲ್ಲ.","Last 7 days":"ಕಳೆದ 7 ದಿನಗಳು","What happened in this visit":"ಈ ಭೇಟಿಯಲ್ಲಿ ಏನಾಯಿತು",
@@ -6410,7 +6438,7 @@ Object.assign(KN,{
 "Doctor's concern for the hospital (optional)":"ಆಸ್ಪತ್ರೆಗೆ ವೈದ್ಯರ ದೂರು / ಸಲಹೆ (ಐಚ್ಛಿಕ)","Choose who you met.":"ಯಾರನ್ನು ಭೇಟಿಯಾದಿರಿ ಎಂದು ಆಯ್ಕೆಮಾಡಿ.","Checked in. The concern has been sent to the hospital.":"ಚೆಕ್ ಇನ್ ಆಯಿತು. ದೂರು ಆಸ್ಪತ್ರೆಗೆ ತಲುಪಿದೆ.",
 "Already checked in at this doctor in the last 30 minutes.":"ಕಳೆದ 30 ನಿಮಿಷದಲ್ಲಿ ಈ ವೈದ್ಯರಲ್ಲಿ ಈಗಾಗಲೇ ಚೆಕ್ ಇನ್ ಆಗಿದೆ."
 });
-KN_PAT.push([/^Today · (.+)$/,"ಇಂದು · $1"],[/^Today's visits \((\d+)\)$/,"ಇಂದಿನ ಭೇಟಿಗಳು ($1)"],[/^Checked in at (.+)$/,"$1 ಅವರಲ್ಲಿ ಚೆಕ್ ಇನ್ ಆಯಿತು"],[/^(\d+) planned$/,"$1 ಯೋಜಿತ"],[/^(\d+) visited of (\d+) planned$/,"$2 ಯೋಜಿತದಲ್ಲಿ $1 ಭೇಟಿ"],[/^(\d+) visited$/,"$1 ಭೇಟಿ"],[/^(\d+) doctors?$/,"$1 ವೈದ್ಯರು"],[/^Check in · (.+)$/,"ಚೆಕ್ ಇನ್ · $1"],[/^Plan for (.+)$/,"$1 ರ ಯೋಜನೆ"],[/^Last visit (.+)$/,"ಕೊನೆಯ ಭೇಟಿ $1"],[/^(\d+) doctors? planned$/,"$1 ವೈದ್ಯರ ಯೋಜನೆ"]);
+KN_PAT.push([/^Today · (.+)$/,"ಇಂದು · $1"],[/^Today's visits \((\d+)\)$/,"ಇಂದಿನ ಭೇಟಿಗಳು ($1)"],[/^Checked in at (.+)$/,"$1 ಅವರಲ್ಲಿ ಚೆಕ್ ಇನ್ ಆಯಿತು"],[/^(\d+) planned$/,"$1 ಯೋಜಿತ"],[/^(\d+) visited of (\d+) planned$/,"$2 ಯೋಜಿತದಲ್ಲಿ $1 ಭೇಟಿ"],[/^(\d+) visited$/,"$1 ಭೇಟಿ"],[/^(\d+) doctors?$/,"$1 ವೈದ್ಯರು"],[/^Check in · (.+)$/,"ಚೆಕ್ ಇನ್ · $1"],[/^Plan for (.+)$/,"$1 ರ ಯೋಜನೆ"],[/^Last visit (.+)$/,"ಕೊನೆಯ ಭೇಟಿ $1"],[/^(\d+) doctors? planned$/,"$1 ವೈದ್ಯರ ಯೋಜನೆ"],[/^(\d+) villages? planned$/,"$1 ಊರುಗಳ ಯೋಜನೆ"],[/^(\d+) of (\d+) visited$/,"$2 ರಲ್ಲಿ $1 ಭೇಟಿ"],[/^\+(\d+) more$/,"+$1 ಇನ್ನಷ್ಟು"]);
 
 async function proConLoad(){try{if(!isAdmin())return;const r=await SB.from("pro_visits").select("id,concern,concern_done_at").gte("d",addD(today(),-120));if(r.error)return;const n=(r.data||[]).filter(v=>v.concern&&!v.concern_done_at).length;if(n!==PRO.con){PRO.con=n;if(!proIsMe())render()}}catch(e){}}
 async function proConDone(id){form({t:"Concern handled",ok:"Mark handled",f:[{k:"note",l:"What was done (optional)",t:"area",w:1,ph:"Called the doctor and explained the bill"}],save:async r=>{const x=await SB.rpc("pro_concern_done",{p_id:id,p_note:r.note||""});if(x.error||!x.data||!x.data.ok)return (x.error&&x.error.message)||(x.data&&x.data.msg)||"Could not save.";toast("Marked handled");PRO.adm.loaded=false;await proAdmLoad();await proConLoad()}})}
