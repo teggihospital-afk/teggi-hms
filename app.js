@@ -3344,7 +3344,7 @@ async function sbSend(pid){const p=P(pid),ph=waNum(p.phone);if(!ph||ph.length<12
    5 minutes and when it comes back into view. When a newer version is out it shows a bar with a
    Refresh button, and refreshes by itself when it is safe: no form or dialog open, nothing being typed, and either the tab
    has just come back into view or no one has touched it for 2 minutes. */
-const APPV="20261230125415";
+const APPV="20261230165826";
 let UPD_NEW=false,UPD_ACT=Date.now();
 ["pointerdown","keydown","wheel","touchstart"].forEach(e=>addEventListener(e,()=>{UPD_ACT=Date.now()},{passive:true,capture:true}));
 async function updCheck(){if(UPD_NEW||APPV.startsWith("__"))return;try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();if(j&&j.v&&j.v!==APPV){UPD_NEW=true;updBar();updTry(false)}}catch(e){}}
@@ -6219,7 +6219,7 @@ Object.assign(KN,{"Profile":"ಪ್ರೊಫೈಲ್","Attendance, last 12 mont
    results by doctor (referrals, IP, NICU, bill value) and doctors who stopped referring. */
 const PRO={tab:"today",refs:[],vis:[],plan:{},mon:"",q:"",loaded:false,con:0,adm:{mon:"",who:"",pros:[],vis:[],plan:[],loaded:false}};
 const proIsMe=()=>{try{return !!ME&&ME.role==="pro"}catch(e){return false}};
-const PRO_TYPES=["","RMP","MBBS","Specialist","Hospital","ASHA","Other"];
+const PRO_TYPES=["","RMP","MBBS","BAMS","BHMS","BEMS","Specialist","Hospital","CHO","ASHA","Other"];
 const proRef=id=>PRO.refs.find(x=>x.id===id)||(D.refs&&D.refs[id])||null;
 const proRefName=id=>{const r=proRef(id);return r?"Dr. "+r.name:"(removed doctor)"};
 const proWhere=r=>[r.clinic,r.place].filter(Boolean).join(", ");
